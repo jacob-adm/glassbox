@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.7.1 - 2026-11-28
 
+- Packaging: published as `glassbox-cli` on PyPI (`pip install glassbox-cli`), because the name
+  `glassbox` is taken there and on crates.io. The command is still `glassbox`. Wheels for Linux
+  x86_64 and aarch64 and macOS arm64 and x86_64, and an sdist that builds with Rust.
 - `persist`: git's sample hooks (`*.sample` in a hooks directory, as `git init` writes them)
   are no longer persistence points. Git never runs them, so a moved `core.hooksPath` no longer
   reports each of them as removed.

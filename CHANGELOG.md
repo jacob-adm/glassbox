@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.1 - 2026-11-28
 
 - `persist`: git's sample hooks (`*.sample` in a hooks directory, as `git init` writes them)
   are no longer persistence points. Git never runs them, so a moved `core.hooksPath` no longer

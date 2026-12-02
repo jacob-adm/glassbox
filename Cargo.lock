@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "glassbox-cli"
+name = "glassbox"
 version = "0.7.1"

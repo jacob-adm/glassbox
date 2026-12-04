@@ -249,9 +249,9 @@ SHA-256 of each. Save a snapshot before an agent session and compare with it aft
 | Category | macOS | Linux |
 |---|---|---|
 | autostart | `~/Library/LaunchAgents`, `/Library/LaunchAgents`, `Contents/Library/LaunchAgents` in each app bundle in `/Applications` and `~/Applications` | `~/.config/systemd/user`, `~/.local/share/systemd/user`, `~/.config/autostart`, `/etc/xdg/autostart` |
-| system service | `/Library/LaunchDaemons`, `Contents/Library/LaunchDaemons` in each app bundle | `/etc/systemd/system`, `/etc/rc.local` |
+| system service | `/Library/LaunchDaemons`, `Contents/Library/LaunchDaemons` in each app bundle | `/etc/systemd/system`, `/etc/init.d`, `/etc/rc.local` |
 | login items | the Background Task Management database (`/private/var/db/com.apple.backgroundtaskmanagement`), and `Contents/Info.plist` of each helper in an app bundle's `Contents/Library/LoginItems` | – |
-| cron | `crontab -l` | `crontab -l`, `/etc/crontab`, `/etc/cron.d` |
+| cron | `crontab -l` | `crontab -l`, `/etc/crontab`, `/etc/cron.d`, `/etc/cron.hourly`, `/etc/cron.daily`, `/etc/cron.weekly`, `/etc/cron.monthly` |
 | preload | – | `/etc/ld.so.preload` |
 | shell startup | `.zshrc`, `.zprofile`, `.zshenv`, `.zlogin`, `.zlogout`, `.bashrc`, `.bash_profile`, `.bash_login`, `.bash_logout`, `.profile`, fish `config.fish` and `conf.d` | the same, plus `/etc/profile.d` |
 | ssh | `~/.ssh/rc`, `environment`, `authorized_keys`, `authorized_keys2`, `config` | the same |

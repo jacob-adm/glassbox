@@ -198,3 +198,31 @@ fn background_task_database_is_hashed_when_readable() {
         assert!(out.contains(&format!("\"category\":\"login items\",\"path\":\"{path}\"")), "{path} missing: {out}");
     }
 }
+
+/// The system runs every script in these directories at boot or on a schedule, without a
+/// crontab line or unit file naming it.
+#[cfg(target_os = "linux")]
+#[test]
+fn init_scripts_and_periodic_cron_scripts_are_listed() {
+    let home = scratch("etc-scripts");
+    let out = glassbox(&["--json"], &home);
+    assert_eq!(out.status.code(), Some(0), "{}", String::from_utf8_lossy(&out.stderr));
+    let json = String::from_utf8(out.stdout).unwrap();
+    let mut checked = 0;
+    for (category, dir) in [
+        ("system service", "/etc/init.d"),
+        ("cron", "/etc/cron.hourly"),
+        ("cron", "/etc/cron.daily"),
+        ("cron", "/etc/cron.weekly"),
+        ("cron", "/etc/cron.monthly"),
+    ] {
+        for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
+            if entry.file_type().is_ok_and(|t| t.is_file()) {
+                let item = format!(r#""category":"{category}","path":"{}""#, entry.path().display());
+                assert!(json.contains(&item), "{item} not in {json}");
+                checked += 1;
+            }
+        }
+    }
+    assert!(checked > 0, "no script in /etc/init.d or /etc/cron.*: nothing was checked");
+}

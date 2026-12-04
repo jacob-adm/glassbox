@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `persist` on Linux: scripts in `/etc/init.d` (system service) and in `/etc/cron.hourly`,
+  `/etc/cron.daily`, `/etc/cron.weekly` and `/etc/cron.monthly` (cron) are persistence points.
+  They were not listed before. A snapshot saved by an earlier build reports them as added.
+
 ## 0.7.1 - 2026-11-28
 
 - `persist`: git's sample hooks (`*.sample` in a hooks directory, as `git init` writes them)

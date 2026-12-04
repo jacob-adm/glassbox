@@ -89,7 +89,12 @@ const HOME_DIRS: &[(&str, &str)] = &[
 const SYSTEM_DIRS: &[(&str, &str)] = &[
     ("system service", "/etc/systemd/system"),
     ("autostart", "/etc/xdg/autostart"),
+    ("system service", "/etc/init.d"),
     ("cron", "/etc/cron.d"),
+    ("cron", "/etc/cron.hourly"),
+    ("cron", "/etc/cron.daily"),
+    ("cron", "/etc/cron.weekly"),
+    ("cron", "/etc/cron.monthly"),
     ("shell startup", "/etc/profile.d"),
 ];
 #[cfg(not(target_os = "macos"))]

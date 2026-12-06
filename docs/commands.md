@@ -248,13 +248,14 @@ SHA-256 of each. Save a snapshot before an agent session and compare with it aft
 
 | Category | macOS | Linux |
 |---|---|---|
-| autostart | `~/Library/LaunchAgents`, `/Library/LaunchAgents`, `Contents/Library/LaunchAgents` in each app bundle in `/Applications` and `~/Applications` | `~/.config/systemd/user`, `~/.local/share/systemd/user`, `~/.config/autostart`, `/etc/xdg/autostart` |
-| system service | `/Library/LaunchDaemons`, `Contents/Library/LaunchDaemons` in each app bundle | `/etc/systemd/system`, `/etc/init.d`, `/etc/rc.local` |
+| autostart | `~/Library/LaunchAgents`, `/Library/LaunchAgents`, `Contents/Library/LaunchAgents` in each app bundle in `/Applications` and `~/Applications` | `~/.config/systemd/user`, `~/.local/share/systemd/user`, `~/.config/autostart`, `/etc/xdg/autostart`, `/etc/systemd/user`, `/etc/systemd/user-generators` |
+| system service | `/Library/LaunchDaemons`, `Contents/Library/LaunchDaemons` in each app bundle | `/etc/systemd/system`, `/usr/local/lib/systemd/system`, `/etc/systemd/system-generators`, `/etc/init.d`, `/etc/rcS.d` and `/etc/rc0.d` to `/etc/rc6.d`, `/etc/rc.local` |
 | login items | the Background Task Management database (`/private/var/db/com.apple.backgroundtaskmanagement`), and `Contents/Info.plist` of each helper in an app bundle's `Contents/Library/LoginItems` | – |
-| cron | `crontab -l` | `crontab -l`, `/etc/crontab`, `/etc/cron.d`, `/etc/cron.hourly`, `/etc/cron.daily`, `/etc/cron.weekly`, `/etc/cron.monthly` |
-| preload | – | `/etc/ld.so.preload` |
-| shell startup | `.zshrc`, `.zprofile`, `.zshenv`, `.zlogin`, `.zlogout`, `.bashrc`, `.bash_profile`, `.bash_login`, `.bash_logout`, `.profile`, fish `config.fish` and `conf.d` | the same, plus `/etc/profile.d` |
-| ssh | `~/.ssh/rc`, `environment`, `authorized_keys`, `authorized_keys2`, `config` | the same |
+| cron | `crontab -l` | `crontab -l`, `/etc/crontab`, `/etc/cron.d`, `/etc/cron.hourly`, `/etc/cron.daily`, `/etc/cron.weekly`, `/etc/cron.monthly`, `/etc/anacrontab` |
+| preload | – | `/etc/ld.so.preload`, `/etc/ld.so.conf`, `/etc/ld.so.conf.d` |
+| system hook | – | `/etc/udev/rules.d`, `/etc/NetworkManager/dispatcher.d`, `/etc/update-motd.d`, `/etc/apt/apt.conf.d`, `/etc/dpkg/dpkg.cfg.d`, `/etc/logrotate.d`, `/etc/pam.d`, `/etc/modules-load.d` |
+| shell startup | `.zshrc`, `.zprofile`, `.zshenv`, `.zlogin`, `.zlogout`, `.bashrc`, `.bash_profile`, `.bash_login`, `.bash_logout`, `.profile`, fish `config.fish` and `conf.d` | the same, plus `~/.bash_aliases`, `~/.xprofile`, `~/.xsessionrc`, `~/.pam_environment`, `~/.config/environment.d`, `/etc/profile`, `/etc/profile.d`, `/etc/bash.bashrc`, `/etc/environment`, `/etc/zshenv`, `/etc/zprofile`, `/etc/zshrc`, `/etc/zlogin`, `/etc/zsh`, `/etc/X11/Xsession.d` |
+| ssh | `~/.ssh/rc`, `environment`, `authorized_keys`, `authorized_keys2`, `config` | the same, plus `/etc/ssh/sshrc` |
 | git config | `~/.gitconfig`, `~/.config/git/config`, each `--repo`'s `.git/config` | the same |
 | git hook | each `--repo`'s `.git/hooks` | the same |
 | python startup | `.pth`, `usercustomize.py`, `sitecustomize.py` in `~/Library/Python/*/…/site-packages` | the same in `~/.local/lib/python*/site-packages` |
@@ -321,7 +322,9 @@ With `--since`, `--audit-json` prints the changes as one audit result object ins
 
 - macOS login items registered through Background Task Management (`sfltool dumpbtm`) are not read,
   because reading them requires administrator authentication.
-- Only your own crontab is read; other users' crontabs require root.
+- Only your own crontab is read; other users' crontabs and `at` jobs require root.
+- On Linux, the unit directories a package manager owns (`/usr/lib/systemd`) and `/etc/sudoers.d`
+  are not watched.
 - Files are hashed in full. A file larger than 1 GiB is compared by size, inode and change time
   (ctime, which a normal user cannot set) instead, so a huge file cannot stall the audit.
 - FIFOs, devices and sockets are never read; they are compared by type and symlink target.

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.2 - 2026-12-05
 
 - `persist` on Linux: scripts in `/etc/init.d` (system service) and in `/etc/cron.hourly`,
   `/etc/cron.daily`, `/etc/cron.weekly` and `/etc/cron.monthly` (cron) are persistence points.

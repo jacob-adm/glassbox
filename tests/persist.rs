@@ -199,30 +199,79 @@ fn background_task_database_is_hashed_when_readable() {
     }
 }
 
-/// The system runs every script in these directories at boot or on a schedule, without a
-/// crontab line or unit file naming it.
+/// System locations that run code at boot, at login or on an event, without a crontab line or
+/// unit file naming them. Checked against whatever this host has in them.
 #[cfg(target_os = "linux")]
 #[test]
-fn init_scripts_and_periodic_cron_scripts_are_listed() {
+fn system_startup_and_hook_locations_are_listed() {
     let home = scratch("etc-scripts");
     let out = glassbox(&["--json"], &home);
     assert_eq!(out.status.code(), Some(0), "{}", String::from_utf8_lossy(&out.stderr));
     let json = String::from_utf8(out.stdout).unwrap();
+    let listed = |category: &str, path: &Path| {
+        let item = format!(r#""category":"{category}","path":"{}""#, path.display());
+        assert!(json.contains(&item), "{item} not in {json}");
+    };
     let mut checked = 0;
     for (category, dir) in [
         ("system service", "/etc/init.d"),
+        ("system service", "/etc/rc2.d"),
+        ("system service", "/usr/local/lib/systemd/system"),
+        ("autostart", "/etc/systemd/user"),
         ("cron", "/etc/cron.hourly"),
         ("cron", "/etc/cron.daily"),
         ("cron", "/etc/cron.weekly"),
         ("cron", "/etc/cron.monthly"),
+        ("system hook", "/etc/udev/rules.d"),
+        ("system hook", "/etc/update-motd.d"),
+        ("system hook", "/etc/apt/apt.conf.d"),
+        ("system hook", "/etc/dpkg/dpkg.cfg.d"),
+        ("system hook", "/etc/logrotate.d"),
+        ("system hook", "/etc/pam.d"),
+        ("system hook", "/etc/modules-load.d"),
+        ("preload", "/etc/ld.so.conf.d"),
+        ("shell startup", "/etc/X11/Xsession.d"),
     ] {
         for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
-            if entry.file_type().is_ok_and(|t| t.is_file()) {
-                let item = format!(r#""category":"{category}","path":"{}""#, entry.path().display());
-                assert!(json.contains(&item), "{item} not in {json}");
+            if entry.file_type().is_ok_and(|t| !t.is_dir()) {
+                listed(category, &entry.path());
                 checked += 1;
             }
         }
     }
-    assert!(checked > 0, "no script in /etc/init.d or /etc/cron.*: nothing was checked");
+    for (category, file) in [
+        ("cron", "/etc/anacrontab"),
+        ("preload", "/etc/ld.so.conf"),
+        ("shell startup", "/etc/profile"),
+        ("shell startup", "/etc/bash.bashrc"),
+        ("shell startup", "/etc/environment"),
+        ("shell startup", "/etc/zshenv"),
+        ("ssh", "/etc/ssh/sshrc"),
+    ] {
+        if fs::symlink_metadata(file).is_ok() {
+            listed(category, Path::new(file));
+            checked += 1;
+        }
+    }
+    assert!(checked > 0, "none of the system locations has an entry on this host: nothing was checked");
+}
+
+/// Files a Linux session or the distribution's default shell files read at login.
+#[cfg(target_os = "linux")]
+#[test]
+fn per_user_session_files_fail_strict_when_added() {
+    let home = scratch("session-files");
+    let snap = save(&home);
+    let names = [".pam_environment", ".xprofile", ".xsessionrc", ".bash_aliases", ".config/environment.d/x.conf"];
+    for name in names {
+        let file = home.join(name);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, "X=1\n").unwrap();
+    }
+    let (code, json) = since(&home, &snap);
+    assert_eq!(code, 1, "{json}");
+    for name in names {
+        let item = format!(r#"{{"change":"added","category":"shell startup","path":"~/{name}"}}"#);
+        assert!(json.contains(&item), "{item} not in {json}");
+    }
 }

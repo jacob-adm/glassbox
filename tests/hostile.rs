@@ -32,6 +32,14 @@ fn run(args: &[&str], home: &Path) -> (i32, String) {
         .stderr(Stdio::null())
         .spawn()
         .unwrap();
+    // Drain standard output while waiting: a full listing can exceed the pipe buffer, and a
+    // child blocked on a full pipe would look like a hang.
+    let mut stdout = child.stdout.take().unwrap();
+    let reader = std::thread::spawn(move || {
+        let mut text = Vec::new();
+        std::io::Read::read_to_end(&mut stdout, &mut text).unwrap();
+        text
+    });
     let start = Instant::now();
     while child.try_wait().unwrap().is_none() {
         if start.elapsed() > Duration::from_secs(10) {
@@ -40,8 +48,8 @@ fn run(args: &[&str], home: &Path) -> (i32, String) {
         }
         std::thread::sleep(Duration::from_millis(20));
     }
-    let out = child.wait_with_output().unwrap();
-    (out.status.code().unwrap_or(-1), String::from_utf8_lossy(&out.stdout).into_owned())
+    let status = child.wait().unwrap();
+    (status.code().unwrap_or(-1), String::from_utf8_lossy(&reader.join().unwrap()).into_owned())
 }
 
 fn mkfifo(path: &Path) {

@@ -84,12 +84,48 @@ const HOME_DIRS: &[(&str, &str)] = &[
     ("autostart", ".local/share/systemd/user"),
     ("autostart", ".config/autostart"),
     ("shell startup", ".config/fish/conf.d"),
+    ("shell startup", ".config/environment.d"),
 ];
+/// Read at login by the session or by the distribution's default shell files.
+#[cfg(not(target_os = "macos"))]
+const HOME_FILES: &[(&str, &str)] = &[
+    ("shell startup", ".pam_environment"),
+    ("shell startup", ".xprofile"),
+    ("shell startup", ".xsessionrc"),
+    ("shell startup", ".bash_aliases"),
+];
+#[cfg(target_os = "macos")]
+const HOME_FILES: &[(&str, &str)] = &[];
 #[cfg(not(target_os = "macos"))]
 const SYSTEM_DIRS: &[(&str, &str)] = &[
     ("system service", "/etc/systemd/system"),
     ("autostart", "/etc/xdg/autostart"),
     ("system service", "/etc/init.d"),
+    ("system service", "/etc/rcS.d"),
+    ("system service", "/etc/rc0.d"),
+    ("system service", "/etc/rc1.d"),
+    ("system service", "/etc/rc2.d"),
+    ("system service", "/etc/rc3.d"),
+    ("system service", "/etc/rc4.d"),
+    ("system service", "/etc/rc5.d"),
+    ("system service", "/etc/rc6.d"),
+    ("system service", "/usr/local/lib/systemd/system"),
+    ("system service", "/etc/systemd/system-generators"),
+    ("autostart", "/etc/systemd/user"),
+    ("autostart", "/etc/systemd/user-generators"),
+    // Configuration the system reads on an event (a device, a login, a package run, a log
+    // rotation) and that can name a command or a module to load.
+    ("system hook", "/etc/udev/rules.d"),
+    ("system hook", "/etc/NetworkManager/dispatcher.d"),
+    ("system hook", "/etc/update-motd.d"),
+    ("system hook", "/etc/apt/apt.conf.d"),
+    ("system hook", "/etc/dpkg/dpkg.cfg.d"),
+    ("system hook", "/etc/logrotate.d"),
+    ("system hook", "/etc/pam.d"),
+    ("system hook", "/etc/modules-load.d"),
+    ("preload", "/etc/ld.so.conf.d"),
+    ("shell startup", "/etc/zsh"),
+    ("shell startup", "/etc/X11/Xsession.d"),
     ("cron", "/etc/cron.d"),
     ("cron", "/etc/cron.hourly"),
     ("cron", "/etc/cron.daily"),
@@ -99,7 +135,21 @@ const SYSTEM_DIRS: &[(&str, &str)] = &[
 ];
 #[cfg(not(target_os = "macos"))]
 const SYSTEM_FILES: &[(&str, &str)] =
-    &[("cron", "/etc/crontab"), ("preload", "/etc/ld.so.preload"), ("system service", "/etc/rc.local")];
+    &[
+        ("cron", "/etc/crontab"),
+        ("cron", "/etc/anacrontab"),
+        ("preload", "/etc/ld.so.preload"),
+        ("preload", "/etc/ld.so.conf"),
+        ("system service", "/etc/rc.local"),
+        ("shell startup", "/etc/profile"),
+        ("shell startup", "/etc/bash.bashrc"),
+        ("shell startup", "/etc/environment"),
+        ("shell startup", "/etc/zshenv"),
+        ("shell startup", "/etc/zprofile"),
+        ("shell startup", "/etc/zshrc"),
+        ("shell startup", "/etc/zlogin"),
+        ("ssh", "/etc/ssh/sshrc"),
+    ];
 #[cfg(not(target_os = "macos"))]
 const PYTHON_SITES: &[&str] = &[".local/lib"];
 
@@ -122,6 +172,9 @@ pub fn collect(home: &Path, repos: &[PathBuf]) -> Vec<Item> {
     }
     for (cat, rel) in HOME_DIRS {
         c.dir(cat, &home.join(rel), 3);
+    }
+    for (cat, rel) in HOME_FILES {
+        c.file(cat, &home.join(rel));
     }
     for (cat, abs) in SYSTEM_DIRS {
         c.dir(cat, Path::new(abs), 2);

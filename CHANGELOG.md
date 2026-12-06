@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- `persist` on Linux watches more locations that run code at boot, at login or on an event:
+  the `/etc/rc*.d` directories, `/usr/local/lib/systemd/system`, the systemd generator
+  directories and `/etc/systemd/user`, `/etc/anacrontab`, `/etc/ld.so.conf` and
+  `/etc/ld.so.conf.d`, the system shell files (`/etc/profile`, `/etc/bash.bashrc`,
+  `/etc/environment`, the `/etc/zsh*` files, `/etc/X11/Xsession.d`), `/etc/ssh/sshrc`, and the
+  per-user `~/.bash_aliases`, `~/.xprofile`, `~/.xsessionrc`, `~/.pam_environment` and
+  `~/.config/environment.d`.
+- `persist` on Linux: new category `system hook` for `/etc/udev/rules.d`,
+  `/etc/NetworkManager/dispatcher.d`, `/etc/update-motd.d`, `/etc/apt/apt.conf.d`,
+  `/etc/dpkg/dpkg.cfg.d`, `/etc/logrotate.d`, `/etc/pam.d` and `/etc/modules-load.d`.
+- A snapshot saved by an earlier version reports what is already in these locations as added.
+  Save a new snapshot after upgrading.
+
 ## 0.7.2 - 2026-12-05
 
 - `persist` on Linux: scripts in `/etc/init.d` (system service) and in `/etc/cron.hourly`,

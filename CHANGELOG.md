@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 - 2026-12-06
 
 - `persist` on Linux watches more locations that run code at boot, at login or on an event:
   the `/etc/rc*.d` directories, `/usr/local/lib/systemd/system`, the systemd generator

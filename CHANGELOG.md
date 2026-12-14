@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.0 - 2026-12-14
 
 - `reach` checks write access at persistence points: shell startup files, `~/.ssh` and its
   `authorized_keys`, `authorized_keys2`, `rc`, `environment` and `config`, `~/.gitconfig` and

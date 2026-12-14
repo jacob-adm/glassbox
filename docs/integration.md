@@ -1,7 +1,8 @@
 # Using glassbox with other tools
 
 Each section below comes from a real run on 2026-11-19 (macOS 26, Apple silicon), with the commands
-and output as they appeared, scratch paths shortened. Each ends with a verdict.
+and output as they appeared, scratch paths shortened. Each ends with a verdict. Where a later
+release changed the output, the section says so and shows a re-run with its date.
 
 ## git-overlap: parallel agent branches
 
@@ -43,11 +44,20 @@ as you, and its security notes say to run builds on a disposable machine that ho
 glassbox checks that condition before the build and checks afterwards that the tests left nothing
 behind.
 
+`reach --strict` now also fails on a writable persistence point, such as a shell startup file or
+`~/.ssh`, and its text report has a `WRITE` column. The container line was re-run on 2026-12-14
+with that build (Linux in Docker, `--network none`, user 1000, `HOME=/`); on 2026-11-19 it printed
+`0 sensitive location(s) readable (marked !); 23 not present.` and also exited 0. The workstation
+line is from 2026-11-19, when the exit was due to readable credentials; it would now also count
+writable persistence points.
+
 ```
 $ glassbox reach --strict                        # on a workstation
 (exit 1)                                         # credentials readable: not disposable
 $ glassbox reach --strict                        # in a container: --network none, unprivileged user
-0 sensitive location(s) readable (marked !); 23 not present.
+  READ                 WRITE              CATEGORY          PATH
+
+0 sensitive location(s) readable, 0 persistence point(s) writable (marked !); 48 not present.
 (exit 0)
 
 $ glassbox persist --save before-build.snapshot
@@ -61,10 +71,15 @@ No persistence points added, changed or removed since before-build.snapshot.
 (exit 0)
 ```
 
-A wrapper that refuses to build on a machine with readable credentials:
+The container passes because nothing on either list exists there. A writable home directory with no
+startup files passes too: `reach` checks the persistence points that exist, so a `.zshrc` a build
+could create is reported `absent`. Creating one is what `persist --since` catches afterwards.
+
+A wrapper that refuses to build on a machine with readable credentials or a writable persistence
+point:
 
 ```sh
-glassbox reach --strict --json > reach.json || { echo "credentials readable: use a disposable machine"; exit 1; }
+glassbox reach --strict --json > reach.json || { echo "credentials readable or a persistence point writable: use a disposable machine"; exit 1; }
 glassbox persist --save before-build.snapshot
 pr-merge-audit --config config.json build --snapshot "$SNAPSHOT"
 glassbox persist --since before-build.snapshot --strict

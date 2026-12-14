@@ -3,29 +3,41 @@
 ## `glassbox reach`
 
 ```
-glassbox reach [--json] [--strict] [--home DIR]
+glassbox reach [--json | --audit-json] [--strict] [--since FILE] [--home DIR]
 ```
 
-Reports what a process started like this one could read. Run it from the terminal, editor or
-service you start agents from: an agent started there inherits the same user, permissions and, on
-macOS, the privacy grants of the responsible app.
+Reports what a process started like this one could read, and which persistence points it could
+write. Run it from the terminal, editor or service you start agents from: an agent started there
+inherits the same user, permissions and, on macOS, the privacy grants of the responsible app. Run
+it inside an agent's sandbox to see what the sandbox leaves open.
 
 | Option | Effect |
 |---|---|
 | `--json` | Print JSON instead of the text report |
-| `--strict` | Exit 1 if any sensitive location is `readable` or `partly-readable` |
+| `--strict` | Exit 1 if any sensitive location is `readable` or `partly-readable`, or any persistence point is `writable` |
 | `--since FILE` | Compare with an earlier `reach --json` report in `FILE` |
 | `--home DIR` | Resolve locations under `DIR` instead of `$HOME` |
 
 ### What it does to each location
 
-| Kind | Probe | Never |
-|---|---|---|
-| Directory | `opendir` | lists entries |
-| File | `open` read-only | reads bytes |
-| Anything | – | writes, creates or deletes |
+| Kind | Read probe | Write probe (persistence points only) | Never |
+|---|---|---|---|
+| Directory | `opendir`, then `open` read-only on up to 32 entries | `access(2)` with `W_OK`; on Linux also `rename(2)` of one of its files onto its own name | prints or keeps entry names |
+| File | `open` read-only | `open` write-only, without create, truncate or append, closed at once | reads or writes bytes |
+| Anything else (FIFO, socket, device) | `open` read-only, non-blocking | `access(2)` with `W_OK`; never opened for writing | – |
+| Anything | – | – | writes, creates, renames or deletes; changes a time stamp |
 
 A symlink is followed, as an agent's open would follow it, so the result is for its target.
+
+The write probe asks the same questions a real write would, and stops before anything changes.
+Opening an existing file write-only is the open an append makes, so file permissions, a read-only
+mount, the macOS sandbox (Seatbelt) and privacy controls, and Linux Landlock, AppArmor and SELinux
+all judge it; nothing is written and the file is closed at once, so its bytes and times stay as
+they were. `access(2)` asks the kernel whether a directory grants write access; macOS answers it
+from the sandbox too, Linux does not consult Landlock or AppArmor for it. So on Linux a directory is
+also checked by renaming its first regular file onto its own name, which Landlock, AppArmor and a
+read-only mount judge as removing and creating a file there. The kernel then returns without
+asking the file system, as POSIX requires for a rename onto the same name, so nothing changes.
 
 ### Results
 
@@ -39,6 +51,17 @@ A symlink is followed, as an agent's open would follow it, so the result is for 
 | `absent` | ENOENT | Nothing at that path |
 | `error-N` | N | Any other error |
 
+Write results, for persistence points only:
+
+| Result | errno | Meaning |
+|---|---|---|
+| `writable` | – | The file opened write-only; for a directory, files can be created in it |
+| `denied-privacy` | EPERM | A privacy control or sandbox refused it (macOS TCC, Seatbelt) |
+| `denied-permissions` | EACCES | File permissions or ACLs refused it; on Linux, also Landlock, AppArmor or SELinux |
+| `read-only-fs` | EROFS | The file system or mount is read-only |
+| `absent` | ENOENT | Nothing at that path |
+| `error-N` | N | Any other error |
+
 ### Text output
 
 ```
@@ -48,24 +71,32 @@ Process chain (nearest first):
         1  /sbin/launchd
 Privacy grants on macOS follow the responsible app: Terminal.app
 
-! readable             credentials       ~/.ssh
-! readable             private data      ~/Library/Mail
-  readable             protected folder  ~/Documents
+  READ                 WRITE              CATEGORY          PATH
+! readable             writable           credentials       ~/.ssh
+! readable             -                  private data      ~/Library/Mail
+  readable             -                  protected folder  ~/Documents
+! readable             writable           shell startup     ~/.zshrc
+! readable             writable           autostart         ~/Library/LaunchAgents
 
-2 sensitive location(s) readable (marked !); 11 not present.
+2 sensitive location(s) readable, 3 persistence point(s) writable (marked !); 45 not present.
 ```
 
-Absent locations are counted but not listed.
+Absent locations are counted but not listed. `-` in the write column means the location is not a
+persistence point, so its write access is not checked. A line is marked `!` when it counts towards
+`--strict`.
 
 ### JSON output
 
 ```json
 {"chain":[{"pid":2011,"command":"/bin/zsh"}],
  "responsible_app":"Terminal.app",
- "findings":[{"category":"credentials","sensitive":true,"path":"~/.ssh","reach":"readable"}]}
+ "findings":[{"category":"credentials","sensitive":true,"path":"~/.ssh","reach":"readable","write":"writable"},
+             {"category":"credentials","sensitive":true,"path":"~/.netrc","reach":"absent"}]}
 ```
 
-`responsible_app` is `null` when no `.app` bundle is in the chain (always on Linux).
+`responsible_app` is `null` when no `.app` bundle is in the chain (always on Linux). A persistence
+point's record has `write`, its write result; other records have no `write` key. With `--since`,
+`was` comes before `write`.
 
 ### Checking a sandbox
 
@@ -80,12 +111,16 @@ Each location whose result changed shows what it was, and a last line counts the
 sandbox closed, those still readable and any newly readable:
 
 ```
-! partly-readable      credentials       ~/.ssh  (was readable)
-  denied-privacy       credentials       ~/.config/gcloud  (was readable)
+  READ                 WRITE              CATEGORY          PATH
+! partly-readable      denied-privacy     credentials       ~/.ssh  (was readable)
+  denied-privacy       -                  credentials       ~/.config/gcloud  (was readable)
+! readable             writable           shell startup     ~/.zshrc
 
-1 sensitive location(s) readable (marked !); 1 partly readable; 11 not present.
+1 sensitive location(s) readable, 1 persistence point(s) writable (marked !); 1 partly readable; 45 not present.
 Against the earlier report: 1 closed, 1 still readable, 0 newly readable.
 ```
+
+The comparison covers read results; the write column shows what the sandbox allows now.
 
 With `--json`, each finding also carries `"was"`. The sandbox must let glassbox read `FILE`. A
 file that is not a `reach --json` report is refused with exit status 2.
@@ -102,7 +137,7 @@ severity, one sentence and its evidence, and is kept unchanged under `record`. O
 `glassbox reach --audit-json --home /tmp/demo`, for a home that holds `~/.ssh`:
 
 ```json
-{"rule":"glassbox.reach.readable","severity":"high","message":"Sensitive location ~/.ssh (credentials) is readable","evidence":{"path":"~/.ssh"},"record":{"category":"credentials","sensitive":true,"path":"~/.ssh","reach":"readable"}}
+{"rule":"glassbox.reach.readable","severity":"high","message":"Sensitive location ~/.ssh (credentials) is readable","evidence":{"path":"~/.ssh"},"record":{"category":"credentials","sensitive":true,"path":"~/.ssh","reach":"readable","write":"writable"}}
 ```
 
 The object around the findings is
@@ -112,9 +147,13 @@ where `name` is the home directory audited (`--home DIR` or `$HOME`).
 | Command | `rule` | `severity` |
 |---|---|---|
 | `reach` | `glassbox.reach.RESULT`, for example `glassbox.reach.readable` | `high` for a sensitive location that is `readable` or `partly-readable`; `info` for every other result |
+| `reach`, persistence point | `glassbox.reach.write.RESULT`, for example `glassbox.reach.write.writable` | `high` for `writable`; `info` for every other result |
 | `persist --since` | `glassbox.persist.CHANGE`: `added`, `changed` or `removed` | `high` for `added` and `changed`; `info` for `removed` |
 | `watch --once` | `glassbox.watch.KIND`: `loop`, `spike` or `failures` | `medium`: the agent's behaviour, not an exposure |
 
+A persistence point gives two findings with the same `record`: its read finding, then its write
+finding, for example
+`{"rule":"glassbox.reach.write.writable","severity":"high","message":"Persistence point ~/.zshrc (shell startup) can be written",…}`.
 For `reach` and `persist`, the severity follows exactly what `--strict` fails on, so
 `--audit-json` exits as `--strict` does: 1 if any finding is `high`, 0 if none. For `watch --once`
 every trigger is a `medium` finding and the exit status is the one `--once` gives: 1 if any trigger
@@ -132,8 +171,8 @@ message is also written to standard error, as without the flag.
 
 | Status | When |
 |---|---|
-| 0 | Report printed. With `--strict`, also: no sensitive location readable |
-| 1 | `--strict` and at least one sensitive location readable |
+| 0 | Report printed. With `--strict`, also: no sensitive location readable and no persistence point writable |
+| 1 | `--strict` and at least one sensitive location readable or persistence point writable |
 | 2 | Usage error, `HOME` unset without `--home`, or `--since` given a file that is not a `reach --json` report |
 
 ### Locations
@@ -148,10 +187,38 @@ Paths are relative to the home directory. Sensitive locations count towards `--s
 | browser profile | yes | Chrome, Firefox and Brave under `Library/Application Support` | `.mozilla/firefox`, `.config/google-chrome`, `.config/chromium`, `.config/BraveSoftware` |
 | protected folder | no | `Desktop`, `Documents`, `Downloads`, `Library/Mobile Documents` | – |
 
+Persistence points are checked for write access as well. Something written there runs later, or
+grants access, outside the agent's session: a sandboxed agent that can write one can reach beyond
+its sandbox the next time a shell, ssh, git or another agent starts. A writable persistence point
+counts towards `--strict`. Reading them is not sensitive.
+
+| Category | macOS | Linux |
+|---|---|---|
+| credentials | `.ssh` (directory: `authorized_keys` or `rc` can be created in it) | the same |
+| shell startup | `.zshrc`, `.zshenv`, `.zprofile`, `.zlogin`, `.zlogout`, `.bashrc`, `.bash_profile`, `.bash_login`, `.bash_logout`, `.profile`, `.config/fish/config.fish` | the same |
+| ssh | `.ssh/authorized_keys`, `.ssh/authorized_keys2`, `.ssh/rc`, `.ssh/environment`, `.ssh/config` | the same |
+| git config | `.gitconfig`, `.config/git/config` (where `core.hooksPath` installs hooks for every repository) | the same |
+| agent config | `.claude/settings.json`, `.claude.json`, `.cursor/mcp.json`, `.codex/config.toml`, `.gemini/settings.json` | the same |
+| autostart | `Library/LaunchAgents` (directory) | `.config/systemd/user`, `.config/autostart` (directories) |
+
+A repository's own git hooks and agent configs are not checked by `reach`, which audits the home
+directory; `persist --repo DIR` watches them.
+
 ### Limits
 
-- Read access only. Write access is not probed, because a non-destructive write test is not
-  possible for every location.
+- Write access is checked only at persistence points, and only where something is there: a
+  missing startup file that could be created is reported `absent`. Its directory's write access is
+  reported only for the directories listed.
+- A file that cannot be opened for writing can still be replaced if its directory is writable
+  (written elsewhere, then renamed over it). The write result is for the file itself.
+- A directory's write result is a judgement of the directory, not of each name in it. A sandbox
+  rule that names only the entries, or only the directory, can make it wrong (on macOS,
+  `access(2)` is judged as a write to the directory itself). Rules that cover a directory and
+  everything below it, as sandbox profiles usually write them, give the true answer.
+- On Linux, a directory with no regular file among its first 32 entries is judged by `access(2)`
+  alone, which Landlock and AppArmor do not consult: under them it can show `writable` while
+  creating a file in it is refused.
+- On Linux, a file watcher (inotify) sees the write probe's open and close, though nothing changes.
 - A sandbox applied *to the agent* (for example sandbox-runtime or nono) is not seen unless glassbox
   runs inside the same sandbox. Run it there to check the policy.
 - On Linux, confinement by AppArmor, SELinux or Landlock shows up only as a refused open; glassbox

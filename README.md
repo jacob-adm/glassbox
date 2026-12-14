@@ -51,15 +51,23 @@ cargo install --path .
 ## How it works
 
 `glassbox reach` opens each location on a curated list (credentials, shell history, browser
-profiles, mail, messages, photos, and the macOS protected folders) read-only, from its own process.
+profiles, mail, messages, photos, and the macOS protected folders) read-only, from its own process,
+and checks which persistence points it could write: shell startup files, `~/.ssh` and its
+`authorized_keys`, `rc` and `config`, git config, agent configs (Claude Code, Cursor, Codex,
+Gemini) and launch agents or systemd user units.
 A child process started the same way, such as an agent, inherits the same user, permissions and
 privacy grants, so glassbox's reach is the agent's reach.
 
-Files are opened but never read, and nothing is written. A directory is listed only to try opening
+Files are opened but never read, and nothing is written. The write check changes nothing either:
+an existing file is opened write-only, without create or truncate, and closed at once, and a
+directory is asked with `access(2)` (on Linux also by renaming one of its files onto its own name,
+which the kernel turns down or does nothing). Sandboxes judge these as they judge a real write,
+so run inside an agent's sandbox, `reach` shows what the sandbox leaves writable. A directory is listed only to try opening
 up to 32 of its entries; their names are never printed or kept. Each location is reported as
 `readable`, `partly-readable` or `listable-only` (a directory in which some or all entries are
 refused, as inside a sandbox), `denied-privacy` (EPERM: a privacy control or sandbox),
-`denied-permissions` (EACCES: file permissions) or `absent`. The report also shows the process chain
+`denied-permissions` (EACCES: file permissions) or `absent`, and each persistence point as
+`writable`, `denied-privacy`, `denied-permissions`, `read-only-fs` or `absent`. The report also shows the process chain
 and, on macOS, the app whose privacy grants apply.
 
 `glassbox models` finds local model weight files (Ollama, LM Studio, the Hugging Face cache, or any
@@ -82,9 +90,9 @@ before it continues. Transcripts are read for structure only; their content is n
 
 | Command | What it does |
 |---|---|
-| `glassbox reach` | Report what a process started like this one can read |
+| `glassbox reach` | Report what a process started like this one can read, and which persistence points it can write |
 | `glassbox reach --json` | The same report as JSON, for scripts and agent tooling |
-| `glassbox reach --strict` | Exit 1 if any sensitive location is readable |
+| `glassbox reach --strict` | Exit 1 if any sensitive location is readable or any persistence point is writable |
 | `glassbox reach --audit-json` | One object in the audit result format shared with other audit tools: each location with a rule, severity, message and evidence; exits as `--strict` |
 | `glassbox reach --since FILE` | Compare with an earlier `reach --json` report, for example one taken outside a sandbox |
 | `glassbox reach --home DIR` | Audit `DIR` instead of `$HOME` |
@@ -112,11 +120,12 @@ Run it from the terminal you start agents from:
 glassbox reach
 ```
 
-Lines marked `!` are sensitive locations an agent started from that terminal could read. To refuse
-to start an agent while any are readable:
+Lines marked `!` are sensitive locations an agent started from that terminal could read, or
+persistence points it could write. To refuse to start an agent while any are open, run it inside
+the agent's sandbox:
 
 ```sh
-glassbox reach --strict --json > reach.json && my-agent
+SANDBOX-COMMAND glassbox reach --strict --json > reach.json && SANDBOX-COMMAND my-agent
 ```
 
 To check what an agent session left behind:

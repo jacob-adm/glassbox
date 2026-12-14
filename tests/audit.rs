@@ -91,9 +91,34 @@ fn reach_readable_credentials_are_high_and_exit_like_strict() {
     assert_eq!(code, strict);
     let (_, json, _) = run(&["reach", "--json", "--home", h]);
     let json = parse(json.trim_end()).unwrap();
-    let records: Vec<&Value> = list(&obj(&doc)["findings"]).iter().map(|f| &obj(f)["record"]).collect();
+    // A persistence point's write finding follows its read finding and carries the same record.
+    let mut records: Vec<&Value> = list(&obj(&doc)["findings"]).iter().map(|f| &obj(f)["record"]).collect();
+    records.dedup();
     let expected: Vec<&Value> = list(&obj(&json)["findings"]).iter().collect();
     assert_eq!(records, expected);
+}
+
+#[test]
+fn reach_writable_persistence_point_is_high_after_its_read_finding() {
+    let home = scratch("reach-zshrc");
+    fs::write(home.join(".zshrc"), "x").unwrap();
+    let (code, out, _) = run(&["reach", "--audit-json", "--home", home.to_str().unwrap()]);
+    let doc = check(code, &out);
+    assert_eq!(code, 1);
+    let zshrc: Vec<(&str, &str, &str)> = list(&obj(&doc)["findings"])
+        .iter()
+        .map(obj)
+        .filter(|f| text(&obj(&f["evidence"])["path"]) == "~/.zshrc")
+        .map(|f| (text(&f["rule"]), text(&f["severity"]), text(&f["message"])))
+        .collect();
+    assert_eq!(
+        zshrc,
+        [
+            ("glassbox.reach.readable", "info", "~/.zshrc (shell startup) is readable"),
+            ("glassbox.reach.write.writable", "high", "Persistence point ~/.zshrc (shell startup) can be written"),
+        ]
+    );
+    assert_eq!(finding(&doc, "~/.ssh/authorized_keys").0, "glassbox.reach.absent");
 }
 
 #[test]

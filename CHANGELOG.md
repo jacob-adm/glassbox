@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased
+
+- `reach` checks write access at persistence points: shell startup files, `~/.ssh` and its
+  `authorized_keys`, `authorized_keys2`, `rc`, `environment` and `config`, `~/.gitconfig` and
+  `~/.config/git/config`, agent configs (`~/.claude/settings.json`, `~/.claude.json`,
+  `~/.cursor/mcp.json`, `~/.codex/config.toml`, `~/.gemini/settings.json`), and
+  `~/Library/LaunchAgents` on macOS or `~/.config/systemd/user` and `~/.config/autostart` on
+  Linux. Nothing is written: a file is opened write-only without create or truncate and closed at
+  once; a directory is asked with `access(2)`, and on Linux also by renaming one of its files onto
+  its own name, which Landlock and AppArmor judge and which then changes nothing. Results:
+  `writable`, `denied-privacy`, `denied-permissions`, `read-only-fs`, `absent` or `error-N`. Run
+  inside a sandbox (sandbox-exec, Agent Safehouse or nono on macOS; Landlock or a read-only mount
+  on Linux), the result matches what a real write there does.
+- Changed exit status: `reach --strict` and `reach --audit-json` also exit 1 when a persistence
+  point is `writable`. Outside a sandbox a home with any of these files usually has one, so a
+  `--strict` run that exited 0 can now exit 1. The new locations are listed in the text report,
+  which has a header and a `WRITE` column (`-` where write access is not checked), and the summary
+  line also counts writable persistence points.
+- `reach --json`: a persistence point's record has `write`, after `was` when there is one. Other
+  records are unchanged.
+- `reach --audit-json`: a persistence point gives a second finding after its read finding, with
+  the same record: `glassbox.reach.write.RESULT`, `high` for `writable` and `info` otherwise. The
+  object stays in format `audit-result/1`.
+
 ## 0.8.0 - 2026-12-06
 
 - `persist` on Linux watches more locations that run code at boot, at login or on an event:

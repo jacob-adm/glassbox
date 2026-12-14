@@ -10,7 +10,7 @@ directory that may hold credentials and private data, to find out whether they *
   content reaches glassbox's output.
 - **Never writes.** No file is created, modified, renamed or deleted. To check write access at a
   persistence point, `reach` opens an existing file write-only, without create, truncate or append,
-  and closes it without writing; it asks about a directory with `access(2)` and, on Linux, renames
+  and closes it without writing; it asks about a directory, or a missing file's nearest existing directory, with `access(2)` and, on Linux, renames
   one of its files onto its own name, which the kernel either refuses or completes without change.
   The tests check that probed files keep their bytes, modification and change times, and that
   probed directories keep their entries and times.

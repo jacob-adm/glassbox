@@ -111,6 +111,9 @@ pub fn probe(path: &Path) -> Reach {
 pub enum Write {
     /// A file opened for writing, or a directory in which files can be created.
     Writable,
+    /// Nothing is there, but the nearest existing directory above it can be written, so it can be
+    /// created.
+    Creatable,
     /// EPERM: blocked by a privacy control or sandbox (macOS TCC, Seatbelt).
     DeniedPrivacy,
     /// EACCES: blocked by file permissions or ACLs, or on Linux by a sandbox (Landlock, AppArmor).
@@ -127,6 +130,7 @@ impl Write {
     pub fn as_str(&self) -> String {
         match self {
             Write::Writable => "writable".into(),
+            Write::Creatable => "creatable".into(),
             Write::DeniedPrivacy => "denied-privacy".into(),
             Write::DeniedPermissions => "denied-permissions".into(),
             Write::ReadOnly => "read-only-fs".into(),
@@ -143,10 +147,10 @@ impl Write {
 /// directory is also checked by renaming one of its files onto itself (see `rename_in_place`).
 pub fn probe_write(path: &Path) -> Write {
     let checked = match fs::metadata(path) {
-        Err(e) if e.kind() == ErrorKind::NotFound => return Write::Absent,
+        Err(e) if e.kind() == ErrorKind::NotFound => return creatable(path),
         Err(e) => Err(e),
         Ok(m) if m.is_file() => crate::safe::open_write_probe(path),
-        Ok(m) if m.is_dir() => access_write(path).and_then(|()| rename_in_place(path)),
+        Ok(m) if m.is_dir() => dir_write(path),
         Ok(_) => access_write(path),
     };
     match checked {
@@ -160,6 +164,22 @@ pub fn probe_write(path: &Path) -> Write {
             None => Write::Error(-1),
         },
     }
+}
+
+/// Something missing can be created where its nearest existing ancestor is a directory that can be
+/// written (with any missing directories between). That directory is checked as any directory is;
+/// nothing is created.
+fn creatable(path: &Path) -> Write {
+    let Some(dir) = path.ancestors().skip(1).find(|a| fs::symlink_metadata(a).is_ok()) else { return Write::Absent };
+    match fs::metadata(dir) {
+        Ok(m) if m.is_dir() && dir_write(dir).is_ok() => Write::Creatable,
+        _ => Write::Absent,
+    }
+}
+
+/// Whether files can be created in `dir`: access(2), and on Linux a rename in place.
+fn dir_write(dir: &Path) -> std::io::Result<()> {
+    access_write(dir).and_then(|()| rename_in_place(dir))
 }
 
 /// Landlock and AppArmor do not judge access(2), but they judge rename(2). Renaming a file onto
@@ -307,10 +327,10 @@ pub struct Finding {
 
 impl Finding {
     /// Counts towards `--strict`: a sensitive location something can be read at, or a
-    /// persistence point that can be written.
+    /// persistence point that can be written or created.
     pub fn exposed(&self) -> bool {
         let read = self.location.sensitive && matches!(self.reach, Reach::Readable | Reach::Partial);
-        read || self.write == Some(Write::Writable)
+        read || matches!(self.write, Some(Write::Writable | Write::Creatable))
     }
 }
 

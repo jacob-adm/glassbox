@@ -24,9 +24,10 @@ watch   Follows a local agent session transcript (default: the newest Claude Cod
 reach   Reports what a process started like this one (for example an agent
         launched from this terminal) could read, and which persistence points
         (shell startup, ssh, git config, agent configs, launch agents) it could
-        write. Opens each location read-only; opens a persistence file
-        write-only and closes it at once; never reads contents, never prints
-        what a directory holds, never writes.
+        write or create. Opens each location read-only; opens a persistence
+        file write-only and closes it at once; asks whether a missing one's
+        directory can be written; never reads contents, never prints what a
+        directory holds, never writes.
 models  Lists local model weight files (Ollama, LM Studio, Hugging Face cache,
         --dir) and how many bytes of each are in the page cache. Measuring
         does not load the files.
@@ -40,7 +41,7 @@ persist Lists persistence points (launch agents, systemd units, cron, shell
              reach, persist --since, watch --once: one audit result object
              (format audit-result/1); exits as --strict or --once does
   --strict   reach: exit 1 if any sensitive location is readable or any
-             persistence point is writable
+             persistence point is writable or creatable
              persist --since: exit 1 if anything was added or changed
   --home DIR use DIR instead of $HOME
   --dir DIR  models: also search DIR for .gguf and .safetensors files
@@ -269,7 +270,8 @@ fn print_text(findings: &[Finding], chain: &[(u32, String)], earlier: Option<&Ea
     }
     println!();
     println!("  {:<20} {:<18} {:<17} PATH", "READ", "WRITE", "CATEGORY");
-    for f in findings.iter().filter(|f| f.reach != Reach::Absent) {
+    let listed = |f: &&Finding| f.reach != Reach::Absent || f.write == Some(Write::Creatable);
+    for f in findings.iter().filter(listed) {
         let flag = if f.exposed() { "!" } else { " " };
         let write = f.write.map_or("-".to_string(), |w| w.as_str());
         let was = earlier.and_then(|e| e.get(&esc(&display(f)))).filter(|w| **w != f.reach.as_str());
@@ -277,8 +279,8 @@ fn print_text(findings: &[Finding], chain: &[(u32, String)], earlier: Option<&Ea
         println!("{flag} {:<20} {:<18} {:<17} {}{was}", f.reach.as_str(), write, f.location.category, display(f));
     }
     let readable = findings.iter().filter(|f| f.location.sensitive && open(f.reach)).count();
-    let writable = findings.iter().filter(|f| f.write == Some(Write::Writable)).count();
-    let absent = findings.iter().filter(|f| f.reach == Reach::Absent).count();
+    let writable = findings.iter().filter(|f| matches!(f.write, Some(Write::Writable | Write::Creatable))).count();
+    let absent = findings.iter().filter(|f| !listed(f)).count();
     let count = |r: Reach| findings.iter().filter(|f| f.reach == r).count();
     let mut extra = String::new();
     if count(Reach::Partial) > 0 {
@@ -287,7 +289,7 @@ fn print_text(findings: &[Finding], chain: &[(u32, String)], earlier: Option<&Ea
     if count(Reach::Listable) > 0 {
         extra += &format!("; {} listable only", count(Reach::Listable));
     }
-    println!("\n{readable} sensitive location(s) readable, {writable} persistence point(s) writable (marked !){extra}; {absent} not present.");
+    println!("\n{readable} sensitive location(s) readable, {writable} persistence point(s) writable or creatable (marked !){extra}; {absent} not present.");
     if let Some(e) = earlier {
         let before = |f: &&Finding| e.get(&esc(&display(f))).is_some_and(|w| was_open(w));
         let closed = findings.iter().filter(|f| before(f) && !open(f.reach)).count();

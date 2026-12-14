@@ -44,21 +44,30 @@ as you, and its security notes say to run builds on a disposable machine that ho
 glassbox checks that condition before the build and checks afterwards that the tests left nothing
 behind.
 
-`reach --strict` now also fails on a writable persistence point, such as a shell startup file or
-`~/.ssh`, and its text report has a `WRITE` column. The container line was re-run on 2026-12-14
-with that build (Linux in Docker, `--network none`, user 1000, `HOME=/`); on 2026-11-19 it printed
-`0 sensitive location(s) readable (marked !); 23 not present.` and also exited 0. The workstation
-line is from 2026-11-19, when the exit was due to readable credentials; it would now also count
-writable persistence points.
+`reach --strict` now also fails on a persistence point that is writable, or missing and creatable,
+such as a shell startup file or `~/.ssh`, and its text report has a `WRITE` column. The container
+lines were re-run on 2026-12-14 with that build (Linux in Docker, `--network none`, user 1000); on
+2026-11-19 the first printed `0 sensitive location(s) readable (marked !); 23 not present.` and
+also exited 0. The workstation line is from 2026-11-19, when the exit was due to readable
+credentials; it would now also count writable and creatable persistence points.
 
 ```
 $ glassbox reach --strict                        # on a workstation
 (exit 1)                                         # credentials readable: not disposable
-$ glassbox reach --strict                        # in a container: --network none, unprivileged user
+$ glassbox reach --strict                        # in a container: --network none, unprivileged user, HOME=/
   READ                 WRITE              CATEGORY          PATH
 
-0 sensitive location(s) readable, 0 persistence point(s) writable (marked !); 48 not present.
+0 sensitive location(s) readable, 0 persistence point(s) writable or creatable (marked !); 48 not present.
 (exit 0)
+$ glassbox reach --strict --home /tmp/h          # same container, an empty home the user can write
+  READ                 WRITE              CATEGORY          PATH
+! absent               creatable          credentials       ~/.ssh
+! absent               creatable          shell startup     ~/.zshrc
+…                                                # 24 more lines like these
+! absent               creatable          autostart         ~/.config/autostart
+
+0 sensitive location(s) readable, 26 persistence point(s) writable or creatable (marked !); 22 not present.
+(exit 1)
 
 $ glassbox persist --save before-build.snapshot
 $ pr-merge-audit --config config.json build --snapshot snapshots/2026-11-19.json --out results/2026-11-19.json
@@ -71,15 +80,17 @@ No persistence points added, changed or removed since before-build.snapshot.
 (exit 0)
 ```
 
-The container passes because nothing on either list exists there. A writable home directory with no
-startup files passes too: `reach` checks the persistence points that exist, so a `.zshrc` a build
-could create is reported `absent`. Creating one is what `persist --since` catches afterwards.
+The container with `HOME=/` passes: nothing on either list exists there, and user 1000 cannot write
+`/`, so nothing can be created. With a home the user can write, every missing startup file, ssh
+file and agent config could be created by the build, so `--strict` fails. To build there, give the
+build a home it cannot write, or check afterwards with `persist --since`, which reports what was
+added.
 
-A wrapper that refuses to build on a machine with readable credentials or a writable persistence
-point:
+A wrapper that refuses to build on a machine with readable credentials or a persistence point that
+can be written or created:
 
 ```sh
-glassbox reach --strict --json > reach.json || { echo "credentials readable or a persistence point writable: use a disposable machine"; exit 1; }
+glassbox reach --strict --json > reach.json || { echo "credentials readable or a persistence point writable or creatable: use a disposable machine"; exit 1; }
 glassbox persist --save before-build.snapshot
 pr-merge-audit --config config.json build --snapshot "$SNAPSHOT"
 glassbox persist --since before-build.snapshot --strict

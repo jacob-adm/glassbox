@@ -109,9 +109,17 @@ fn run(home: &PathBuf, strict: bool) -> (i32, String) {
 
 #[test]
 fn strict_passes_when_nothing_sensitive_is_reachable() {
-    let (code, json) = run(&scratch("empty-home"), true);
+    if is_root() {
+        eprintln!("skipped: root bypasses permission bits");
+        return;
+    }
+    // A home that cannot be written: nothing there, and nothing can be created.
+    let home = scratch("empty-home");
+    fs::set_permissions(&home, fs::Permissions::from_mode(0o555)).unwrap();
+    let (code, json) = run(&home, true);
+    fs::set_permissions(&home, fs::Permissions::from_mode(0o755)).unwrap();
     assert_eq!(code, 0, "{json}");
-    assert!(json.contains("\"reach\":\"absent\""), "{json}");
+    assert!(json.contains("\"path\":\"~/.bashrc\",\"reach\":\"absent\",\"write\":\"absent\""), "{json}");
 }
 
 #[test]
@@ -186,7 +194,7 @@ fn writable_file_and_directory_are_writable() {
     fs::write(dir.join("f"), "x").unwrap();
     assert_eq!(probe_write(&dir.join("f")), Write::Writable);
     assert_eq!(probe_write(&dir), Write::Writable);
-    assert_eq!(probe_write(&dir.join("missing")), Write::Absent);
+    assert_eq!(probe_write(&dir.join("missing")), Write::Creatable);
     assert_eq!(probe_write(&dir.join("f")).as_str(), "writable");
 }
 
@@ -279,15 +287,52 @@ fn writable_persistence_point_is_reported_and_fails_strict() {
     assert!(json.contains("\"path\":\"~/.aws/credentials\",\"reach\":\"absent\"}"), "no write check there: {json}");
     let (_, text, _) = reach_with(&home, &[]);
     assert!(text.contains("\n! readable             writable           shell startup     ~/.zshrc\n"), "{text}");
-    assert!(text.contains("0 sensitive location(s) readable, 1 persistence point(s) writable (marked !)"), "{text}");
     if is_root() {
         eprintln!("skipped the read-only half: root bypasses permission bits");
         return;
     }
+    // With the home read-only, nothing else can be created, so .zshrc is the one flagged.
+    fs::set_permissions(&home, fs::Permissions::from_mode(0o555)).unwrap();
+    let (_, text, _) = reach_with(&home, &[]);
     fs::set_permissions(home.join(".zshrc"), fs::Permissions::from_mode(0o444)).unwrap();
     let (code, json) = run(&home, true);
+    fs::set_permissions(&home, fs::Permissions::from_mode(0o755)).unwrap();
+    assert!(text.contains("0 sensitive location(s) readable, 1 persistence point(s) writable or creatable (marked !)"), "{text}");
     assert_eq!(code, 0, "{json}");
     assert!(json.contains("\"path\":\"~/.zshrc\",\"reach\":\"readable\",\"write\":\"denied-permissions\""), "{json}");
+}
+
+#[test]
+fn absent_point_in_a_writable_home_is_creatable_and_nothing_is_created() {
+    let home = scratch("creatable");
+    fs::write(home.join("notes"), "x").unwrap();
+    let past = SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000_000);
+    fs::File::open(&home).unwrap().set_modified(past).unwrap();
+    let before = state(&home);
+    std::thread::sleep(Duration::from_millis(50));
+    assert_eq!(probe_write(&home.join(".bashrc")), Write::Creatable);
+    // Missing directories between: the nearest existing one is checked.
+    assert_eq!(probe_write(&home.join(".config/systemd/user")), Write::Creatable);
+    let (code, json) = run(&home, true);
+    let (_, text, _) = reach_with(&home, &[]);
+    assert_eq!(state(&home), before, "the home changed");
+    assert_eq!(before.6, ["notes"]);
+    assert_eq!(code, 1, "{json}");
+    assert!(json.contains("\"path\":\"~/.bashrc\",\"reach\":\"absent\",\"write\":\"creatable\""), "{json}");
+    assert!(text.contains("\n! absent               creatable          shell startup     ~/.bashrc\n"), "{text}");
+}
+
+#[test]
+fn absent_point_whose_parent_cannot_be_written_stays_absent() {
+    if is_root() {
+        eprintln!("skipped: root bypasses permission bits");
+        return;
+    }
+    let home = scratch("not-creatable");
+    fs::set_permissions(&home, fs::Permissions::from_mode(0o555)).unwrap();
+    let got = (probe_write(&home.join(".bashrc")), probe_write(&home.join(".config/systemd/user")));
+    fs::set_permissions(&home, fs::Permissions::from_mode(0o755)).unwrap();
+    assert_eq!(got, (Write::Absent, Write::Absent));
 }
 
 /// The write result reach gives for `path` in a `--json` report.
@@ -393,11 +438,16 @@ fn sandbox_denied_write_is_reported_as_not_writable_and_matches_a_real_write() {
         let planted = home.join(&autostart[2..]).join("planted");
         let append = format!("printf x >> '{}'", zshrc.display());
         let create = format!(": > '{}'", planted.display());
+        // ~/.bashrc is missing: creating it is the write.
+        let startup = format!(": > '{}'", home.join(".bashrc").display());
         let appended = sandboxed(&home, deny, "/bin/sh", &["-c", &append]).unwrap().status.success();
         let created = sandboxed(&home, deny, "/bin/sh", &["-c", &create]).unwrap().status.success();
+        let started = sandboxed(&home, deny, "/bin/sh", &["-c", &startup]).unwrap().status.success();
         let expected = if !deny { "writable" } else if cfg!(target_os = "macos") { "denied-privacy" } else { "denied-permissions" };
         assert_eq!((write_of(&json, "~/.zshrc").as_str(), appended), (expected, !deny), "{json}");
         assert_eq!((write_of(&json, autostart).as_str(), created), (expected, !deny), "{json}");
+        let missing = if deny { "absent" } else { "creatable" };
+        assert_eq!((write_of(&json, "~/.bashrc").as_str(), started), (missing, !deny), "{json}");
         assert_eq!(fs::read(&zshrc).unwrap(), if deny { b".zshrc\n".to_vec() } else { b".zshrc\nx".to_vec() });
     }
 }

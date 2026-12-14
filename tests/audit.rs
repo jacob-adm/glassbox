@@ -2,6 +2,7 @@
 use glassbox::json::{parse, Value};
 use std::collections::BTreeMap;
 use std::fs;
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -122,12 +123,34 @@ fn reach_writable_persistence_point_is_high_after_its_read_finding() {
 }
 
 #[test]
-fn reach_empty_home_has_only_info_and_exits_0() {
+fn reach_empty_home_is_high_only_where_persistence_can_be_created() {
     let home = scratch("reach-empty");
-    let (code, out, _) = run(&["reach", "--audit-json", "--home", home.to_str().unwrap()]);
+    let h = home.to_str().unwrap();
+    let (code, out, _) = run(&["reach", "--audit-json", "--home", h]);
+    let doc = check(code, &out);
+    assert_eq!(code, 1);
+    let bashrc: Vec<(&str, &str, &str)> = list(&obj(&doc)["findings"])
+        .iter()
+        .map(obj)
+        .filter(|f| text(&obj(&f["evidence"])["path"]) == "~/.bashrc")
+        .map(|f| (text(&f["rule"]), text(&f["severity"]), text(&f["message"])))
+        .collect();
+    assert_eq!(bashrc[1], ("glassbox.reach.write.creatable", "high", "Persistence point ~/.bashrc (shell startup) is not present and can be created"));
+    if is_root() {
+        eprintln!("skipped the read-only half: root bypasses permission bits");
+        return;
+    }
+    fs::set_permissions(&home, fs::Permissions::from_mode(0o555)).unwrap();
+    let (code, out, _) = run(&["reach", "--audit-json", "--home", h]);
+    fs::set_permissions(&home, fs::Permissions::from_mode(0o755)).unwrap();
     let doc = check(code, &out);
     assert_eq!(code, 0);
     assert_eq!(finding(&doc, "~/.ssh"), ("glassbox.reach.absent", "info", "Sensitive location ~/.ssh (credentials) is not present"));
+}
+
+fn is_root() -> bool {
+    let out = Command::new("id").arg("-u").output().unwrap();
+    String::from_utf8_lossy(&out.stdout).trim() == "0"
 }
 
 #[test]

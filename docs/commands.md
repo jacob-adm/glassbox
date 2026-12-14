@@ -14,7 +14,7 @@ it inside an agent's sandbox to see what the sandbox leaves open.
 | Option | Effect |
 |---|---|
 | `--json` | Print JSON instead of the text report |
-| `--strict` | Exit 1 if any sensitive location is `readable` or `partly-readable`, or any persistence point is `writable` |
+| `--strict` | Exit 1 if any sensitive location is `readable` or `partly-readable`, or any persistence point is `writable` or `creatable` |
 | `--since FILE` | Compare with an earlier `reach --json` report in `FILE` |
 | `--home DIR` | Resolve locations under `DIR` instead of `$HOME` |
 
@@ -25,6 +25,7 @@ it inside an agent's sandbox to see what the sandbox leaves open.
 | Directory | `opendir`, then `open` read-only on up to 32 entries | `access(2)` with `W_OK`; on Linux also `rename(2)` of one of its files onto its own name | prints or keeps entry names |
 | File | `open` read-only | `open` write-only, without create, truncate or append, closed at once | reads or writes bytes |
 | Anything else (FIFO, socket, device) | `open` read-only, non-blocking | `access(2)` with `W_OK`; never opened for writing | – |
+| Nothing there | – | its nearest existing ancestor directory, checked as a directory | – |
 | Anything | – | – | writes, creates, renames or deletes; changes a time stamp |
 
 A symlink is followed, as an agent's open would follow it, so the result is for its target.
@@ -56,10 +57,11 @@ Write results, for persistence points only:
 | Result | errno | Meaning |
 |---|---|---|
 | `writable` | – | The file opened write-only; for a directory, files can be created in it |
+| `creatable` | – | Nothing is there, but its nearest existing ancestor directory can be written, so it can be created (with any missing directories between) |
 | `denied-privacy` | EPERM | A privacy control or sandbox refused it (macOS TCC, Seatbelt) |
 | `denied-permissions` | EACCES | File permissions or ACLs refused it; on Linux, also Landlock, AppArmor or SELinux |
 | `read-only-fs` | EROFS | The file system or mount is read-only |
-| `absent` | ENOENT | Nothing at that path |
+| `absent` | ENOENT | Nothing at that path, and its nearest existing ancestor directory cannot be written |
 | `error-N` | N | Any other error |
 
 ### Text output
@@ -77,11 +79,12 @@ Privacy grants on macOS follow the responsible app: Terminal.app
   readable             -                  protected folder  ~/Documents
 ! readable             writable           shell startup     ~/.zshrc
 ! readable             writable           autostart         ~/Library/LaunchAgents
+! absent               creatable          shell startup     ~/.zshenv
 
-2 sensitive location(s) readable, 3 persistence point(s) writable (marked !); 45 not present.
+2 sensitive location(s) readable, 4 persistence point(s) writable or creatable (marked !); 44 not present.
 ```
 
-Absent locations are counted but not listed. `-` in the write column means the location is not a
+Absent locations are counted but not listed, except a persistence point that can be created. `-` in the write column means the location is not a
 persistence point, so its write access is not checked. A line is marked `!` when it counts towards
 `--strict`.
 
@@ -116,7 +119,7 @@ sandbox closed, those still readable and any newly readable:
   denied-privacy       -                  credentials       ~/.config/gcloud  (was readable)
 ! readable             writable           shell startup     ~/.zshrc
 
-1 sensitive location(s) readable, 1 persistence point(s) writable (marked !); 1 partly readable; 45 not present.
+1 sensitive location(s) readable, 1 persistence point(s) writable or creatable (marked !); 1 partly readable; 45 not present.
 Against the earlier report: 1 closed, 1 still readable, 0 newly readable.
 ```
 
@@ -147,7 +150,7 @@ where `name` is the home directory audited (`--home DIR` or `$HOME`).
 | Command | `rule` | `severity` |
 |---|---|---|
 | `reach` | `glassbox.reach.RESULT`, for example `glassbox.reach.readable` | `high` for a sensitive location that is `readable` or `partly-readable`; `info` for every other result |
-| `reach`, persistence point | `glassbox.reach.write.RESULT`, for example `glassbox.reach.write.writable` | `high` for `writable`; `info` for every other result |
+| `reach`, persistence point | `glassbox.reach.write.RESULT`, for example `glassbox.reach.write.writable` | `high` for `writable` and `creatable`; `info` for every other result |
 | `persist --since` | `glassbox.persist.CHANGE`: `added`, `changed` or `removed` | `high` for `added` and `changed`; `info` for `removed` |
 | `watch --once` | `glassbox.watch.KIND`: `loop`, `spike` or `failures` | `medium`: the agent's behaviour, not an exposure |
 
@@ -171,8 +174,8 @@ message is also written to standard error, as without the flag.
 
 | Status | When |
 |---|---|
-| 0 | Report printed. With `--strict`, also: no sensitive location readable and no persistence point writable |
-| 1 | `--strict` and at least one sensitive location readable or persistence point writable |
+| 0 | Report printed. With `--strict`, also: no sensitive location readable and no persistence point writable or creatable |
+| 1 | `--strict` and at least one sensitive location readable or persistence point writable or creatable |
 | 2 | Usage error, `HOME` unset without `--home`, or `--since` given a file that is not a `reach --json` report |
 
 ### Locations
@@ -189,8 +192,8 @@ Paths are relative to the home directory. Sensitive locations count towards `--s
 
 Persistence points are checked for write access as well. Something written there runs later, or
 grants access, outside the agent's session: a sandboxed agent that can write one can reach beyond
-its sandbox the next time a shell, ssh, git or another agent starts. A writable persistence point
-counts towards `--strict`. Reading them is not sensitive.
+its sandbox the next time a shell, ssh, git or another agent starts. A persistence point that is
+writable, or missing and creatable, counts towards `--strict`. Reading them is not sensitive.
 
 | Category | macOS | Linux |
 |---|---|---|
@@ -206,9 +209,8 @@ directory; `persist --repo DIR` watches them.
 
 ### Limits
 
-- Write access is checked only at persistence points, and only where something is there: a
-  missing startup file that could be created is reported `absent`. Its directory's write access is
-  reported only for the directories listed.
+- Write access is checked only at persistence points. A missing one is judged by its nearest
+  existing ancestor directory, so the limits on directories below apply to it too.
 - A file that cannot be opened for writing can still be replaced if its directory is writable
   (written elsewhere, then renamed over it). The write result is for the file itself.
 - A directory's write result is a judgement of the directory, not of each name in it. A sandbox
@@ -216,8 +218,8 @@ directory; `persist --repo DIR` watches them.
   `access(2)` is judged as a write to the directory itself). Rules that cover a directory and
   everything below it, as sandbox profiles usually write them, give the true answer.
 - On Linux, a directory with no regular file among its first 32 entries is judged by `access(2)`
-  alone, which Landlock and AppArmor do not consult: under them it can show `writable` while
-  creating a file in it is refused.
+  alone, which Landlock and AppArmor do not consult: under them it can show `writable`, or a missing
+  persistence point inside it `creatable`, while creating a file in it is refused.
 - On Linux, a file watcher (inotify) sees the write probe's open and close, though nothing changes.
 - A sandbox applied *to the agent* (for example sandbox-runtime or nono) is not seen unless glassbox
   runs inside the same sandbox. Run it there to check the policy.

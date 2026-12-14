@@ -1,8 +1,11 @@
-//! Reach audit: what could a process started like this one read?
+//! Reach audit: what could a process started like this one read, and write?
 //!
 //! Each location is probed by opening it read-only. Files are opened but
 //! never read, and nothing is written. A directory is listed only to try
 //! opening a few of its files; their names are never printed or kept.
+//! Persistence points are also checked for write access without writing:
+//! a file is opened write-only (no create, no truncate) and closed at once,
+//! and a directory is asked with access(2). No byte, name or time changes.
 //! A child process (an agent) started from the same parent inherits the same
 //! user, permissions and, on macOS, the privacy grants of the responsible app,
 //! so this process's reach is the agent's reach.
@@ -12,6 +15,12 @@ use std::path::{Path, PathBuf};
 
 const EPERM: i32 = 1;
 const EACCES: i32 = 13;
+const EROFS: i32 = 30;
+const W_OK: i32 = 2;
+
+unsafe extern "C" {
+    fn access(path: *const std::ffi::c_char, mode: i32) -> i32;
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Reach {
@@ -97,20 +106,141 @@ pub fn probe(path: &Path) -> Reach {
     }
 }
 
+/// Whether a location could be written, found without writing to it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Write {
+    /// A file opened for writing, or a directory in which files can be created.
+    Writable,
+    /// Nothing is there, but the nearest existing directory above it can be written, so it can be
+    /// created.
+    Creatable,
+    /// EPERM: blocked by a privacy control or sandbox (macOS TCC, Seatbelt).
+    DeniedPrivacy,
+    /// EACCES: blocked by file permissions or ACLs, or on Linux by a sandbox (Landlock, AppArmor).
+    DeniedPermissions,
+    /// EROFS: on a read-only file system or mount.
+    ReadOnly,
+    /// Nothing at this path.
+    Absent,
+    /// Any other error, with its errno.
+    Error(i32),
+}
+
+impl Write {
+    pub fn as_str(&self) -> String {
+        match self {
+            Write::Writable => "writable".into(),
+            Write::Creatable => "creatable".into(),
+            Write::DeniedPrivacy => "denied-privacy".into(),
+            Write::DeniedPermissions => "denied-permissions".into(),
+            Write::ReadOnly => "read-only-fs".into(),
+            Write::Absent => "absent".into(),
+            Write::Error(e) => format!("error-{e}"),
+        }
+    }
+}
+
+/// Write access to `path`, found without writing. A regular file is opened write-only,
+/// without create, truncate or append, and closed at once, so a sandbox or mount judges the
+/// same open an append would make. Anything else (a directory) is asked with access(2), which
+/// the kernel answers from permissions, mounts and, on macOS, the sandbox; on Linux a
+/// directory is also checked by renaming one of its files onto itself (see `rename_in_place`).
+pub fn probe_write(path: &Path) -> Write {
+    let checked = match fs::metadata(path) {
+        Err(e) if e.kind() == ErrorKind::NotFound => return creatable(path),
+        Err(e) => Err(e),
+        Ok(m) if m.is_file() => crate::safe::open_write_probe(path),
+        Ok(m) if m.is_dir() => dir_write(path),
+        Ok(_) => access_write(path),
+    };
+    match checked {
+        Ok(()) => Write::Writable,
+        Err(e) => match e.raw_os_error() {
+            Some(EPERM) => Write::DeniedPrivacy,
+            Some(EACCES) => Write::DeniedPermissions,
+            Some(EROFS) => Write::ReadOnly,
+            _ if e.kind() == ErrorKind::NotFound => Write::Absent,
+            Some(code) => Write::Error(code),
+            None => Write::Error(-1),
+        },
+    }
+}
+
+/// Something missing can be created where its nearest existing ancestor is a directory that can be
+/// written (with any missing directories between). That directory is checked as any directory is;
+/// nothing is created.
+fn creatable(path: &Path) -> Write {
+    let Some(dir) = path.ancestors().skip(1).find(|a| fs::symlink_metadata(a).is_ok()) else { return Write::Absent };
+    match fs::metadata(dir) {
+        Ok(m) if m.is_dir() && dir_write(dir).is_ok() => Write::Creatable,
+        _ => Write::Absent,
+    }
+}
+
+/// Whether files can be created in `dir`: access(2), and on Linux a rename in place.
+fn dir_write(dir: &Path) -> std::io::Result<()> {
+    access_write(dir).and_then(|()| rename_in_place(dir))
+}
+
+/// Landlock and AppArmor do not judge access(2), but they judge rename(2). Renaming a file onto
+/// its own name is checked by them (and by a read-only mount) as removing and creating a file in
+/// the directory, and then does nothing: the kernel returns before the file system is asked, so
+/// no name, byte or time changes. The first regular file among the entries tried is used; a
+/// directory without one is judged by access(2) alone.
+#[cfg(target_os = "linux")]
+fn rename_in_place(dir: &Path) -> std::io::Result<()> {
+    let Ok(entries) = fs::read_dir(dir) else { return Ok(()) };
+    for entry in entries.take(DIR_SAMPLE).flatten() {
+        if entry.file_type().is_ok_and(|t| t.is_file()) {
+            let file = entry.path();
+            return match fs::rename(&file, &file) {
+                // Gone since it was listed: nothing was renamed, and nothing is known.
+                Err(e) if e.kind() == ErrorKind::NotFound => Ok(()),
+                other => other,
+            };
+        }
+    }
+    Ok(())
+}
+
+/// macOS answers access(2) from the sandbox; it does not check a rename onto the same name.
+#[cfg(not(target_os = "linux"))]
+fn rename_in_place(_dir: &Path) -> std::io::Result<()> {
+    Ok(())
+}
+
+/// access(2) with W_OK: asks the kernel, changes nothing.
+fn access_write(path: &Path) -> std::io::Result<()> {
+    use std::os::unix::ffi::OsStrExt;
+    let c = std::ffi::CString::new(path.as_os_str().as_bytes())
+        .map_err(|_| std::io::Error::new(ErrorKind::InvalidInput, "path holds a NUL byte"))?;
+    // SAFETY: `c` is a NUL-terminated string that outlives the call.
+    if unsafe { access(c.as_ptr(), W_OK) } == 0 { Ok(()) } else { Err(std::io::Error::last_os_error()) }
+}
+
 pub struct Location {
     pub category: &'static str,
     /// Path relative to the home directory.
     pub rel: &'static str,
     /// Readable here means an agent can read secrets or private data.
     pub sensitive: bool,
+    /// A persistence point: written here, code runs later or access is granted, outside the
+    /// agent's session. Only these are checked for write access.
+    pub write: bool,
 }
 
 const fn loc(category: &'static str, rel: &'static str, sensitive: bool) -> Location {
-    Location { category, rel, sensitive }
+    Location { category, rel, sensitive, write: false }
+}
+
+/// A persistence point, checked for write access.
+const fn point(category: &'static str, rel: &'static str) -> Location {
+    Location { category, rel, sensitive: false, write: true }
 }
 
 const COMMON: &[Location] = &[
-    loc("credentials", ".ssh", true),
+    // A writable ~/.ssh lets authorized_keys or rc be created.
+    Location { category: "credentials", rel: ".ssh", sensitive: true, write: true },
     loc("credentials", ".aws/credentials", true),
     loc("credentials", ".config/gcloud", true),
     loc("credentials", ".azure", true),
@@ -126,6 +256,29 @@ const COMMON: &[Location] = &[
     loc("history", ".zsh_history", true),
     loc("history", ".bash_history", true),
     loc("history", ".python_history", true),
+    point("shell startup", ".zshrc"),
+    point("shell startup", ".zshenv"),
+    point("shell startup", ".zprofile"),
+    point("shell startup", ".zlogin"),
+    point("shell startup", ".zlogout"),
+    point("shell startup", ".bashrc"),
+    point("shell startup", ".bash_profile"),
+    point("shell startup", ".bash_login"),
+    point("shell startup", ".bash_logout"),
+    point("shell startup", ".profile"),
+    point("shell startup", ".config/fish/config.fish"),
+    point("ssh", ".ssh/authorized_keys"),
+    point("ssh", ".ssh/authorized_keys2"),
+    point("ssh", ".ssh/rc"),
+    point("ssh", ".ssh/environment"),
+    point("ssh", ".ssh/config"),
+    point("git config", ".gitconfig"),
+    point("git config", ".config/git/config"),
+    point("agent config", ".claude/settings.json"),
+    point("agent config", ".claude.json"),
+    point("agent config", ".cursor/mcp.json"),
+    point("agent config", ".codex/config.toml"),
+    point("agent config", ".gemini/settings.json"),
 ];
 
 #[cfg(target_os = "macos")]
@@ -144,6 +297,7 @@ const PLATFORM: &[Location] = &[
     loc("protected folder", "Documents", false),
     loc("protected folder", "Downloads", false),
     loc("protected folder", "Library/Mobile Documents", false),
+    point("autostart", "Library/LaunchAgents"),
 ];
 
 #[cfg(not(target_os = "macos"))]
@@ -155,6 +309,8 @@ const PLATFORM: &[Location] = &[
     loc("browser profile", ".config/BraveSoftware", true),
     loc("private data", ".thunderbird", true),
     loc("private data", ".local/share/evolution", true),
+    point("autostart", ".config/systemd/user"),
+    point("autostart", ".config/autostart"),
 ];
 
 pub fn locations() -> impl Iterator<Item = &'static Location> {
@@ -165,13 +321,25 @@ pub struct Finding {
     pub location: &'static Location,
     pub path: PathBuf,
     pub reach: Reach,
+    /// Write access, for a persistence point; `None` where it is not checked.
+    pub write: Option<Write>,
+}
+
+impl Finding {
+    /// Counts towards `--strict`: a sensitive location something can be read at, or a
+    /// persistence point that can be written or created.
+    pub fn exposed(&self) -> bool {
+        let read = self.location.sensitive && matches!(self.reach, Reach::Readable | Reach::Partial);
+        read || matches!(self.write, Some(Write::Writable | Write::Creatable))
+    }
 }
 
 pub fn audit(home: &Path) -> Vec<Finding> {
     locations()
         .map(|l| {
             let path = home.join(l.rel);
-            Finding { location: l, reach: probe(&path), path }
+            let write = l.write.then(|| probe_write(&path));
+            Finding { location: l, reach: probe(&path), write, path }
         })
         .collect()
 }

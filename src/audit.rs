@@ -58,6 +58,7 @@ pub fn render(home: &str, findings: &[Finding], errors: &[String]) -> String {
 }
 
 /// `reach`: a sensitive location something can be read at is high; every other result is info.
+/// A persistence point's write check is a second finding, from `reach_write_finding`.
 pub fn reach_finding(category: &str, sensitive: bool, path: &str, reach: &str, was: Option<&str>, record: String) -> Finding {
     let open = matches!(reach, "readable" | "partly-readable");
     let state = match reach {
@@ -78,6 +79,28 @@ pub fn reach_finding(category: &str, sensitive: bool, path: &str, reach: &str, w
         rule: format!("glassbox.reach.{reach}"),
         severity: if sensitive && open { "high" } else { "info" },
         message,
+        path: path.to_string(),
+        line: None,
+        record,
+    }
+}
+
+/// `reach`, a persistence point's write check: writable or creatable is high; every other result
+/// is info.
+pub fn reach_write_finding(category: &str, path: &str, write: &str, record: String) -> Finding {
+    let state = match write {
+        "writable" => "can be written".to_string(),
+        "creatable" => "is not present and can be created".to_string(),
+        "denied-privacy" => "is refused for writing by a privacy control or sandbox".to_string(),
+        "denied-permissions" => "is refused for writing by file permissions or a sandbox".to_string(),
+        "read-only-fs" => "is on a read-only file system".to_string(),
+        "absent" => "is not present".to_string(),
+        other => format!("gives {other} when checked for writing"),
+    };
+    Finding {
+        rule: format!("glassbox.reach.write.{write}"),
+        severity: if matches!(write, "writable" | "creatable") { "high" } else { "info" },
+        message: format!("Persistence point {path} ({category}) {state}"),
         path: path.to_string(),
         line: None,
         record,

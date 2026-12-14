@@ -58,6 +58,19 @@ pub fn open_regular(path: &Path) -> io::Result<File> {
     if file.metadata()?.is_file() { Ok(file) } else { Err(not_regular()) }
 }
 
+/// Open an existing regular file write-only and close it at once, to learn whether it could be
+/// written. No create, truncate or append flag is given and nothing is written, so neither its
+/// bytes nor its times change. Checked to be regular before opening, so a FIFO or device is
+/// never opened for writing, and again once open.
+pub fn open_write_probe(path: &Path) -> io::Result<()> {
+    let not_regular = || io::Error::new(io::ErrorKind::InvalidInput, "not a regular file");
+    if !fs::metadata(path)?.is_file() {
+        return Err(not_regular());
+    }
+    let file = OpenOptions::new().write(true).custom_flags(FLAGS).open(path)?;
+    if file.metadata()?.is_file() { Ok(()) } else { Err(not_regular()) }
+}
+
 /// At most `cap` bytes of a regular file, and its full size.
 pub fn read_capped(path: &Path, cap: u64) -> io::Result<(Vec<u8>, u64)> {
     let file = open_regular(path)?;

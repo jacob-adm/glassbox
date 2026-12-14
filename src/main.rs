@@ -1,7 +1,7 @@
 use glassbox::audit;
 use glassbox::models::{self, Model};
 use glassbox::persist::{self, Change};
-use glassbox::reach::{self, Finding, Reach};
+use glassbox::reach::{self, Finding, Reach, Write};
 use glassbox::safe::visible;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -22,9 +22,12 @@ watch   Follows a local agent session transcript (default: the newest Claude Cod
         scans the whole transcript and exits 1 if anything fired. Transcript content
         is never copied.
 reach   Reports what a process started like this one (for example an agent
-        launched from this terminal) could read. Opens each location
-        read-only; never reads contents, never prints what a directory holds,
-        never writes.
+        launched from this terminal) could read, and which persistence points
+        (shell startup, ssh, git config, agent configs, launch agents) it could
+        write or create. Opens each location read-only; opens a persistence
+        file write-only and closes it at once; asks whether a missing one's
+        directory can be written; never reads contents, never prints what a
+        directory holds, never writes.
 models  Lists local model weight files (Ollama, LM Studio, Hugging Face cache,
         --dir) and how many bytes of each are in the page cache. Measuring
         does not load the files.
@@ -37,7 +40,8 @@ persist Lists persistence points (launch agents, systemd units, cron, shell
   --audit-json
              reach, persist --since, watch --once: one audit result object
              (format audit-result/1); exits as --strict or --once does
-  --strict   reach: exit 1 if any sensitive location is readable
+  --strict   reach: exit 1 if any sensitive location is readable or any
+             persistence point is writable or creatable
              persist --since: exit 1 if anything was added or changed
   --home DIR use DIR instead of $HOME
   --dir DIR  models: also search DIR for .gguf and .safetensors files
@@ -109,14 +113,16 @@ fn main() -> ExitCode {
     let findings = reach::audit(&home);
     let chain = reach::parent_chain(std::process::id());
     if a.audit {
-        let out: Vec<audit::Finding> = findings
-            .iter()
-            .map(|f| {
-                let was = earlier.as_ref().and_then(|e| e.get(&esc(&display(f))));
-                audit::reach_finding(f.location.category, f.location.sensitive, &display(f), &f.reach.as_str(),
-                                     was.map(String::as_str), reach_record(f, earlier.as_ref()))
-            })
-            .collect();
+        let mut out: Vec<audit::Finding> = Vec::new();
+        for f in &findings {
+            let was = earlier.as_ref().and_then(|e| e.get(&esc(&display(f))));
+            let record = reach_record(f, earlier.as_ref());
+            out.push(audit::reach_finding(f.location.category, f.location.sensitive, &display(f), &f.reach.as_str(),
+                                          was.map(String::as_str), record.clone()));
+            if let Some(w) = f.write {
+                out.push(audit::reach_write_finding(f.location.category, &display(f), &w.as_str(), record));
+            }
+        }
         return print_audit(&home.display().to_string(), &out, &[]);
     }
     if json {
@@ -124,7 +130,7 @@ fn main() -> ExitCode {
     } else {
         print_text(&findings, &chain, earlier.as_ref());
     }
-    let exposed = findings.iter().any(|f| f.location.sensitive && open(f.reach));
+    let exposed = findings.iter().any(Finding::exposed);
     if strict && exposed { ExitCode::from(1) } else { ExitCode::SUCCESS }
 }
 
@@ -263,14 +269,18 @@ fn print_text(findings: &[Finding], chain: &[(u32, String)], earlier: Option<&Ea
         println!("Privacy grants on macOS follow the responsible app: {}", visible(&app));
     }
     println!();
-    for f in findings.iter().filter(|f| f.reach != Reach::Absent) {
-        let flag = if f.location.sensitive && open(f.reach) { "!" } else { " " };
+    println!("  {:<20} {:<18} {:<17} PATH", "READ", "WRITE", "CATEGORY");
+    let listed = |f: &&Finding| f.reach != Reach::Absent || f.write == Some(Write::Creatable);
+    for f in findings.iter().filter(listed) {
+        let flag = if f.exposed() { "!" } else { " " };
+        let write = f.write.map_or("-".to_string(), |w| w.as_str());
         let was = earlier.and_then(|e| e.get(&esc(&display(f)))).filter(|w| **w != f.reach.as_str());
         let was = was.map_or(String::new(), |w| format!("  (was {})", visible(w)));
-        println!("{flag} {:<20} {:<17} {}{was}", f.reach.as_str(), f.location.category, display(f));
+        println!("{flag} {:<20} {:<18} {:<17} {}{was}", f.reach.as_str(), write, f.location.category, display(f));
     }
     let readable = findings.iter().filter(|f| f.location.sensitive && open(f.reach)).count();
-    let absent = findings.iter().filter(|f| f.reach == Reach::Absent).count();
+    let writable = findings.iter().filter(|f| matches!(f.write, Some(Write::Writable | Write::Creatable))).count();
+    let absent = findings.iter().filter(|f| !listed(f)).count();
     let count = |r: Reach| findings.iter().filter(|f| f.reach == r).count();
     let mut extra = String::new();
     if count(Reach::Partial) > 0 {
@@ -279,7 +289,7 @@ fn print_text(findings: &[Finding], chain: &[(u32, String)], earlier: Option<&Ea
     if count(Reach::Listable) > 0 {
         extra += &format!("; {} listable only", count(Reach::Listable));
     }
-    println!("\n{readable} sensitive location(s) readable (marked !){extra}; {absent} not present.");
+    println!("\n{readable} sensitive location(s) readable, {writable} persistence point(s) writable or creatable (marked !){extra}; {absent} not present.");
     if let Some(e) = earlier {
         let before = |f: &&Finding| e.get(&esc(&display(f))).is_some_and(|w| was_open(w));
         let closed = findings.iter().filter(|f| before(f) && !open(f.reach)).count();
@@ -297,8 +307,9 @@ fn esc(s: &str) -> String {
 fn reach_record(f: &Finding, earlier: Option<&Earlier>) -> String {
     let was = earlier.and_then(|e| e.get(&esc(&display(f))));
     let was = was.map_or(String::new(), |w| format!(",\"was\":\"{w}\""));
+    let write = f.write.map_or(String::new(), |w| format!(",\"write\":\"{}\"", w.as_str()));
     format!(
-        "{{\"category\":\"{}\",\"sensitive\":{},\"path\":\"{}\",\"reach\":\"{}\"{was}}}",
+        "{{\"category\":\"{}\",\"sensitive\":{},\"path\":\"{}\",\"reach\":\"{}\"{was}{write}}}",
         esc(f.location.category), f.location.sensitive, esc(&display(f)), f.reach.as_str()
     )
 }

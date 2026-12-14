@@ -5,10 +5,15 @@ directory that may hold credentials and private data, to find out whether they *
 
 ## What glassbox does to stay harmless
 
-- **Opens, never reads.** Files are opened read-only and closed without reading a byte; directories
-  are opened and closed without listing their entries. No content reaches glassbox's output.
-- **Never writes.** No file is created, modified or deleted. The tests check that a probed file's
-  bytes and modification time are unchanged.
+- **Opens, never reads.** Files are opened read-only and closed without reading a byte; a directory
+  is listed only to try opening some of its entries, and their names are never printed or kept. No
+  content reaches glassbox's output.
+- **Never writes.** No file is created, modified, renamed or deleted. To check write access at a
+  persistence point, `reach` opens an existing file write-only, without create, truncate or append,
+  and closes it without writing; it asks about a directory, or a missing file's nearest existing directory, with `access(2)` and, on Linux, renames
+  one of its files onto its own name, which the kernel either refuses or completes without change.
+  The tests check that probed files keep their bytes, modification and change times, and that
+  probed directories keep their entries and times.
 - **Reports paths, not contents.** Output contains the location (as `~/...`), its category and the
   result. On macOS, opening a privacy-protected location may itself be recorded by the system, as any
   open would be.

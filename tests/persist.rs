@@ -64,6 +64,25 @@ fn no_change_passes_strict() {
 }
 
 #[test]
+fn python_startup_files_fail_strict_when_added() {
+    let home = scratch("python");
+    let lib = if cfg!(target_os = "macos") { "Library/Python/3.15/lib/python" } else { ".local/lib/python3.15" };
+    let site = home.join(lib).join("site-packages");
+    fs::create_dir_all(&site).unwrap();
+    let snap = save(&home);
+    // Python 3.15 runs the entry points a .start file names, as earlier versions run .pth import lines.
+    for name in ["a.pth", "b.start", "usercustomize.py", "notes.txt"] {
+        fs::write(site.join(name), "x:run\n").unwrap();
+    }
+    let (code, json) = since(&home, &snap);
+    assert_eq!(code, 1, "{json}");
+    for name in ["a.pth", "b.start", "usercustomize.py"] {
+        assert!(json.contains(&format!("site-packages/{name}")), "{name}: {json}");
+    }
+    assert!(!json.contains("notes.txt"), "{json}");
+}
+
+#[test]
 fn new_autostart_entry_and_edited_shell_file_fail_strict() {
     let home = scratch("agent-run");
     fs::write(home.join(".zshrc"), "export A=1\n").unwrap();

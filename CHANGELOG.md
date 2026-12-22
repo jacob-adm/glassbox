@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `persist` and `watch` report `.start` files in the user's Python `site-packages`. Python 3.15 and
+  later run the entry points they name at every start.
+
 ## 0.9.0 - 2026-12-14
 
 - `reach` checks write access at persistence points: shell startup files, `~/.ssh` and its

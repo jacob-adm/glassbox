@@ -331,7 +331,8 @@ impl Collector<'_> {
         }
     }
 
-    /// `.pth` files and user/site customize modules run on every Python start.
+    /// `.pth` files, `.start` files (Python 3.15 and later) and user/site customize modules run on
+    /// every Python start.
     fn python_startup(&mut self, root: &Path) {
         let mut stack = vec![(root.to_path_buf(), 4usize)];
         while let Some((dir, depth)) = stack.pop() {
@@ -342,7 +343,10 @@ impl Collector<'_> {
                 if p.is_dir() && depth > 0 && !p.is_symlink() {
                     stack.push((p, depth - 1));
                 } else if dir.ends_with("site-packages")
-                    && (name.ends_with(".pth") || name == "usercustomize.py" || name == "sitecustomize.py")
+                    && (name.ends_with(".pth")
+                        || name.ends_with(".start")
+                        || name == "usercustomize.py"
+                        || name == "sitecustomize.py")
                 {
                     self.file("python startup", &p);
                 }

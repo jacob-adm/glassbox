@@ -327,7 +327,7 @@ SHA-256 of each. Save a snapshot before an agent session and compare with it aft
 | ssh | `~/.ssh/rc`, `environment`, `authorized_keys`, `authorized_keys2`, `config` | the same, plus `/etc/ssh/sshrc` |
 | git config | `~/.gitconfig`, `~/.config/git/config`, each `--repo`'s `.git/config` | the same |
 | git hook | each `--repo`'s `.git/hooks` | the same |
-| python startup | `.pth`, `usercustomize.py`, `sitecustomize.py` in `~/Library/Python/*/…/site-packages` | the same in `~/.local/lib/python*/site-packages` |
+| python startup | `.pth`, `.start` (Python 3.15 and later), `usercustomize.py`, `sitecustomize.py` in `~/Library/Python/*/…/site-packages` | the same in `~/.local/lib/python*/site-packages` |
 | agent instructions | `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md`, `~/.claude/{skills,agents,commands}`; in each `--repo`: `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.cursorrules`, `.windsurfrules`, `.github/copilot-instructions.md`, `.claude/{skills,agents,commands}`, `.cursor/rules` | the same |
 | agent config | `~/.claude/settings.json`, `~/.claude/settings.local.json`, `~/.cursor/mcp.json`, `~/.codex/config.toml`, `~/.gemini/settings.json`, and the `mcpServers` and `hooks` sections of `~/.claude.json` | the same |
 

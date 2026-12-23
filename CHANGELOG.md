@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.10.0 - 2026-12-22
 
 - `persist` and `watch` report `.start` files in the user's Python `site-packages`. Python 3.15 and
   later run the entry points they name at every start.

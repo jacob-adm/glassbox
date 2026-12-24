@@ -294,3 +294,45 @@ fn per_user_session_files_fail_strict_when_added() {
         assert!(json.contains(&item), "{item} not in {json}");
     }
 }
+
+fn chmod(path: &Path, mode: u32) {
+    fs::set_permissions(path, std::os::unix::fs::PermissionsExt::from_mode(mode)).unwrap();
+}
+
+#[test]
+fn an_unreadable_file_rewritten_with_its_old_size_and_time_is_changed() {
+    let home = scratch("unreadable-file");
+    let (entry, shown) = autostart_entry(&home);
+    fs::create_dir_all(entry.parent().unwrap()).unwrap();
+    fs::write(&entry, "AAAA").unwrap();
+    chmod(&entry, 0o000);
+    let snap = save(&home);
+    // The owner can swap the content back in and restore the modification time.
+    chmod(&entry, 0o600);
+    let mtime = fs::metadata(&entry).unwrap().modified().unwrap();
+    fs::write(&entry, "BBBB").unwrap();
+    fs::File::options().write(true).open(&entry).unwrap().set_modified(mtime).unwrap();
+    chmod(&entry, 0o000);
+    let (code, json) = since(&home, &snap);
+    chmod(&entry, 0o600);
+    assert_eq!(code, 1, "{json}");
+    assert!(json.contains(shown), "{json}");
+}
+
+#[test]
+fn a_watched_folder_that_cannot_be_listed_is_not_silently_empty() {
+    let home = scratch("unlisted-dir");
+    let (entry, shown) = autostart_entry(&home);
+    let dir = entry.parent().unwrap();
+    fs::create_dir_all(dir).unwrap();
+    chmod(dir, 0o000);
+    let snap = save(&home);
+    chmod(dir, 0o700);
+    fs::write(&entry, "<plist/>").unwrap();
+    chmod(dir, 0o000);
+    let (code, json) = since(&home, &snap);
+    chmod(dir, 0o700);
+    assert_eq!(code, 1, "{json}");
+    let folder = shown.rsplit_once('/').unwrap().0;
+    assert!(json.contains(folder), "{json}");
+}

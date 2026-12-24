@@ -359,6 +359,9 @@ to see which item changed. Symlinked app bundles are not followed.
 
 Content is compared by SHA-256, so rewriting a file with the same content, or changing only its
 modification time, is not a change.
+A file glassbox cannot read is compared by its size, change time and inode instead. A watched folder
+it cannot list is reported as a point of its own, compared by its change time and inode, which move
+when an entry is added, removed or renamed in it.
 
 ### Text output
 

@@ -7,8 +7,10 @@ use crate::persist::{self, Item};
 use crate::safe::{json_escape, visible};
 use crate::sha256;
 use std::collections::{BTreeMap, BTreeSet};
+use std::ffi::OsStr;
 use std::fs;
 use std::io::{self, BufRead, Read, Seek, SeekFrom, Write};
+use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -443,8 +445,8 @@ fn repo_changes(repos: &[PathBuf]) -> String {
     let mut out = String::new();
     for repo in repos {
         out.push_str(&format!("# {}\n", visible(&repo.display().to_string())));
-        match status_command(repo).output() {
-            Ok(o) if o.status.success() => {
+        match status_command(repo).and_then(|mut cmd| cmd.output().ok()) {
+            Some(o) if o.status.success() => {
                 for entry in o.stdout.split(|b| *b == 0).filter(|e| !e.is_empty()) {
                     out.push_str(&visible(&String::from_utf8_lossy(entry)));
                     out.push('\n');
@@ -458,27 +460,51 @@ fn repo_changes(repos: &[PathBuf]) -> String {
 
 /// `git status` for a repository the watched agent can write. Its config can name commands that
 /// git status runs: `core.fsmonitor`, and a filter driver's `clean` or `process` (run on files
-/// whose size or times changed). Each is overridden for this one call (through `GIT_CONFIG_*`,
-/// so any name passes intact), and submodule work trees, which have configs of their own, are
-/// not entered.
-fn status_command(repo: &Path) -> Command {
-    let mut keys = vec![("core.fsmonitor".to_string(), "false")];
-    let pattern = r"^filter\..*\.(clean|process|required)$";
-    let listed = Command::new("git").arg("-C").arg(repo).args(["config", "-z", "--name-only", "--get-regexp", pattern]).output();
-    for key in listed.iter().flat_map(|o| o.stdout.split(|b| *b == 0)).filter(|k| !k.is_empty()) {
-        let key = String::from_utf8_lossy(key).into_owned();
-        let value = if key.ends_with(".required") { "false" } else { "" };
-        keys.push((key, value));
+/// whose size or times changed). Each is overridden for this one call, and submodule work trees,
+/// which have configs of their own, are not entered. The index is not written, which would run
+/// the `post-index-change` hook, and no transport is allowed, because fetching a missing object
+/// of a partial clone runs commands its remote names. `-c` works on every git but cannot carry a
+/// name that holds `=`; `GIT_CONFIG_*` carries any name but is read only from git 2.31. None when
+/// a command could not be overridden.
+fn status_command(repo: &Path) -> Option<Command> {
+    let listed = Command::new("git").arg("-C").arg(repo).args(["config", "-z", "--name-only", "--list"]).output().ok()?;
+    if !listed.status.success() {
+        return None;
+    }
+    let mut keys: Vec<(&[u8], &str)> = vec![(b"core.fsmonitor", "false")];
+    for key in listed.stdout.split(|b| *b == 0).filter(|k| k.starts_with(b"filter.")) {
+        if key.ends_with(b".required") {
+            keys.push((key, "false"));
+        } else if key.ends_with(b".clean") || key.ends_with(b".process") {
+            keys.push((key, ""));
+        }
+    }
+    if keys.iter().any(|(key, _)| key.contains(&b'=')) && !git_reads_config_from_env() {
+        return None;
     }
     let mut cmd = Command::new("git");
     // Entries the caller set stay in force; these come after them and win.
     let base: usize = std::env::var("GIT_CONFIG_COUNT").ok().and_then(|n| n.parse().ok()).unwrap_or(0);
     for (i, (key, value)) in keys.iter().enumerate() {
-        cmd.env(format!("GIT_CONFIG_KEY_{}", base + i), key).env(format!("GIT_CONFIG_VALUE_{}", base + i), value);
+        cmd.env(format!("GIT_CONFIG_KEY_{}", base + i), OsStr::from_bytes(key));
+        cmd.env(format!("GIT_CONFIG_VALUE_{}", base + i), value);
+        if !key.contains(&b'=') {
+            cmd.arg("-c").arg(OsStr::from_bytes(&[*key, b"=", value.as_bytes()].concat()));
+        }
     }
     cmd.env("GIT_CONFIG_COUNT", (base + keys.len()).to_string());
+    cmd.env("GIT_OPTIONAL_LOCKS", "0").env("GIT_ALLOW_PROTOCOL", "none");
+    cmd.args(["-c", "core.hooksPath=/dev/null"]);
     cmd.arg("-C").arg(repo).args(["status", "--porcelain=v1", "-z", "--ignore-submodules=dirty"]);
-    cmd
+    Some(cmd)
+}
+
+/// Whether git is 2.31 or later, the first that reads `GIT_CONFIG_COUNT`.
+fn git_reads_config_from_env() -> bool {
+    let Ok(out) = Command::new("git").arg("--version").output() else { return false };
+    let text = String::from_utf8_lossy(&out.stdout);
+    let mut parts = text.trim_start_matches("git version ").split('.').map(|n| n.parse::<u32>().ok());
+    matches!((parts.next().flatten(), parts.next().flatten()), (Some(major), Some(minor)) if (major, minor) >= (2, 31))
 }
 
 unsafe extern "C" {

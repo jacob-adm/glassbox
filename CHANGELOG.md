@@ -2,8 +2,9 @@
 
 ## 0.11.0 - 2026-12-24
 
-- Security: `watch` runs no command that a watched repository's git config names. `git status` ran
-  its `core.fsmonitor` and filter commands, and the watched agent can write that config. In
+- Security: `watch` runs no command that a watched repository names. `git status` ran the
+  `core.fsmonitor` and filter commands in its git config, its `post-index-change` hook, and, for a
+  missing object of a partial clone, a command its remote names. The watched agent can write these. In
   `repos.txt` a submodule is listed when its commit changed, not for edits inside it.
 - `persist` reports changes it missed: new content in a file it cannot read, also when the size and
   the modification time stay the same, and an entry added to a folder it cannot list.

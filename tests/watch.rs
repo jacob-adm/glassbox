@@ -368,3 +368,102 @@ fn a_capture_runs_no_command_named_by_the_watched_repository() {
     let repos = fs::read_to_string(capture.join("repos.txt")).unwrap();
     assert!(repos.lines().any(|l| l == " M a"), "{repos}");
 }
+
+/// A repository with one commit, a script that leaves NAME.ran when run, and one capture of it.
+struct Watched {
+    dir: PathBuf,
+    repo: PathBuf,
+}
+
+impl Watched {
+    fn new(name: &str) -> Watched {
+        let dir = scratch(name);
+        let repo = dir.join("repo");
+        fs::create_dir_all(repo.join("d")).unwrap();
+        fs::create_dir_all(dir.join("home")).unwrap();
+        let w = Watched { dir, repo };
+        w.git(&["init", "-q"]);
+        fs::write(w.repo.join(".gitattributes"), b"a filter=\xffx\nb filter=p=q\n").unwrap();
+        for f in ["a", "b", "d/c"] {
+            fs::write(w.repo.join(f), "one\n").unwrap();
+        }
+        w.git(&["add", "."]);
+        w.git(&["commit", "-qm", "init"]);
+        w
+    }
+
+    fn git(&self, args: &[&str]) -> String {
+        let out = Command::new("git").arg("-C").arg(&self.repo).args(["-c", "user.name=t", "-c", "user.email=t@t"]).args(args).output().unwrap();
+        assert!(out.status.success(), "git {args:?}");
+        String::from_utf8(out.stdout).unwrap().trim().to_string()
+    }
+
+    /// `then` is the script's last command: a filter copies its input with `cat`.
+    fn script(&self, path: PathBuf, name: &str, then: &str) -> String {
+        fs::write(&path, format!("#!/bin/sh\ntouch {}\n{then}\n", self.dir.join(format!("{name}.ran")).display())).unwrap();
+        fs::set_permissions(&path, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+        path.display().to_string()
+    }
+
+    fn capture(&self) -> String {
+        let path = transcript(&self.dir, &repeated(4));
+        let out = self.dir.join("out");
+        let (code, _) = once(&[path.to_str().unwrap(), "--out", out.to_str().unwrap(), "--repo", self.repo.to_str().unwrap()], &self.dir.join("home"));
+        assert_eq!(code, 1);
+        fs::read_to_string(fs::read_dir(&out).unwrap().flatten().next().unwrap().path().join("repos.txt")).unwrap()
+    }
+
+    fn ran(&self, name: &str) -> bool {
+        self.dir.join(format!("{name}.ran")).exists()
+    }
+}
+
+#[test]
+fn a_capture_runs_no_filter_whatever_its_name() {
+    // A name that is not UTF-8 must reach git unchanged; `-c` cannot carry a name that holds `=`.
+    let w = Watched::new("filternames");
+    let (bytes, equals) = (w.script(w.dir.join("f1"), "bytes", "cat"), w.script(w.dir.join("f2"), "equals", "cat"));
+    let config = w.repo.join(".git/config");
+    let mut text = fs::read(&config).unwrap();
+    text.extend(b"[filter \"\xffx\"]\n\tclean = ");
+    text.extend(format!("{bytes}\n[filter \"p=q\"]\n\tclean = {equals}\n").as_bytes());
+    fs::write(&config, text).unwrap();
+    for f in ["a", "b"] {
+        fs::write(w.repo.join(f), "two\n").unwrap();
+    }
+    let repos = w.capture();
+    assert!(!w.ran("bytes"), "the filter whose name is not UTF-8 ran");
+    assert!(!w.ran("equals"), "the filter whose name holds = ran");
+    // git before 2.31 has no way to switch the second one off, so its status is not read.
+    assert!(repos.contains(" M a\n M b\n") || repos.contains("git status unavailable"), "{repos}");
+}
+
+#[test]
+fn a_capture_runs_no_hook_of_the_watched_repository() {
+    let w = Watched::new("indexhook");
+    w.script(w.repo.join(".git/hooks/post-index-change"), "hook", "exit 0");
+    // New times, same content: git status refreshes the index and would write it.
+    let file = fs::File::options().write(true).open(w.repo.join("d/c")).unwrap();
+    file.set_modified(std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000_000)).unwrap();
+    let repos = w.capture();
+    assert!(!w.ran("hook"), "post-index-change ran");
+    assert!(!repos.contains("unavailable"), "{repos}");
+}
+
+#[test]
+fn a_capture_fetches_nothing_for_the_watched_repository() {
+    // A partial clone with a missing object: git status would run the remote's uploadpack command.
+    let w = Watched::new("lazyfetch");
+    let fetch = w.script(w.dir.join("f"), "fetch", "exit 1");
+    w.git(&["config", "core.repositoryformatversion", "1"]);
+    w.git(&["config", "extensions.partialClone", "o"]);
+    w.git(&["config", "remote.o.promisor", "true"]);
+    w.git(&["config", "remote.o.url", w.dir.join("none").to_str().unwrap()]);
+    w.git(&["config", "remote.o.uploadpack", &fetch]);
+    let tree = w.git(&["rev-parse", "HEAD:d"]);
+    fs::remove_file(w.repo.join(".git/objects").join(&tree[..2]).join(&tree[2..])).unwrap();
+    fs::remove_file(w.repo.join(".git/index")).unwrap();
+    let repos = w.capture();
+    assert!(!w.ran("fetch"), "the remote's uploadpack command ran");
+    assert!(repos.contains("git status unavailable"), "{repos}");
+}

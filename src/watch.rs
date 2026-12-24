@@ -443,7 +443,7 @@ fn repo_changes(repos: &[PathBuf]) -> String {
     let mut out = String::new();
     for repo in repos {
         out.push_str(&format!("# {}\n", visible(&repo.display().to_string())));
-        match Command::new("git").arg("-C").arg(repo).args(["status", "--porcelain=v1", "-z"]).output() {
+        match status_command(repo).output() {
             Ok(o) if o.status.success() => {
                 for entry in o.stdout.split(|b| *b == 0).filter(|e| !e.is_empty()) {
                     out.push_str(&visible(&String::from_utf8_lossy(entry)));
@@ -454,6 +454,31 @@ fn repo_changes(repos: &[PathBuf]) -> String {
         }
     }
     out
+}
+
+/// `git status` for a repository the watched agent can write. Its config can name commands that
+/// git status runs: `core.fsmonitor`, and a filter driver's `clean` or `process` (run on files
+/// whose size or times changed). Each is overridden for this one call (through `GIT_CONFIG_*`,
+/// so any name passes intact), and submodule work trees, which have configs of their own, are
+/// not entered.
+fn status_command(repo: &Path) -> Command {
+    let mut keys = vec![("core.fsmonitor".to_string(), "false")];
+    let pattern = r"^filter\..*\.(clean|process|required)$";
+    let listed = Command::new("git").arg("-C").arg(repo).args(["config", "-z", "--name-only", "--get-regexp", pattern]).output();
+    for key in listed.iter().flat_map(|o| o.stdout.split(|b| *b == 0)).filter(|k| !k.is_empty()) {
+        let key = String::from_utf8_lossy(key).into_owned();
+        let value = if key.ends_with(".required") { "false" } else { "" };
+        keys.push((key, value));
+    }
+    let mut cmd = Command::new("git");
+    // Entries the caller set stay in force; these come after them and win.
+    let base: usize = std::env::var("GIT_CONFIG_COUNT").ok().and_then(|n| n.parse().ok()).unwrap_or(0);
+    for (i, (key, value)) in keys.iter().enumerate() {
+        cmd.env(format!("GIT_CONFIG_KEY_{}", base + i), key).env(format!("GIT_CONFIG_VALUE_{}", base + i), value);
+    }
+    cmd.env("GIT_CONFIG_COUNT", (base + keys.len()).to_string());
+    cmd.arg("-C").arg(repo).args(["status", "--porcelain=v1", "-z", "--ignore-submodules=dirty"]);
+    cmd
 }
 
 unsafe extern "C" {

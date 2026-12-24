@@ -455,7 +455,7 @@ through a planted link) with:
 |---|---|
 | `trigger.json` | Kind (`loop`, `spike`, `failures`), observed value, threshold, tool name and call hash (loops), transcript line and path |
 | `persist.json` | Persistence points added, changed or removed since watching began (`persist --since` format) |
-| `repos.txt` | `git status --porcelain` for each `--repo`: file names and states, no diffs |
+| `repos.txt` | `git status --porcelain` for each `--repo`: file names and states, no diffs. The repository's `core.fsmonitor` and filter commands are not run; a submodule is listed when its commit changed, not for edits inside it |
 | `processes.txt` | pid, parent, state and command name for `--pid` and every process below it |
 | `connections.txt` | Open TCP and UDP connections of the same processes when the capture was written: pid, protocol, local and remote address, state. A point-in-time list; connections that opened and closed earlier are missing. Read as the same user (`lsof` on macOS, `/proc` on Linux) |
 

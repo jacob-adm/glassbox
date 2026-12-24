@@ -30,7 +30,10 @@ directory that may hold credentials and private data, to find out whether they *
   nothing else, and never while scanning past activity with `--once`. Capture directories and files are
   always created new, so a link planted by the watched agent cannot redirect a write.
 - **Runs nothing from the paths it probes.** `persist` runs `crontab -l` to read your own crontab; on macOS `reach` runs `ps` (from `PATH`) to read the process
-  chain; on Linux it reads `/proc`. Arguments are passed directly, never through a shell.
+  chain; on Linux it reads `/proc`. A `watch` capture runs `git status` in each `--repo` with the
+  repository's `core.fsmonitor` and filter driver commands switched off, and without entering submodule
+  work trees, so it runs no command the repository's configuration names. Arguments are passed directly,
+  never through a shell.
 - **Treats every file as possibly hostile.** The audited agents can write the files glassbox reads.
   Files are checked to be regular before and after opening, opened without blocking and without
   acquiring a terminal, so a FIFO, device or symlink to `/dev/zero` cannot hang it or exhaust memory.

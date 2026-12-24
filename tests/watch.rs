@@ -329,3 +329,42 @@ fn a_capture_lists_the_agents_open_connections() {
     assert!(rows.iter().any(|r| r[1] == "TCP" && r[2] == local && r[4] == "LISTEN"), "{conns}");
     assert!(rows.iter().any(|r| r[1] == "TCP" && r[3] == local && r[4] == "ESTABLISHED"), "{conns}");
 }
+
+#[test]
+fn a_capture_runs_no_command_named_by_the_watched_repository() {
+    // The watched agent can write .git/config: git status must not run its fsmonitor or filters.
+    let dir = scratch("norun");
+    let home = dir.join("home");
+    let repo = dir.join("repo");
+    fs::create_dir_all(&home).unwrap();
+    let git = |args: &[&str]| {
+        let ok = Command::new("git").arg("-C").arg(&repo).args(["-c", "user.name=t", "-c", "user.email=t@t"]).args(args).status().unwrap();
+        assert!(ok.success(), "git {args:?}");
+    };
+    fs::create_dir_all(&repo).unwrap();
+    git(&["init", "-q"]);
+    fs::write(repo.join(".gitattributes"), "a filter=x\n").unwrap();
+    fs::write(repo.join("a"), "one\n").unwrap();
+    git(&["add", "a", ".gitattributes"]);
+    git(&["commit", "-qm", "init"]);
+    let script = |name: &str| {
+        let path = dir.join(name);
+        fs::write(&path, format!("#!/bin/sh\ntouch {}\ncat\n", dir.join(format!("{name}.ran")).display())).unwrap();
+        fs::set_permissions(&path, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+        path.display().to_string()
+    };
+    git(&["config", "core.fsmonitor", &script("fsmonitor")]);
+    git(&["config", "filter.x.clean", &script("clean")]);
+    git(&["config", "filter.x.required", "true"]);
+    // Same size, new content: git status hashes the file again, through the clean filter.
+    fs::write(repo.join("a"), "two\n").unwrap();
+    let path = transcript(&dir, &repeated(4));
+    let out = dir.join("out");
+    let (code, _) = once(&[path.to_str().unwrap(), "--out", out.to_str().unwrap(), "--repo", repo.to_str().unwrap()], &home);
+    assert_eq!(code, 1);
+    assert!(!dir.join("fsmonitor.ran").exists(), "core.fsmonitor ran");
+    assert!(!dir.join("clean.ran").exists(), "the clean filter ran");
+    let capture = fs::read_dir(&out).unwrap().flatten().next().unwrap().path();
+    let repos = fs::read_to_string(capture.join("repos.txt")).unwrap();
+    assert!(repos.lines().any(|l| l == " M a"), "{repos}");
+}

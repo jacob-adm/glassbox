@@ -223,3 +223,26 @@ fn a_snapshot_from_an_older_format_is_refused_not_misread() {
     fs::write(&snap, "# glassbox persist v1\n").unwrap();
     assert_eq!(since(&home, &repo, &snap).0, 2);
 }
+
+#[test]
+fn hooks_path_on_the_section_header_line_is_followed() {
+    // Git reads a key written on the same line as its section header.
+    let (home, root) = (scratch("home-hl"), scratch("hl"));
+    let repo = clone(&root.join("r"));
+    fs::write(repo.join(".git/config"), "[core] hooksPath = .agent-hooks\n").unwrap();
+    fs::create_dir_all(repo.join(".agent-hooks")).unwrap();
+    fs::write(repo.join(".agent-hooks/pre-commit"), "#!/bin/sh\n").unwrap();
+    let (_, json) = persist(&home, &repo, &["--json"]);
+    assert!(json.contains("<repo>/.agent-hooks/pre-commit"), "{json}");
+}
+
+#[test]
+fn hooks_path_in_a_subsection_is_not_core_hooks_path() {
+    // `[core "x"]` is the section core.x; git ignores its hooksPath and runs .git/hooks.
+    let (home, root) = (scratch("home-hs"), scratch("hs"));
+    let repo = clone(&root.join("r"));
+    fs::write(repo.join(".git/config"), "[core \"x\"]\n\thooksPath = decoy\n").unwrap();
+    fs::write(repo.join(".git/hooks/pre-commit"), "#!/bin/sh\n").unwrap();
+    let (_, json) = persist(&home, &repo, &["--json"]);
+    assert!(json.contains("<repo>/.git/hooks/pre-commit"), "{json}");
+}

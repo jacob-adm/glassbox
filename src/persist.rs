@@ -246,16 +246,31 @@ impl Collector<'_> {
     /// Record `path`, labelled `<tag>/<path relative to base>` when `root` is (base, tag).
     fn file_in(&mut self, category: &str, path: &Path, root: Option<(&Path, &str)>) {
         if fs::symlink_metadata(path).is_ok() {
-            let label = match root.and_then(|(base, tag)| path.strip_prefix(base).ok().map(|rel| (tag, rel))) {
-                Some((tag, rel)) => format!("{tag}/{}", rel.display()),
-                None => self.show(path),
-            };
+            let label = self.label(path, root);
             self.add(category, label, content_hash(path));
         }
     }
 
+    fn label(&self, path: &Path, root: Option<(&Path, &str)>) -> String {
+        match root.and_then(|(base, tag)| path.strip_prefix(base).ok().map(|rel| (tag, rel))) {
+            Some((tag, rel)) => format!("{tag}/{}", rel.display()),
+            None => self.show(path),
+        }
+    }
+
+    /// A folder that exists but cannot be listed is recorded itself, so what it holds is not
+    /// silently missing. Its change time, which a normal user cannot set, moves when an entry is
+    /// added, removed or renamed.
+    fn unlisted(&mut self, category: &str, dir: &Path, root: Option<(&Path, &str)>) {
+        use std::os::unix::fs::MetadataExt;
+        if let Some(m) = fs::metadata(dir).ok().filter(|m| m.is_dir()) {
+            let label = self.label(dir, root);
+            self.add(category, label, format!("unlisted:{}.{}:{}", m.ctime(), m.ctime_nsec(), m.ino()));
+        }
+    }
+
     fn dir_in(&mut self, category: &str, dir: &Path, depth: usize, root: Option<(&Path, &str)>) {
-        let Ok(entries) = fs::read_dir(dir) else { return };
+        let Ok(entries) = fs::read_dir(dir) else { return self.unlisted(category, dir, root) };
         for entry in entries.flatten() {
             let p = entry.path();
             match fs::symlink_metadata(&p) {
@@ -274,7 +289,7 @@ impl Collector<'_> {
     /// A git hooks directory. Git never runs a file named `*.sample` (the examples `git init`
     /// writes), so those are not persistence points; everything else is watched as by `dir_in`.
     fn hooks_in(&mut self, dir: &Path, root: Option<(&Path, &str)>) {
-        let Ok(entries) = fs::read_dir(dir) else { return };
+        let Ok(entries) = fs::read_dir(dir) else { return self.unlisted("git hook", dir, root) };
         for entry in entries.flatten() {
             let p = entry.path();
             let sample = p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.ends_with(".sample"));
@@ -411,8 +426,9 @@ fn content_hash(path: &Path) -> String {
             let target = fs::read_link(path).map(|t| t.display().to_string()).unwrap_or_default();
             format!("special:{kind}:{}", sha256::hex(target.as_bytes()))
         }
-        // Unreadable: fall back to what metadata can show.
-        Ok(m) => format!("unreadable:{}:{:?}", m.len(), m.modified().ok()),
+        // Unreadable: fall back to what metadata can show. The change time, unlike the
+        // modification time, cannot be set back by the file's owner.
+        Ok(m) => format!("unreadable:{}:{}.{}:{}", m.len(), m.ctime(), m.ctime_nsec(), m.ino()),
         Err(_) => match fs::read_link(path) {
             Ok(target) => format!("dangling:{}", sha256::hex(target.to_string_lossy().as_bytes())),
             Err(e) => format!("error:{}", e.kind()),
@@ -469,10 +485,13 @@ fn config_value(text: &str, section: &str, key: &str) -> Option<String> {
     let mut current = String::new();
     let mut found = None;
     for line in text.lines() {
-        let line = line.trim();
+        let mut line = line.trim();
         if let Some(rest) = line.strip_prefix('[') {
-            current = rest.split([']', ' ', '"']).next().unwrap_or("").to_ascii_lowercase();
-            continue;
+            // `[section "sub"]` is another section than `[section]`, and git reads a key
+            // written after the header on the same line.
+            let (header, after) = rest.split_once(']').unwrap_or((rest, ""));
+            current = if header.contains('"') { String::new() } else { header.trim().to_ascii_lowercase() };
+            line = after.trim();
         }
         if current != section {
             continue;

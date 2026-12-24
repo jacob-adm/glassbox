@@ -359,6 +359,9 @@ to see which item changed. Symlinked app bundles are not followed.
 
 Content is compared by SHA-256, so rewriting a file with the same content, or changing only its
 modification time, is not a change.
+A file glassbox cannot read is compared by its size, change time and inode instead. A watched folder
+it cannot list is reported as a point of its own, compared by its change time and inode, which move
+when an entry is added, removed or renamed in it.
 
 ### Text output
 
@@ -455,7 +458,7 @@ through a planted link) with:
 |---|---|
 | `trigger.json` | Kind (`loop`, `spike`, `failures`), observed value, threshold, tool name and call hash (loops), transcript line and path |
 | `persist.json` | Persistence points added, changed or removed since watching began (`persist --since` format) |
-| `repos.txt` | `git status --porcelain` for each `--repo`: file names and states, no diffs |
+| `repos.txt` | `git status --porcelain` for each `--repo`: file names and states, no diffs. The repository's `core.fsmonitor` and filter commands are not run; a submodule is listed when its commit changed, not for edits inside it |
 | `processes.txt` | pid, parent, state and command name for `--pid` and every process below it |
 | `connections.txt` | Open TCP and UDP connections of the same processes when the capture was written: pid, protocol, local and remote address, state. A point-in-time list; connections that opened and closed earlier are missing. Read as the same user (`lsof` on macOS, `/proc` on Linux) |
 

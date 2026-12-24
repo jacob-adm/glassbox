@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.11.0 - 2026-12-24
+
+- Security: `watch` runs no command that a watched repository's git config names. `git status` ran
+  its `core.fsmonitor` and filter commands, and the watched agent can write that config. In
+  `repos.txt` a submodule is listed when its commit changed, not for edits inside it.
+- `persist` reports changes it missed: new content in a file it cannot read, also when the size and
+  the modification time stay the same, and an entry added to a folder it cannot list.
+- `persist` reads `core.hooksPath` as git does, so it watches the hooks folder that git uses. It
+  missed a value written on the same line as `[core]`, and took one from a section such as
+  `[core "x"]`.
+- `persist --since --strict` can now exit 1 where 0.10.0 exited 0. A snapshot from 0.10.0 that holds
+  a file glassbox could not read reports that file as `changed` once; take a new snapshot after the
+  upgrade.
+
 ## 0.10.0 - 2026-12-22
 
 - `persist` and `watch` report `.start` files in the user's Python `site-packages`. Python 3.15 and

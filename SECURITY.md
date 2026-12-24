@@ -31,8 +31,10 @@ directory that may hold credentials and private data, to find out whether they *
   always created new, so a link planted by the watched agent cannot redirect a write.
 - **Runs nothing from the paths it probes.** `persist` runs `crontab -l` to read your own crontab; on macOS `reach` runs `ps` (from `PATH`) to read the process
   chain; on Linux it reads `/proc`. A `watch` capture runs `git status` in each `--repo` with the
-  repository's `core.fsmonitor` and filter driver commands switched off, and without entering submodule
-  work trees, so it runs no command the repository's configuration names. Arguments are passed directly,
+  repository's `core.fsmonitor`, filter driver commands and hooks switched off, without fetching, and
+  without entering submodule work trees, so it runs no command the repository names. When a filter
+  command cannot be switched off, which needs git older than 2.31 and a driver name that holds `=`,
+  the capture says `git status unavailable`. Arguments are passed directly,
   never through a shell.
 - **Treats every file as possibly hostile.** The audited agents can write the files glassbox reads.
   Files are checked to be regular before and after opening, opened without blocking and without

@@ -469,10 +469,13 @@ fn config_value(text: &str, section: &str, key: &str) -> Option<String> {
     let mut current = String::new();
     let mut found = None;
     for line in text.lines() {
-        let line = line.trim();
+        let mut line = line.trim();
         if let Some(rest) = line.strip_prefix('[') {
-            current = rest.split([']', ' ', '"']).next().unwrap_or("").to_ascii_lowercase();
-            continue;
+            // `[section "sub"]` is another section than `[section]`, and git reads a key
+            // written after the header on the same line.
+            let (header, after) = rest.split_once(']').unwrap_or((rest, ""));
+            current = if header.contains('"') { String::new() } else { header.trim().to_ascii_lowercase() };
+            line = after.trim();
         }
         if current != section {
             continue;

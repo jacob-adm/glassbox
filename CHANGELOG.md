@@ -11,7 +11,7 @@
 - A host folder mounted under `/dev`, and with `--public` a volume there; a host socket there; and the host's own `/dev/shm`, as with `--ipc host`.
 - More secrets: names whose last word is `PASS`, or that end in `MASTER_KEY` or `SIGNING_KEY`, also with a weak value; a `*_KEY` with a random value; tokens of known services, private
   keys and webhook addresses under any name; Azure and Redis connection strings; tokens in a URL; passwords
-  in JSON.
+  in JSON. The address of a secret at AWS (`arn:aws:...`) is no longer reported.
 - A second server of the same kind on the same port at another address. It was hidden behind the first, so
   accepting one with `--allow` accepted both. A server that listens on `127.0.0.1` and `::1` is now listed
   twice, also by `reach --services`, and needs an `--allow` for each.

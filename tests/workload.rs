@@ -86,7 +86,8 @@ fn secrets_with_other_names_and_shapes_are_found() {
         ("BUS", "Endpoint=sb://bus.example/;SharedAccessKeyName=n;SharedAccessKey=eDE=".into()),
         ("NOTIFY", format!("https://hooks.slack.{}/T0/B0/x1", "com/services")), ("FEED", "https://feed.example/list?page=1&token=x1".into()),
         ("REPO", format!("https://{}@github.com/acme/app.git", token("ghp_"))), ("INDEX", format!("https://{body}:@pypi.example/acme/")), ("DB", "libsql://db.example?authToken=x1".into()),
-        ("APP_KEY", "base64:x9F8e7D6c5B4a3x9F8e7D6c5B4a3x9F8e7D6c5B4a3x=".into()), ("MAILGUN_KEY", token("key-")), ("ENCRYPTION_KEY", "0123456789ABCDEF".into()), ("API_KEY", "1234567890123456".into()), ("API_KEY", "A62AE125BBBFBB96A6E042EC925CC1CCED3D1561".into()),
+        ("APP_KEY", "base64:x9F8e7D6c5B4a3x9F8e7D6c5B4a3x9F8e7D6c5B4a3x=".into()), ("MAILGUN_KEY", token("key-")), ("DSN", "host=db user=app password=#x1".into()), ("DSN", "Server=db;User Id=app;Password=,x1;".into()),
+        ("TOKEN_SIGNING_KEY", "0123456789ABCDEF".into()), ("JWT_SECRET_SIGNING_KEY", "1234567890123456".into()), ("PGPASSWORD", "arn:x1".into()), ("CONFIG", r#"{"redis://:x1@cache:6379":{"db":0}}"#.into()), ("ENCRYPTION_KEY", "0123456789ABCDEF".into()), ("API_KEY", "1234567890123456".into()), ("API_KEY", "A62AE125BBBFBB96A6E042EC925CC1CCED3D1561".into()),
         ("CONFIG", r#"{"DBPassword":"x1"}"#.into()), ("CONFIG", r#"{"JWTSecret":"x1"}"#.into()), ("CONFIG", r#"{"clientsecret":"x1","identitytoken":"x1"}"#.into()), ("APP_CREDENTIALS", r#"{"user":"a"}"#.into()),
         ("SIGNALR", "Endpoint=https://x.example;AccessKey=eDE=;Version=1.0;".into()), ("PEM", format!("-----BEGIN PGP {} BLOCK-----", "PRIVATE KEY")),
         ("NOTIFY", format!("https://discord.{}/1/x1", "com/api/v10/webhooks")), ("ANYTHING", format!("Bearer {}", token("sk-"))), ("ANYTHING", format!("\"{}\"", token("sk-"))),
@@ -105,7 +106,7 @@ fn secrets_with_other_names_and_shapes_are_found() {
         ("CONFIG", r#"{"max_tokens":4096,"input_cost_per_token":0.000003}"#), ("CONFIG", r#"{"pad_token_id":0,"accessTokenLifetime":3600}"#),
         ("CONFIG", r#"{"client_id":"web","token_endpoint_auth_method":"client_secret_basic"}"#), ("CONFIG", r#"{"tls":[{"secretName":"app-tls"}]}"#),
         ("CONFIG", r#"{"projectId":"p","apiKey":"AIza0a1b2c3d4e5f6a7b8c9d"}"#), ("CONFIG", r#"{"stop_tokens":["</s>"]}"#),
-        ("CONFIG", "{not json"), ("CONFIG", r#"{"url":"https://api.example","contact":"ops@example.com"}"#), ("LIST", r#"["a","b"]"#), ("CACHE", "cache.example:6380,ssl=True"), ("FEED", "https://feed.example/list?page=1"), ("DOCS", "https://hooks.slack.com/"),
+        ("CONFIG", "{not json"), ("DB_SECRET_ARN", "arn:aws:secretsmanager:us-east-1:111122223333:secret:db"), ("CONFIG", r#"{"url":"https://api.example","contact":"ops@example.com"}"#), ("LIST", r#"["a","b"]"#), ("CACHE", "cache.example:6380,ssl=True"), ("FEED", "https://feed.example/list?page=1"), ("DOCS", "https://hooks.slack.com/"),
     ] {
         assert!(!holds_secret(name, value), "{name}={value}");
     }

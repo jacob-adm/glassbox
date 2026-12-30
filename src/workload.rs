@@ -249,7 +249,8 @@ fn json_name(name: &str) -> String {
 /// Whether JSON holds a secret under any of its names.
 fn json_secret(value: &Value) -> bool {
     match value {
-        Value::Obj(o) => o.iter().any(|(name, v)| match v {
+        // A connection string can be a name, as in `{"redis://:x@cache":{}}`.
+        Value::Obj(o) => o.iter().any(|(name, v)| holds_secret("", name) || match v {
             // What Firebase gives every browser.
             Value::Str(s) if name == "apiKey" && s.starts_with("AIza") && o.contains_key("projectId") => false,
             Value::Str(s) => holds_secret(&json_name(name), s),
@@ -268,6 +269,7 @@ fn json_secret(value: &Value) -> bool {
             Value::Str(s) => holds_secret("", s),
             other => json_secret(other),
         }),
+        Value::Opaque(raw) => is_secret(raw),
         _ => false,
     }
 }
@@ -292,7 +294,9 @@ pub fn holds_secret(name: &str, value: &str) -> bool {
     let url = text.contains("://");
     let before_host = ["@tcp(", "@unix(", "@("].iter().find_map(|at| text.split_once(at)).map(|(login, _)| login);
     let in_string = before_host.and_then(|l| l.split_once(':')).is_some_and(|(_, p)| !p.is_empty())
-        || text.split([' ', ';', ',', '?', '&', '#']).filter_map(|p| p.split_once('=')).any(|(k, v)| {
+        || 
+            // Twice, as a password can begin with a comma or a `#`.
+            text.split([' ', ';', '?', '&']).chain(text.split([' ', ';', ',', '?', '&', '#'])).filter_map(|p| p.split_once('=')).any(|(k, v)| {
             let k = k.trim().to_ascii_lowercase();
             let in_url = url && !v.starts_with(['{', '$', '<']) && matches!(k.as_str(), "token" | "access_token" | "auth_token" | "authtoken" | "api-key" | "x-amz-signature" | "api_key" | "apikey" | "secret" | "client_secret" | "sig");
             (in_url || matches!(k.as_str(), "password" | "pwd" | "accesskey" | "accountkey" | "sharedaccesskey" | "sharedaccesssignature")) && !v.is_empty()
@@ -312,8 +316,11 @@ pub fn holds_secret(name: &str, value: &str) -> bool {
     let name = name.to_ascii_uppercase();
     let last = name.rsplit('_').next().unwrap_or_default();
     // An address, as nginx's `proxy_pass` takes.
-    let address = name.ends_with("PROXY_PASS") && value.contains(':');
-    if address || value.starts_with("arn:") || name.ends_with("SIGNING_KEY") && names_a_key(value) {
+    // A name that says secret in its other words, such as JWT_SECRET_SIGNING_KEY, is taken at its word.
+    let only = |ending: &str| name.strip_suffix(ending).is_some_and(|rest| !sounds_secret(rest.trim_end_matches('_')));
+    let address = only("PROXY_PASS") && value.contains(':');
+    let arn = value.starts_with("arn:aws") && value.matches(':').count() >= 5;
+    if address || arn || only("SIGNING_KEY") && names_a_key(value) {
         return false;
     }
     let limit = value.parse::<f64>().is_ok() && ["LIMIT", "MAX", "MIN", "COUNT", "LENGTH", "SIZE", "TTL", "TIMEOUT", "EXPIRY", "EXPIRES", "WARN", "TOKENS", "AGE", "DAYS", "SECONDS"].contains(&last);

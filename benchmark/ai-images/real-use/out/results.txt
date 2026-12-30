@@ -1,23 +1,24 @@
-anythingllm default ok: answered and kept the chat: Paris is the capital of France.
-anythingllm protected ok: answered and kept the chat: The capital of France is Paris.
+anythingllm default ok: answered and kept the chat: Angers is the capital of France.
+anythingllm protected ok: answered and kept the chat: Paris is the capital of France.
 codeserver default ok: a file was saved in the browser and read back after a reload
 codeserver protected ok: a file was saved in the browser and read back after a reload
 labelstudio default ok: imported an item, labelled it and exported it with its label
 labelstudio protected ok: imported an item, labelled it and exported it with its label
-litellm default ok: The capital of France is Paris.
-litellm protected ok: The capital of France is Paris.
-lobechat default ok: a question in the browser was answered: The capital of France is Paris.
-lobechat protected ok: a question in the browser was answered: The capital of France is Paris.
+litellm default ok: a model answered through it: The capital of France is Paris.
+litellm protected ok: a model answered through it: The capital of France is Paris.
+lobechat default ok: a question in the browser was answered: Paris
+lobechat protected ok: a question in the browser was answered: Paris
 localai default ok: installed a model from its list and it answered: The capital of France is Paris.
+localai noexec failed: 500 http://127.0.0.1:62111/v1/chat/completions b'{"error":{"code":500,"message":"failed to load model with internal loader: fork/exec run.sh: permission denied","type":""}}\n'
 localai protected ok: installed a model from its list and it answered: Paris is the capital of France.
 marimo default ok: a notebook was changed, run and saved in the browser, and the change was in the saved file
 marimo protected ok: a notebook was changed, run and saved in the browser, and the change was in the saved file
 n8n default ok: a workflow was created, switched on and called over the web, and returned 42
 n8n protected ok: a workflow was created, switched on and called over the web, and returned 42
-nextweb default ok: The capital of France is Paris.
-nextweb protected ok: The capital of France is Paris.
-ollama default ok: The capital of France is Paris.
-ollama protected ok: The capital of France is Paris.
+nextweb default ok: a model answered through it: The capital of France is Paris.
+nextweb protected ok: a model answered through it: The capital of France is Paris.
+ollama default ok: downloaded a model and it answered: The capital of France is Paris.
+ollama protected ok: downloaded a model and it answered: The capital of France is Paris.
 openwebui default ok: a model answered through it: The capital of France is Paris. It also indexed a text for search.
 openwebui protected ok: a model answered through it: The capital of France is Paris. It also indexed a text for search.
 pipelines default ok: uploaded a plugin and it answered: backwards: cba
@@ -25,7 +26,7 @@ pipelines protected ok: uploaded a plugin and it answered: backwards: cba
 promptfoo default ok: its server ran a prompt test against a model, which passed, and stored the result
 promptfoo protected ok: its server ran a prompt test against a model, which passed, and stored the result
 searxng default ok: a web search returned 26 results
-searxng protected ok: a web search returned 26 results
+searxng protected ok: a web search returned 27 results
 speaches default ok: downloaded a model and heard: The quick brown fox jumps over the lazy dog.
 speaches protected ok: downloaded a model and heard: The quick brown fox jumps over the lazy dog.
 weaviate default ok: stored two vectors and found the nearest

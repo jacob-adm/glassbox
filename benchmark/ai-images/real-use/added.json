@@ -1,0 +1,10 @@
+{
+ "litellm": "-v ./litellm.yaml:/config.yaml:ro -e CONFIG_FILE_PATH=/config.yaml",
+ "nextweb": "-e BASE_URL=http://s29-ollama-protected:11434 -e OPENAI_API_KEY=none -e CODE=$KEY",
+ "openwebui": "-e OLLAMA_BASE_URL=http://s29-ollama-protected:11434",
+ "promptfoo": "-e OLLAMA_BASE_URL=http://s29-ollama-protected:11434",
+ "anythingllm": "-e LLM_PROVIDER=ollama -e OLLAMA_BASE_PATH=http://s29-ollama-protected:11434 -e OLLAMA_MODEL_PREF=small -e OLLAMA_MODEL_TOKEN_LIMIT=2048",
+ "labelstudio": "-e LABEL_STUDIO_USERNAME=demo@example.com -e LABEL_STUDIO_PASSWORD=$KEY -e LABEL_STUDIO_USER_TOKEN=$KEY -e LABEL_STUDIO_ENABLE_LEGACY_API_TOKEN=true",
+ "lobechat": "-e OLLAMA_PROXY_URL=http://s29-ollama-protected:11434 -e OLLAMA_MODEL_LIST=-all,+small -e ENABLED_OPENAI=0 -e 'DEFAULT_AGENT_CONFIG=model=small;provider=ollama'",
+ "localai": "-e LOCALAI_THREADS=4"
+}

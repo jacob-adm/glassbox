@@ -89,23 +89,19 @@ sh try.sh /tmp/ai-image-settings qdrant 10
 - Most images are named by a tag such as `latest`, so you may get a newer version. The dataset has the exact one.
 - The containers, networks and volumes are removed afterwards. The images stay.
 
-To repeat a task of the second round, in `benchmark/ai-images/real-use`:
+The second round also needs internet access, about 25 GB of images, and [uv](https://docs.astral.sh/uv/) with a
+browser for the three apps that are used in one. In `benchmark/ai-images/real-use`:
 
 ```sh
-export DATASET=/tmp/ai-image-settings KEY=$(openssl rand -hex 16)
-python3 start.py weaviate protected
-docker run --rm --network s29 -v "$PWD:/w:ro" python:3.12.11-slim python3 -B /w/task4.py weaviate s29-weaviate-protected "$KEY"
-docker rm -fv s29-weaviate-protected && docker network rm s29
+uv run --with playwright==1.49.1 playwright install chromium
+uv run --with playwright==1.49.1 python run.py /tmp/ai-image-settings /tmp/results.txt weaviate
 ```
 
-- Wait until the app is up before the third line. `default` instead of `protected` starts the image as it comes.
-- The options after `added:` in `out/added.NAME.MODE.txt` go at the end of the `start.py` line. `start.py` writes that
-  file again.
-- Tasks that need a model need `start.py ollama protected` and `model.sh s29-ollama-protected` first.
-- `ask.sh` asks Ollama, LiteLLM and NextChat. `task2.py` is for speaches and Pipelines, `task3.py` for AnythingLLM and
-  Label Studio, `task4.py` for n8n, promptfoo, SearXNG, Weaviate and Open WebUI, and `localai.py` for LocalAI.
-- `browser.py` uses LobeChat and code-server in a browser, and `marimo.sh` does so for marimo.
-- For speaches, record "The quick brown fox jumps over the lazy dog" as `sentence.wav`. My recording is not included.
+- Without a name, `run.py` runs all sixteen apps, one after the other. It sets the password, starts the small model
+  where an app needs one, and removes the containers afterwards.
+- `added.json` has the options that a task needs on top of the printed command.
+- For speaches, first record "The quick brown fox jumps over the lazy dog" as `sentence.wav` in that folder. My
+  recording is not included.
 
 ## What the testing corrected
 
@@ -117,13 +113,16 @@ docker rm -fv s29-weaviate-protected && docker network rm s29
 - The first published version of the dataset left Phoenix with its known default admin password, hid Open
   WebUI's search model, and gave three apps no folder for models or notebooks. A review found it, and six images
   were measured again.
-
 - In the second round, n8n, promptfoo and marimo were first tested by a command inside the container. That does not
-  use the running app, so they were tested again through their own web servers. Only those results count.
-- LocalAI needs its folder for programs: with `noexec` there it fails with "permission denied".
+  use the running app, so they were tested again through their own web servers. The output of the first
+  tries was not kept.
+- LocalAI needs its folder for programs: with `noexec` there it fails with "permission denied", as
+  `real-use/out/results.txt` shows.
 
 ## What it does not show
 
+- Whether a model's answer is right. The test asked only whether an answer came back, and the small model once
+  named Angers as the capital of France.
 - How often such apps are broken into, or how someone gets in.
 - Whether every feature of an app works with the settings.
 - How the images behave on x86-64, with a volume, or in another version.

@@ -1,1 +1,0 @@
-added: -e LLM_PROVIDER=ollama -e OLLAMA_BASE_PATH=http://s29-ollama-protected:11434 -e OLLAMA_MODEL_PREF=small -e OLLAMA_MODEL_TOKEN_LIMIT=2048

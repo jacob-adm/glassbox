@@ -1,0 +1,28 @@
+{
+ "name": "flowise",
+ "mode": "default",
+ "image": "flowiseai/flowise:latest",
+ "state": "exited 1",
+ "log": "2026-12-30 17:02:56 [INFO]: \ud83d\udcca [server]: Usage cache manager initialized successfully\n2026-12-30 17:02:56 [INFO]: \ud83d\udcc8 [server]: Telemetry initialized successfully\n2026-12-30 17:02:56 [INFO]: \ud83c\udf0a [server]: SSE Streamer initialized successfully\n2026-12-30 17:02:56 [INFO]: \ud83c\udf89 [server]: All initialization steps completed successfully!\n2026-12-30 17:02:56 [ERROR]: TypeError: this.db.exec is not a function\n    at new SQLiteStore (/usr/local/lib/node_modules/flowise/node_modules/connect-sqlite3/lib/connect-sqlite3.js:56:17)\n    at initializeDBClientAndStore (/usr/local/lib/node_modules/flowise/dist/enterprise/middleware/passport/SessionPersistance.js:96:23)\n    at _initializePassportMiddleware (/usr/local/lib/node_modules/flowise/dist/enterprise/middleware/passport/index.js:87:88)\n    at initializeJwtCookieMiddleware (/usr/local/lib/node_modules/flowise/dist/enterprise/middleware/passport/index.js:108:11)\n    at App.config (/usr/local/lib/node_modules/flowise/dist/index.js:183:60)\n    at Object.start (/usr/local/lib/node_modules/flowise/dist/index.js:331:21)\n    at async Start.run (/usr/local/lib/node_modules/flowise/dist/commands/start.js:37:9)\n    at async Start._run (/usr/local/lib/node_modules/flowise/node_modules/@oclif/core/lib/command.js:302:22)\n    at async Config.runCommand (/usr/local/lib/node_modules/flowise/node_modules/@oclif/core/lib/config/config.js:424:25)\n    at async Object.run (/usr/local/lib/node_modules/flowise/node_modules/@oclif/core/lib/main.js:94:16)\n",
+ "digest": "flowiseai/flowise@sha256:cf880b17b1290fbaebebc76c33954bde67b3775aff95feec72a1d060cc81e43d",
+ "created": "2026-07-29T16:24:00.341005095Z",
+ "size": 9136219654,
+ "image_user": "node",
+ "image_env": [
+  "PATH",
+  "NODE_VERSION",
+  "YARN_VERSION",
+  "PUPPETEER_EXECUTABLE_PATH"
+ ],
+ "volumes": [],
+ "options": [
+  "--platform",
+  "linux/arm64",
+  "--name",
+  "s27-flowise-default",
+  "--network",
+  "s27-flowise-default",
+  "-v",
+  "GLASSBOX:/glassbox-check:ro"
+ ]
+}

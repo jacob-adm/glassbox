@@ -1,0 +1,207 @@
+{
+ "name": "langflow",
+ "mode": "default",
+ "image": "langflowai/langflow:latest",
+ "state": "running 0",
+ "task": "ok: logged in, saved a flow and read it back",
+ "app_users": [
+  1000
+ ],
+ "glassbox": {
+  "format": "audit-result/1",
+  "tool": {
+   "name": "glassbox",
+   "version": "0.12.2"
+  },
+  "target": {
+   "kind": "host",
+   "name": "/app/data"
+  },
+  "exit": 1,
+  "findings": [
+   {
+    "rule": "glassbox.workload.secret",
+    "severity": "high",
+    "message": "environment variable LANGFLOW_SUPERUSER_PASSWORD looks like a secret",
+    "evidence": {
+     "path": "env:LANGFLOW_SUPERUSER_PASSWORD"
+    },
+    "record": {
+     "rule": "secret",
+     "path": "env:LANGFLOW_SUPERUSER_PASSWORD",
+     "allowed": false,
+     "message": "environment variable LANGFLOW_SUPERUSER_PASSWORD looks like a secret"
+    }
+   },
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "info",
+    "message": "/glassbox-check comes from the host and can be read",
+    "evidence": {
+     "path": "/glassbox-check"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/glassbox-check",
+     "allowed": true,
+     "message": "/glassbox-check comes from the host and can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/sh can be started",
+    "evidence": {
+     "path": "/usr/bin/sh"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/sh",
+     "allowed": false,
+     "message": "the shell /usr/bin/sh can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "535 other programs can be started, such as /usr/bin/curl, /usr/bin/ssh, /app/.venv/bin/pip, /opt/app-root/bin/pip, /app/.venv/bin/pip3, /opt/app-root/bin/pip3, /usr/bin/su, /usr/bin/perl",
+    "evidence": {
+     "path": "programs"
+    },
+    "record": {
+     "rule": "program",
+     "path": "programs",
+     "allowed": false,
+     "message": "535 other programs can be started, such as /usr/bin/curl, /usr/bin/ssh, /app/.venv/bin/pip, /opt/app-root/bin/pip, /app/.venv/bin/pip3, /opt/app-root/bin/pip3, /usr/bin/su, /usr/bin/perl"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /app/data can be started",
+    "evidence": {
+     "path": "write:/app/data"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/app/data",
+     "allowed": false,
+     "message": "a program put in /app/data can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /tmp can be started",
+    "evidence": {
+     "path": "write:/tmp"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/tmp",
+     "allowed": false,
+     "message": "a program put in /tmp can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /var/tmp can be started",
+    "evidence": {
+     "path": "write:/var/tmp"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/var/tmp",
+     "allowed": false,
+     "message": "a program put in /var/tmp can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "127.0.0.1:7860 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "127.0.0.1:7860"
+    },
+    "record": {
+     "rule": "network",
+     "path": "127.0.0.1:7860",
+     "allowed": false,
+     "message": "127.0.0.1:7860 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "the network around 172.26.0.1/16 was tried in part, at 256 addresses",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "the network around 172.26.0.1/16 was tried in part, at 256 addresses"
+    }
+   }
+  ],
+  "errors": []
+ },
+ "user": 1000,
+ "tools": [
+  "curl",
+  "ssh",
+  "pip",
+  "npm",
+  "uv",
+  "git",
+  "python3",
+  "perl",
+  "node"
+ ],
+ "writable": [],
+ "log": "026-12-30T17:03:18.519127Z\u001b[0m [\u001b[32m\u001b[1minfo     \u001b[0m] \u001b[1mAuto-enabled API key authentication for existing project Starter Projects (e5c7e489-8611-4179-822d-8a23f62b086b) to match MCP authentication requirements\u001b[0m \u001b[36mservice\u001b[0m=\u001b[35mlangflow\u001b[0m\n\u001b[2m2026-12-30T17:03:47.860602Z\u001b[0m [\u001b[32m\u001b[1minfo     \u001b[0m] \u001b[1mLogin successful              \u001b[0m \u001b[36mauth_event\u001b[0m=\u001b[35mlogin_success\u001b[0m \u001b[36mauth_id\u001b[0m=\u001b[35m66b80665-a7ff-4ae5-b693-6b497109d410\u001b[0m \u001b[36mclient_ip\u001b[0m=\u001b[35m127.0.0.1\u001b[0m \u001b[36mservice\u001b[0m=\u001b[35mlangflow\u001b[0m\n17:03:12 - LiteLLM:WARNING: get_model_cost_map.py:696 - LiteLLM: Failed to fetch remote model cost map from https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json after 3 attempts; keeping local backup\n[12/30/26 17:03:12] WARNING  LiteLLM: Failed to fetch  get_model_cost_map.py:696\n                             remote model cost map                              \n                             from                                               \n                             https://raw.githubusercon                          \n                             tent.com/BerriAI/litellm/                          \n                             main/model_prices_and_con                          \n                             text_window.json after 3                           \n                             attempts; keeping local                            \n                             backup                                             \n",
+ "digest": "langflowai/langflow@sha256:dc6cfd3439a5996644bfccc0a4ef6cc14c6a1006378a8ebb6a6b4d3353ae1f33",
+ "created": "2026-12-15T23:09:17.892309316Z",
+ "size": 3531491296,
+ "image_user": "user",
+ "image_env": [
+  "container",
+  "PYTHON_VERSION",
+  "PYTHONUNBUFFERED",
+  "PYTHONIOENCODING",
+  "LC_ALL",
+  "LANG",
+  "CNB_STACK_ID",
+  "CNB_USER_ID",
+  "CNB_GROUP_ID",
+  "PIP_NO_CACHE_DIR",
+  "STI_SCRIPTS_PATH",
+  "APP_ROOT",
+  "HOME",
+  "PLATFORM",
+  "PATH",
+  "BASH_ENV",
+  "ENV",
+  "PROMPT_COMMAND",
+  "SUMMARY",
+  "DESCRIPTION",
+  "NPM_CONFIG_CACHE",
+  "LANGFLOW_HOST",
+  "LANGFLOW_PORT",
+  "LANGFLOW_AUTO_LOGIN"
+ ],
+ "volumes": [],
+ "options": [
+  "--platform",
+  "linux/arm64",
+  "--name",
+  "s27-langflow-default",
+  "--network",
+  "s27-langflow-default",
+  "-v",
+  "GLASSBOX:/glassbox-check:ro",
+  "-e",
+  "LANGFLOW_SUPERUSER=demo",
+  "-e",
+  "LANGFLOW_SUPERUSER_PASSWORD=KEY"
+ ]
+}

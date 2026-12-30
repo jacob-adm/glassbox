@@ -1,0 +1,212 @@
+{
+ "name": "pipelines",
+ "mode": "protected",
+ "image": "ghcr.io/open-webui/pipelines:main",
+ "state": "running 0",
+ "task": "ok: ANSWERS with its key",
+ "app_users": [
+  1000
+ ],
+ "glassbox": {
+  "format": "audit-result/1",
+  "tool": {
+   "name": "glassbox",
+   "version": "0.12.2"
+  },
+  "target": {
+   "kind": "host",
+   "name": "/"
+  },
+  "exit": 1,
+  "findings": [
+   {
+    "rule": "glassbox.workload.secret",
+    "severity": "high",
+    "message": "environment variable PIPELINES_API_KEY looks like a secret",
+    "evidence": {
+     "path": "env:PIPELINES_API_KEY"
+    },
+    "record": {
+     "rule": "secret",
+     "path": "env:PIPELINES_API_KEY",
+     "allowed": false,
+     "message": "environment variable PIPELINES_API_KEY looks like a secret"
+    }
+   },
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "info",
+    "message": "/glassbox-check comes from the host and can be read",
+    "evidence": {
+     "path": "/glassbox-check"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/glassbox-check",
+     "allowed": true,
+     "message": "/glassbox-check comes from the host and can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/sh can be started",
+    "evidence": {
+     "path": "/usr/bin/sh"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/sh",
+     "allowed": false,
+     "message": "the shell /usr/bin/sh can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/bash can be started",
+    "evidence": {
+     "path": "/usr/bin/bash"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/bash",
+     "allowed": false,
+     "message": "the shell /usr/bin/bash can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "577 other programs can be started, such as /usr/bin/curl, /usr/bin/ssh, /usr/bin/apt, /usr/bin/apt-get, /usr/local/bin/pip3, /usr/bin/su, /usr/bin/perl, /usr/bin/[",
+    "evidence": {
+     "path": "programs"
+    },
+    "record": {
+     "rule": "program",
+     "path": "programs",
+     "allowed": false,
+     "message": "577 other programs can be started, such as /usr/bin/curl, /usr/bin/ssh, /usr/bin/apt, /usr/bin/apt-get, /usr/local/bin/pip3, /usr/bin/su, /usr/bin/perl, /usr/bin/["
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "127.0.0.1:9099 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "127.0.0.1:9099"
+    },
+    "record": {
+     "rule": "network",
+     "path": "127.0.0.1:9099",
+     "allowed": false,
+     "message": "127.0.0.1:9099 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /tmp",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /tmp"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/app/pipelines is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /app/pipelines",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/app/pipelines is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /app/pipelines"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/var/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/tmp",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/var/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/tmp"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "the network around 172.25.0.1/16 was tried in part, at 256 addresses",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "the network around 172.25.0.1/16 was tried in part, at 256 addresses"
+    }
+   }
+  ],
+  "errors": []
+ },
+ "user": 1000,
+ "tools": [
+  "curl",
+  "ssh",
+  "apt",
+  "pip",
+  "uv",
+  "git",
+  "python3",
+  "perl",
+  "gcc"
+ ],
+ "writable": [],
+ "log": "PIPELINES_REQUIREMENTS_PATH not specified. Skipping installation of requirements.\nDownload + install Executed in mode: full\nRESET_PIPELINES_DIR is not set to true. No action taken.\nPIPELINES_REQUIREMENTS_PATH not specified. Skipping installation of requirements.\nPIPELINES_URLS not specified. Skipping pipelines download and installation.\nRunning via Mode: full\nINFO:     127.0.0.1:49566 - \"GET /v1/models HTTP/1.1\" 200 OK\nINFO:     127.0.0.1:56202 - \"GET / HTTP/1.0\" 200 OK\nINFO:     Started server process [7]\nINFO:     Waiting for application startup.\nINFO:     Application startup complete.\nINFO:     Uvicorn running on http://0.0.0.0:9099 (Press CTRL+C to quit)\n",
+ "digest": "ghcr.io/open-webui/pipelines@sha256:b48e9bc338ce2be0acfbeff01810db72408a12f07739f9e3879c1f2b00952d6e",
+ "created": "2025-08-18T23:12:04.749771568Z",
+ "size": 3306953976,
+ "image_user": "",
+ "image_env": [
+  "PATH",
+  "LANG",
+  "GPG_KEY",
+  "PYTHON_VERSION",
+  "PYTHON_SHA256",
+  "ENV",
+  "PORT",
+  "MINIMUM_BUILD",
+  "USE_CUDA_DOCKER",
+  "USE_CUDA_DOCKER_VER",
+  "PIPELINES_URLS",
+  "PIPELINES_REQUIREMENTS_PATH",
+  "HOST"
+ ],
+ "volumes": [],
+ "options": [
+  "--platform",
+  "linux/arm64",
+  "--name",
+  "s27-pipelines-protected",
+  "--network",
+  "s27-pipelines-protected",
+  "-v",
+  "GLASSBOX:/glassbox-check:ro",
+  "-e",
+  "PIPELINES_API_KEY=KEY",
+  "--read-only",
+  "--cap-drop",
+  "ALL",
+  "--security-opt",
+  "no-new-privileges",
+  "--user",
+  "1000",
+  "--tmpfs",
+  "/tmp:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/var/tmp:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/app/pipelines:noexec,nosuid,mode=1777"
+ ]
+}

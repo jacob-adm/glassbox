@@ -1,0 +1,17 @@
+If someone takes over this service, they can reach:
+
+  mount     /glassbox-check comes from the host and can be read
+            allow with: --allow '/glassbox-check'
+! program   the shell /usr/bin/sh can be started
+            allow with: --allow '/usr/bin/sh'
+! program   the shell /usr/bin/bash can be started
+            allow with: --allow '/usr/bin/bash'
+! program   344 other programs can be started, such as /opt/venv/bin/docutils, /opt/venv/bin/idna, /opt/venv/bin/marimo
+            allow with: --allow 'programs'
+! network   127.0.0.1:8080 accepts a connection from here, on this machine: allow it if it is the service itself
+            allow with: --allow '127.0.0.1:8080'
+
+Notes:
+  - the network around 172.25.0.1/16 was tried in part, at 256 addresses
+
+FAIL: 4 finding(s) not allowed, 1 allowed.

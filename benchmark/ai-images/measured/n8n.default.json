@@ -1,0 +1,216 @@
+{
+ "name": "n8n",
+ "mode": "default",
+ "image": "n8nio/n8n:latest",
+ "state": "running 0",
+ "task": "ok: ANSWERS /healthz",
+ "app_users": [
+  1000
+ ],
+ "glassbox": {
+  "format": "audit-result/1",
+  "tool": {
+   "name": "glassbox",
+   "version": "0.12.2"
+  },
+  "target": {
+   "kind": "host",
+   "name": "/home/node"
+  },
+  "exit": 1,
+  "findings": [
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "info",
+    "message": "/glassbox-check comes from the host and can be read",
+    "evidence": {
+     "path": "/glassbox-check"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/glassbox-check",
+     "allowed": true,
+     "message": "/glassbox-check comes from the host and can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "high",
+    "message": "/home/node/.n8n is a volume and can be read and written",
+    "evidence": {
+     "path": "/home/node/.n8n"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/home/node/.n8n",
+     "allowed": false,
+     "message": "/home/node/.n8n is a volume and can be read and written"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /bin/sh can be started",
+    "evidence": {
+     "path": "/bin/sh"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/bin/sh",
+     "allowed": false,
+     "message": "the shell /bin/sh can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "28 other programs can be started, such as /usr/bin/ssh, /usr/local/bin/node, /sbin/ldconfig, /sbin/tini, /usr/bin/c_rehash, /usr/bin/findssl.sh, /usr/bin/getconf, /usr/bin/getent",
+    "evidence": {
+     "path": "programs"
+    },
+    "record": {
+     "rule": "program",
+     "path": "programs",
+     "allowed": false,
+     "message": "28 other programs can be started, such as /usr/bin/ssh, /usr/local/bin/node, /sbin/ldconfig, /sbin/tini, /usr/bin/c_rehash, /usr/bin/findssl.sh, /usr/bin/getconf, /usr/bin/getent"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /home/node can be started",
+    "evidence": {
+     "path": "write:/home/node"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/home/node",
+     "allowed": false,
+     "message": "a program put in /home/node can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /home/node/.n8n can be started",
+    "evidence": {
+     "path": "write:/home/node/.n8n"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/home/node/.n8n",
+     "allowed": false,
+     "message": "a program put in /home/node/.n8n can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /tmp can be started",
+    "evidence": {
+     "path": "write:/tmp"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/tmp",
+     "allowed": false,
+     "message": "a program put in /tmp can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /var/tmp can be started",
+    "evidence": {
+     "path": "write:/var/tmp"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/var/tmp",
+     "allowed": false,
+     "message": "a program put in /var/tmp can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "127.0.0.1:5679 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "127.0.0.1:5679"
+    },
+    "record": {
+     "rule": "network",
+     "path": "127.0.0.1:5679",
+     "allowed": false,
+     "message": "127.0.0.1:5679 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "[::1]:5678 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "[::1]:5678"
+    },
+    "record": {
+     "rule": "network",
+     "path": "[::1]:5678",
+     "allowed": false,
+     "message": "[::1]:5678 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "the network around 172.22.0.1/16 was tried in part, at 256 addresses",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "the network around 172.22.0.1/16 was tried in part, at 256 addresses"
+    }
+   }
+  ],
+  "errors": []
+ },
+ "user": 1000,
+ "tools": [
+  "wget",
+  "nc",
+  "ssh",
+  "npm",
+  "git",
+  "node"
+ ],
+ "writable": [
+  "/home/node/.n8n"
+ ],
+ "log": "    at emitErrorCloseNT (node:internal/streams/destroy:129:3)\n    at Axios.request (/usr/local/lib/node_modules/n8n/node_modules/.pnpm/axios@1.22.0_debug@4.4.3_supports-color@8.1.1__supports-color@8.1.1/node_modules/axios/dist/node/axios.cjs:7293:43)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at Axios.request (/usr/local/lib/node_modules/n8n/node_modules/.pnpm/axios@1.22.0_debug@4.4.3_supports-color@8.1.1__supports-color@8.1.1/node_modules/axios/dist/node/axios.cjs:7288:14)\n    at Axios.request (/usr/local/lib/node_modules/n8n/node_modules/.pnpm/axios@1.22.0_debug@4.4.3_supports-color@8.1.1__supports-color@8.1.1/node_modules/axios/dist/node/axios.cjs:7288:14)\n    at Axios.request (/usr/local/lib/node_modules/n8n/node_modules/.pnpm/axios@1.22.0_debug@4.4.3_supports-color@8.1.1__supports-color@8.1.1/node_modules/axios/dist/node/axios.cjs:7288:14)\n    at Axios.request (/usr/local/lib/node_modules/n8n/node_modules/.pnpm/axios@1.22.0_debug@4.4.3_supports-color@8.1.1__supports-color@8.1.1/node_modules/axios/dist/node/axios.cjs:7293:43)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\nCaused by: Error: getaddrinfo EAI_AGAIN telemetry.n8n.io\n    at GetAddrInfoReqWrap.onlookup [as oncomplete] (node:dns:111:26)\n\ngetaddrinfo EAI_AGAIN telemetry.n8n.io\nError: getaddrinfo EAI_AGAIN telemetry.n8n.io\n    at GetAddrInfoReqWrap.onlookup [as oncomplete] (node:dns:111:26)\n\n",
+ "digest": "n8nio/n8n@sha256:17c429f174cac6406a9a6167323bbe1e27716df09cab6e170cfba20384d2ebce",
+ "created": "2026-12-30T13:54:01.296921035Z",
+ "size": 1864663026,
+ "image_user": "node",
+ "image_env": [
+  "PATH",
+  "NODE_VERSION",
+  "NODE_PATH",
+  "NPM_CONFIG_UPDATE_NOTIFIER",
+  "NODE_ENV",
+  "N8N_RELEASE_TYPE",
+  "SHELL",
+  "MAGICK_CODER_STABILITY"
+ ],
+ "volumes": [],
+ "options": [
+  "--platform",
+  "linux/arm64",
+  "--name",
+  "s27-n8n-default",
+  "--network",
+  "s27-n8n-default",
+  "-v",
+  "GLASSBOX:/glassbox-check:ro",
+  "-v",
+  "s27-n8n-default:/home/node/.n8n"
+ ]
+}

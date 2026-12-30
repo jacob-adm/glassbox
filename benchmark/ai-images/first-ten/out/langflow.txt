@@ -1,0 +1,21 @@
+If someone takes over this service, they can reach:
+
+! secret    environment variable LANGFLOW_SUPERUSER_PASSWORD looks like a secret
+            allow with: --allow 'env:LANGFLOW_SUPERUSER_PASSWORD'
+! program   the shell /usr/bin/sh can be started
+            allow with: --allow '/usr/bin/sh'
+! program   535 other programs can be started, such as /app/.venv/bin/a2a-db, /app/.venv/bin/activate-global-python-argcomplete, /app/.venv/bin/alembic
+            allow with: --allow 'programs'
+! program   a program put in /app/data can be started
+            allow with: --allow 'write:/app/data'
+! program   a program put in /tmp can be started
+            allow with: --allow 'write:/tmp'
+! program   a program put in /var/tmp can be started
+            allow with: --allow 'write:/var/tmp'
+! network   127.0.0.1:7860 accepts a connection from here, on this machine: allow it if it is the service itself
+            allow with: --allow '127.0.0.1:7860'
+
+Notes:
+  - the network around 172.25.0.1/16 was tried in part, at 256 addresses
+
+FAIL: 7 finding(s) not allowed, 0 allowed.

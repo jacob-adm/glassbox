@@ -1,0 +1,19 @@
+If someone takes over this service, they can reach:
+
+! secret    mounted secret /data/chroma.sqlite3 can be read
+            allow with: --allow '/data/chroma.sqlite3'
+  mount     /glassbox-check comes from the host and can be read
+            allow with: --allow '/glassbox-check'
+! program   the shell /usr/bin/sh can be started
+            allow with: --allow '/usr/bin/sh'
+! program   the shell /usr/bin/bash can be started
+            allow with: --allow '/usr/bin/bash'
+! program   316 other programs can be started, such as /usr/bin/[, /usr/bin/apt, /usr/bin/apt-cache
+            allow with: --allow 'programs'
+! network   127.0.0.1:8000 accepts a connection from here, on this machine: allow it if it is the service itself
+            allow with: --allow '127.0.0.1:8000'
+
+Notes:
+  - the network around 172.26.0.1/16 was tried in part, at 256 addresses
+
+FAIL: 5 finding(s) not allowed, 1 allowed.

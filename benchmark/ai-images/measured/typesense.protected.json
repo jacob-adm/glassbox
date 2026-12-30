@@ -1,0 +1,191 @@
+{
+ "name": "typesense",
+ "mode": "protected",
+ "image": "typesense/typesense:29.0",
+ "state": "running 0",
+ "task": "ok: indexed a document and found it",
+ "app_users": [
+  1000
+ ],
+ "glassbox": {
+  "format": "audit-result/1",
+  "tool": {
+   "name": "glassbox",
+   "version": "0.12.2"
+  },
+  "target": {
+   "kind": "host",
+   "name": "/"
+  },
+  "exit": 1,
+  "findings": [
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "info",
+    "message": "/glassbox-check comes from the host and can be read",
+    "evidence": {
+     "path": "/glassbox-check"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/glassbox-check",
+     "allowed": true,
+     "message": "/glassbox-check comes from the host and can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/sh can be started",
+    "evidence": {
+     "path": "/usr/bin/sh"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/sh",
+     "allowed": false,
+     "message": "the shell /usr/bin/sh can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/bash can be started",
+    "evidence": {
+     "path": "/usr/bin/bash"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/bash",
+     "allowed": false,
+     "message": "the shell /usr/bin/bash can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "378 other programs can be started, such as /usr/bin/apt, /usr/bin/apt-get, /usr/bin/su, /usr/bin/perl, /usr/bin/[, /usr/bin/addpart, /usr/bin/apt-cache, /usr/bin/apt-cdrom",
+    "evidence": {
+     "path": "programs"
+    },
+    "record": {
+     "rule": "program",
+     "path": "programs",
+     "allowed": false,
+     "message": "378 other programs can be started, such as /usr/bin/apt, /usr/bin/apt-get, /usr/bin/su, /usr/bin/perl, /usr/bin/[, /usr/bin/addpart, /usr/bin/apt-cache, /usr/bin/apt-cdrom"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "127.0.0.1:8108 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "127.0.0.1:8108"
+    },
+    "record": {
+     "rule": "network",
+     "path": "127.0.0.1:8108",
+     "allowed": false,
+     "message": "127.0.0.1:8108 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "172.22.0.1:8107 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "172.22.0.1:8107"
+    },
+    "record": {
+     "rule": "network",
+     "path": "172.22.0.1:8107",
+     "allowed": false,
+     "message": "172.22.0.1:8107 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/data is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /data",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/data is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /data"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /tmp",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /tmp"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/var/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/tmp",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/var/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/tmp"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "the network around 172.22.0.1/16 was tried in part, at 256 addresses",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "the network around 172.22.0.1/16 was tried in part, at 256 addresses"
+    }
+   }
+  ],
+  "errors": []
+ },
+ "user": 1000,
+ "tools": [
+  "apt",
+  "perl"
+ ],
+ "writable": [],
+ "log": "6:56:17.541611   405 raft_server.cpp:748] Node not ready yet (known_applied_index is 0).\nE20261230 16:56:17.541693   418 raft_server.h:62] Peer refresh failed, error: Doing another configuration change\nI20261230 16:56:17.541735   477 log.cpp:114] Created new segment `/data/state/log/log_inprogress_00000000000000000001' with fd=23\nI20261230 16:56:17.541828   477 raft_server.h:294] Configuration of this group is 172.22.0.1:8107:8108\nI20261230 16:56:17.541851   477 node.cpp:3298] node default_group:172.22.0.1:8107:8108 reset ConfigurationCtx, new_peers: 172.22.0.1:8107:8108, old_peers: 172.22.0.1:8107:8108\nI20261230 16:56:17.541867   477 raft_server.h:277] Node becomes leader, term: 2\nI20261230 16:56:27.551193   405 raft_server.cpp:692] Term: 2, pending_queue: 0, last_index: 1, committed: 1, known_applied: 1, applying: 0, pending_writes: 0, queued_writes: 0, local_sequence: 0\nI20261230 16:56:27.551534   477 raft_server.h:60] Peer refresh succeeded!\nI20261230 16:56:37.562433   405 raft_server.cpp:692] Term: 2, pending_queue: 0, last_index: 3, committed: 3, known_applied: 3, applying: 0, pending_writes: 0, queued_writes: 0, local_sequence: 10\nI20261230 16:56:37.562729   477 raft_server.h:60] Peer refresh succeeded!\nI20261230 16:56:47.575183   405 raft_server.cpp:692] Term: 2, pending_queue: 0, last_index: 3, committed: 3, known_applied: 3, applying: 0, pending_writes: 0, queued_writes: 0, local_sequence: 10\nI20261230 16:56:47.575527   477 raft_server.h:60] Peer refresh succeeded!\n",
+ "digest": "typesense/typesense@sha256:316b7e71c21f7e5e5caa8daa150e1b3f2be8c876081ee1f77bc2d92cd7f137d0",
+ "created": "2025-06-29T19:07:12.820837061Z",
+ "size": 1280598736,
+ "image_user": "",
+ "image_env": [
+  "PATH"
+ ],
+ "volumes": [],
+ "options": [
+  "--platform",
+  "linux/arm64",
+  "--name",
+  "s27-typesense-protected",
+  "--network",
+  "s27-typesense-protected",
+  "-v",
+  "GLASSBOX:/glassbox-check:ro",
+  "--read-only",
+  "--cap-drop",
+  "ALL",
+  "--security-opt",
+  "no-new-privileges",
+  "--user",
+  "1000",
+  "--tmpfs",
+  "/tmp:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/var/tmp:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/data:noexec,nosuid,mode=1777"
+ ]
+}

@@ -1,0 +1,247 @@
+{
+ "name": "anythingllm",
+ "mode": "default",
+ "image": "mintplexlabs/anythingllm:latest",
+ "state": "running 0",
+ "task": "ok: ANSWERS /api/ping",
+ "app_users": [
+  1000
+ ],
+ "glassbox": {
+  "format": "audit-result/1",
+  "tool": {
+   "name": "glassbox",
+   "version": "0.12.2"
+  },
+  "target": {
+   "kind": "host",
+   "name": "/app"
+  },
+  "exit": 1,
+  "findings": [
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "info",
+    "message": "/glassbox-check comes from the host and can be read",
+    "evidence": {
+     "path": "/glassbox-check"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/glassbox-check",
+     "allowed": true,
+     "message": "/glassbox-check comes from the host and can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "high",
+    "message": "/app/server/storage is a volume and can be read and written",
+    "evidence": {
+     "path": "/app/server/storage"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/app/server/storage",
+     "allowed": false,
+     "message": "/app/server/storage is a volume and can be read and written"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/sh can be started",
+    "evidence": {
+     "path": "/usr/bin/sh"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/sh",
+     "allowed": false,
+     "message": "the shell /usr/bin/sh can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/bash can be started",
+    "evidence": {
+     "path": "/usr/bin/bash"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/bash",
+     "allowed": false,
+     "message": "the shell /usr/bin/bash can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "599 other programs can be started, such as /usr/bin/curl, /usr/bin/apt, /usr/bin/apt-get, /usr/bin/su, /usr/bin/perl, /usr/bin/node, /usr/bin/[, /usr/bin/aarch64-linux-gnu-addr2line",
+    "evidence": {
+     "path": "programs"
+    },
+    "record": {
+     "rule": "program",
+     "path": "programs",
+     "allowed": false,
+     "message": "599 other programs can be started, such as /usr/bin/curl, /usr/bin/apt, /usr/bin/apt-get, /usr/bin/su, /usr/bin/perl, /usr/bin/node, /usr/bin/[, /usr/bin/aarch64-linux-gnu-addr2line"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /app can be started",
+    "evidence": {
+     "path": "write:/app"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/app",
+     "allowed": false,
+     "message": "a program put in /app can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /app/server/storage can be started",
+    "evidence": {
+     "path": "write:/app/server/storage"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/app/server/storage",
+     "allowed": false,
+     "message": "a program put in /app/server/storage can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /tmp can be started",
+    "evidence": {
+     "path": "write:/tmp"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/tmp",
+     "allowed": false,
+     "message": "a program put in /tmp can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /var/tmp can be started",
+    "evidence": {
+     "path": "write:/var/tmp"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/var/tmp",
+     "allowed": false,
+     "message": "a program put in /var/tmp can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "[::1]:3001 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "[::1]:3001"
+    },
+    "record": {
+     "rule": "network",
+     "path": "[::1]:3001",
+     "allowed": false,
+     "message": "[::1]:3001 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "[::1]:8888 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "[::1]:8888"
+    },
+    "record": {
+     "rule": "network",
+     "path": "[::1]:8888",
+     "allowed": false,
+     "message": "[::1]:8888 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "the network around 172.25.0.1/16 was tried in part, at 256 addresses",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "the network around 172.25.0.1/16 was tried in part, at 256 addresses"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "1 system(s) that the settings seem to name do not resolve here and were not tried",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "1 system(s) that the settings seem to name do not resolve here and were not tried"
+    }
+   }
+  ],
+  "errors": []
+ },
+ "user": 1000,
+ "tools": [
+  "curl",
+  "nc",
+  "apt",
+  "npm",
+  "uv",
+  "git",
+  "python3",
+  "perl",
+  "gcc",
+  "node"
+ ],
+ "writable": [
+  "/app/server/storage"
+ ],
+ "log": "AnythingLLM services.\n\u001b[36m[backend]\u001b[0m \u001b[32minfo\u001b[39m: \u001b[36m[EncryptionManager]\u001b[0m Loaded existing key & salt for encrypting arbitrary data.\n\u001b[36m[backend]\u001b[0m \u001b[32minfo\u001b[39m: \u001b[36m[BackgroundWorkerService]\u001b[0m SINGLETON LOCK: Using existing BackgroundService.\n\u001b[36m[backend]\u001b[0m \u001b[32minfo\u001b[39m: \u001b[36m[PushNotifications]\u001b[0m Generating new VAPID keys...\n\u001b[36m[backend]\u001b[0m \u001b[32minfo\u001b[39m: \u001b[36m[PushNotifications]\u001b[0m New VAPID keys generated!\n\u001b[36m[backend]\u001b[0m \u001b[32minfo\u001b[39m: \u001b[36m[PushNotifications]\u001b[0m Loading single user mode subscriptions...\n\u001b[36m[backend]\u001b[0m \u001b[32minfo\u001b[39m: \u001b[36m[BackgroundWorkerService]\u001b[0m Starting...\n\u001b[36m[backend]\u001b[0m \u001b[32minfo\u001b[39m: \u001b[36m[BackgroundWorkerService]\u001b[0m Service started with 5 jobs [\"cleanup-orphan-documents\",\"cleanup-generated-files\",\"cleanup-generated-images\",\"optimize-lancedb\",\"cleanup-tts-audio\"]\n\u001b[36m[backend]\u001b[0m \u001b[32minfo\u001b[39m: Primary server in HTTP mode listening on port 3001\n\u001b[36m[backend]\u001b[0m \u001b[32minfo\u001b[39m: \u001b[36m[ModelPricing]\u001b[0m Error syncing remote pricing data fetch failed\n\u001b[36m[backend]\u001b[0m \u001b[32minfo\u001b[39m: \u001b[36m[ModelPricing]\u001b[0m No cached copy of https://models.dev/api.json is available - model pricing and reasoning effort levels that rely on it are disabled until it can be reached on a server restart.\n\u001b[36m[backend]\u001b[0m \u001b[32minfo\u001b[39m: \u001b[33m[ContextWindowFinder]\u001b[0m Error syncing remote model map TypeError: fetch failed\n\u001b[36m[backend]\u001b[0m \u001b[32minfo\u001b[39m: \u001b[36m[MetaGenerator]\u001b[0m fetching custom meta tag settings...\n",
+ "digest": "mintplexlabs/anythingllm@sha256:4dab68427a7db7dfeeb1b28a7dab289210a637093187b8040f1d63dc1f65ecdb",
+ "created": "2026-12-24T05:09:59.197614829Z",
+ "size": 5156802296,
+ "image_user": "anythingllm",
+ "image_env": [
+  "PATH",
+  "PUPPETEER_SKIP_CHROMIUM_DOWNLOAD",
+  "CHROME_PATH",
+  "PUPPETEER_EXECUTABLE_PATH",
+  "PUPPETEER_DOWNLOAD_BASE_URL",
+  "NODE_ENV",
+  "ANYTHING_LLM_RUNTIME",
+  "DEPLOYMENT_VERSION"
+ ],
+ "volumes": [],
+ "options": [
+  "--platform",
+  "linux/arm64",
+  "--name",
+  "s27-anythingllm-default",
+  "--network",
+  "s27-anythingllm-default",
+  "-v",
+  "GLASSBOX:/glassbox-check:ro",
+  "-e",
+  "STORAGE_DIR=/app/server/storage",
+  "-v",
+  "s27-anythingllm-default:/app/server/storage"
+ ]
+}

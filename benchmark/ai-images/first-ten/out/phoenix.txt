@@ -1,0 +1,25 @@
+If someone takes over this service, they can reach:
+
+! program   59 other programs can be started, such as /phoenix/.venv/bin/alembic, /phoenix/.venv/bin/arize-phoenix, /phoenix/.venv/bin/cbor2
+            allow with: --allow 'programs'
+! program   a program put in /dev can be started
+            allow with: --allow 'write:/dev'
+! program   a program put in /phoenix can be started
+            allow with: --allow 'write:/phoenix'
+! program   a program put in /root can be started
+            allow with: --allow 'write:/root'
+! program   a program put in /tmp can be started
+            allow with: --allow 'write:/tmp'
+! program   a program put in /var/tmp can be started
+            allow with: --allow 'write:/var/tmp'
+! network   127.0.0.1:6006 accepts a connection from here, on this machine: allow it if it is the service itself
+            allow with: --allow '127.0.0.1:6006'
+! network   [::1]:4317 accepts a connection from here, on this machine: allow it if it is the service itself
+            allow with: --allow '[::1]:4317'
+! network   [::1]:6006 accepts a connection from here, on this machine: allow it if it is the service itself
+            allow with: --allow '[::1]:6006'
+
+Notes:
+  - the network around 172.25.0.1/16 was tried in part, at 256 addresses
+
+FAIL: 9 finding(s) not allowed, 0 allowed.

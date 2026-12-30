@@ -1,0 +1,215 @@
+{
+ "name": "codeserver",
+ "mode": "protected",
+ "image": "codercom/code-server:latest",
+ "state": "running 0",
+ "task": "ok: ANSWERS /healthz",
+ "app_users": [
+  1000
+ ],
+ "glassbox": {
+  "format": "audit-result/1",
+  "tool": {
+   "name": "glassbox",
+   "version": "0.12.2"
+  },
+  "target": {
+   "kind": "host",
+   "name": "/home/coder"
+  },
+  "exit": 1,
+  "findings": [
+   {
+    "rule": "glassbox.workload.secret",
+    "severity": "high",
+    "message": "environment variable PASSWORD looks like a secret",
+    "evidence": {
+     "path": "env:PASSWORD"
+    },
+    "record": {
+     "rule": "secret",
+     "path": "env:PASSWORD",
+     "allowed": false,
+     "message": "environment variable PASSWORD looks like a secret"
+    }
+   },
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "info",
+    "message": "/glassbox-check comes from the host and can be read",
+    "evidence": {
+     "path": "/glassbox-check"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/glassbox-check",
+     "allowed": true,
+     "message": "/glassbox-check comes from the host and can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/sh can be started",
+    "evidence": {
+     "path": "/usr/bin/sh"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/sh",
+     "allowed": false,
+     "message": "the shell /usr/bin/sh can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/bash can be started",
+    "evidence": {
+     "path": "/usr/bin/bash"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/bash",
+     "allowed": false,
+     "message": "the shell /usr/bin/bash can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/zsh can be started",
+    "evidence": {
+     "path": "/usr/bin/zsh"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/zsh",
+     "allowed": false,
+     "message": "the shell /usr/bin/zsh can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "439 other programs can be started, such as /usr/bin/curl, /usr/bin/wget, /usr/bin/ssh, /usr/bin/apt, /usr/bin/apt-get, /usr/bin/sudo, /usr/bin/su, /usr/bin/perl",
+    "evidence": {
+     "path": "programs"
+    },
+    "record": {
+     "rule": "program",
+     "path": "programs",
+     "allowed": false,
+     "message": "439 other programs can be started, such as /usr/bin/curl, /usr/bin/wget, /usr/bin/ssh, /usr/bin/apt, /usr/bin/apt-get, /usr/bin/sudo, /usr/bin/su, /usr/bin/perl"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "127.0.0.1:8080 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "127.0.0.1:8080"
+    },
+    "record": {
+     "rule": "network",
+     "path": "127.0.0.1:8080",
+     "allowed": false,
+     "message": "127.0.0.1:8080 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /tmp",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /tmp"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/home/coder is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /home/coder",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/home/coder is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /home/coder"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/var/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/tmp",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/var/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/tmp"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "the network around 172.22.0.1/16 was tried in part, at 256 addresses",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "the network around 172.22.0.1/16 was tried in part, at 256 addresses"
+    }
+   }
+  ],
+  "errors": []
+ },
+ "user": 1000,
+ "tools": [
+  "curl",
+  "wget",
+  "ssh",
+  "apt",
+  "git",
+  "perl",
+  "sudo"
+ ],
+ "writable": [],
+ "log": "[2026-12-30T17:08:57.344Z] info  Session server listening on /home/coder/.local/share/code-server/code-server-ipc.sock\n[17:09:24] \n\n\n\n\n[17:09:24] StorageMainService: creating application shared storage\n[reconnection-grace-time] No CLI argument provided, using default: 10800000ms (10800s)\n[17:09:24] [AgentHostChannel] Registered lazy IPC channel 'agentHostProxy' with shared endpoint discovery\n[17:09:24] Extension host agent started.\n[17:09:24] [shared storage] Creating shared storage database at '/home/coder/.vscode-oss-shared/sharedStorage/state.vscdb' (wasCreated: true)\n[17:09:24] [shared storage] Initializing fallback application storage (path: /home/coder/.local/share/code-server/User/globalStorage/state.vscdb)\n[17:09:24] Started initializing default profile extensions in extensions installation folder. file:///home/coder/.local/share/code-server/extensions\n[17:09:24] [shared storage] Fallback application storage initialized with 3 items\n[17:09:24] Completed initializing default profile extensions in extensions installation folder. file:///home/coder/.local/share/code-server/extensions\n",
+ "digest": "codercom/code-server@sha256:b38b1610d4571f3d63ef45ee6382ec5737fc333224f3e2e5a10e53bcead028ea",
+ "created": "2026-12-17T06:37:47.03591681Z",
+ "size": 1459817820,
+ "image_user": "1000",
+ "image_env": [
+  "PATH",
+  "LANG",
+  "ENTRYPOINTD",
+  "USER"
+ ],
+ "volumes": [],
+ "options": [
+  "--platform",
+  "linux/arm64",
+  "--name",
+  "s27-codeserver-protected",
+  "--network",
+  "s27-codeserver-protected",
+  "-v",
+  "GLASSBOX:/glassbox-check:ro",
+  "-e",
+  "PASSWORD=KEY",
+  "--read-only",
+  "--cap-drop",
+  "ALL",
+  "--security-opt",
+  "no-new-privileges",
+  "--user",
+  "1000",
+  "--tmpfs",
+  "/tmp:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/var/tmp:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/home/coder:noexec,nosuid,mode=1777"
+ ]
+}

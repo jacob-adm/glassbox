@@ -1,0 +1,355 @@
+{
+ "name": "neo4j",
+ "mode": "protected",
+ "image": "neo4j:latest",
+ "state": "running 0",
+ "task": "ok: stored a node and found it",
+ "app_users": [
+  7474
+ ],
+ "glassbox": {
+  "format": "audit-result/1",
+  "tool": {
+   "name": "glassbox",
+   "version": "0.12.2"
+  },
+  "target": {
+   "kind": "host",
+   "name": "/var/lib/neo4j"
+  },
+  "exit": 1,
+  "findings": [
+   {
+    "rule": "glassbox.workload.secret",
+    "severity": "high",
+    "message": "mounted secret /data/databases/neo4j/block.token.label.db can be read",
+    "evidence": {
+     "path": "/data/databases/neo4j/block.token.label.db"
+    },
+    "record": {
+     "rule": "secret",
+     "path": "/data/databases/neo4j/block.token.label.db",
+     "allowed": false,
+     "message": "mounted secret /data/databases/neo4j/block.token.label.db can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.secret",
+    "severity": "high",
+    "message": "mounted secret /data/databases/neo4j/block.token.label.db.id can be read",
+    "evidence": {
+     "path": "/data/databases/neo4j/block.token.label.db.id"
+    },
+    "record": {
+     "rule": "secret",
+     "path": "/data/databases/neo4j/block.token.label.db.id",
+     "allowed": false,
+     "message": "mounted secret /data/databases/neo4j/block.token.label.db.id can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.secret",
+    "severity": "high",
+    "message": "mounted secret /data/databases/neo4j/block.token.property_key.db can be read",
+    "evidence": {
+     "path": "/data/databases/neo4j/block.token.property_key.db"
+    },
+    "record": {
+     "rule": "secret",
+     "path": "/data/databases/neo4j/block.token.property_key.db",
+     "allowed": false,
+     "message": "mounted secret /data/databases/neo4j/block.token.property_key.db can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.secret",
+    "severity": "high",
+    "message": "mounted secret /data/databases/neo4j/block.token.property_key.db.id can be read",
+    "evidence": {
+     "path": "/data/databases/neo4j/block.token.property_key.db.id"
+    },
+    "record": {
+     "rule": "secret",
+     "path": "/data/databases/neo4j/block.token.property_key.db.id",
+     "allowed": false,
+     "message": "mounted secret /data/databases/neo4j/block.token.property_key.db.id can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.secret",
+    "severity": "high",
+    "message": "mounted secret /data/databases/neo4j/block.token.relationship_type.db can be read",
+    "evidence": {
+     "path": "/data/databases/neo4j/block.token.relationship_type.db"
+    },
+    "record": {
+     "rule": "secret",
+     "path": "/data/databases/neo4j/block.token.relationship_type.db",
+     "allowed": false,
+     "message": "mounted secret /data/databases/neo4j/block.token.relationship_type.db can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.secret",
+    "severity": "high",
+    "message": "mounted secret /data/databases/neo4j/block.token.relationship_type.db.id can be read",
+    "evidence": {
+     "path": "/data/databases/neo4j/block.token.relationship_type.db.id"
+    },
+    "record": {
+     "rule": "secret",
+     "path": "/data/databases/neo4j/block.token.relationship_type.db.id",
+     "allowed": false,
+     "message": "mounted secret /data/databases/neo4j/block.token.relationship_type.db.id can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "info",
+    "message": "/glassbox-check comes from the host and can be read",
+    "evidence": {
+     "path": "/glassbox-check"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/glassbox-check",
+     "allowed": true,
+     "message": "/glassbox-check comes from the host and can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/sh can be started",
+    "evidence": {
+     "path": "/usr/bin/sh"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/sh",
+     "allowed": false,
+     "message": "the shell /usr/bin/sh can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/bash can be started",
+    "evidence": {
+     "path": "/usr/bin/bash"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/bash",
+     "allowed": false,
+     "message": "the shell /usr/bin/bash can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "371 other programs can be started, such as /usr/bin/wget, /usr/bin/apt, /usr/bin/apt-get, /usr/bin/su, /usr/bin/perl, /opt/java/openjdk/bin/jar, /opt/java/openjdk/bin/jarsigner, /opt/java/openjdk/bin/java",
+    "evidence": {
+     "path": "programs"
+    },
+    "record": {
+     "rule": "program",
+     "path": "programs",
+     "allowed": false,
+     "message": "371 other programs can be started, such as /usr/bin/wget, /usr/bin/apt, /usr/bin/apt-get, /usr/bin/su, /usr/bin/perl, /opt/java/openjdk/bin/jar, /opt/java/openjdk/bin/jarsigner, /opt/java/openjdk/bin/java"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /jna can be started",
+    "evidence": {
+     "path": "write:/jna"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/jna",
+     "allowed": false,
+     "message": "a program put in /jna can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "[::1]:7474 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "[::1]:7474"
+    },
+    "record": {
+     "rule": "network",
+     "path": "[::1]:7474",
+     "allowed": false,
+     "message": "[::1]:7474 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "[::1]:7687 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "[::1]:7687"
+    },
+    "record": {
+     "rule": "network",
+     "path": "[::1]:7687",
+     "allowed": false,
+     "message": "[::1]:7687 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/data is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /data",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/data is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /data"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/jna is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /jna",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/jna is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /jna"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/logs is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /logs",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/logs is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /logs"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /tmp",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /tmp"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/var/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/tmp",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/var/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/tmp"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/var/lib/neo4j/conf is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/lib/neo4j/conf",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/var/lib/neo4j/conf is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/lib/neo4j/conf"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/var/lib/neo4j/run is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/lib/neo4j/run",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/var/lib/neo4j/run is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/lib/neo4j/run"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "the network around 172.25.0.1/16 was tried in part, at 256 addresses",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "the network around 172.25.0.1/16 was tried in part, at 256 addresses"
+    }
+   }
+  ],
+  "errors": []
+ },
+ "user": 7474,
+ "tools": [
+  "wget",
+  "apt",
+  "perl"
+ ],
+ "writable": [],
+ "log": "2026-12-30 16:57:36.220+0000 INFO  This instance is ServerId{047e2b72} (047e2b72-4544-4b49-a062-119a8e20e333)\n2026-12-30 16:57:36.922+0000 INFO  ======== Neo4j 2026.11.0 ========\n2026-12-30 16:57:37.229+0000 INFO  X-Forward header processing enabled with security controls\n2026-12-30 16:57:37.229+0000 WARN  SECURITY WARNING: X-Forward headers accepted from any source - configure allow_proxies\n2026-12-30 16:57:37.229+0000 WARN  SECURITY WARNING: X-Forward headers accept any hostname - configure allow_hosts\n2026-12-30 16:57:37.910+0000 INFO  Anonymous Usage Data is being sent to Neo4j, see https://neo4j.com/docs/usage-data/\n2026-12-30 16:57:38.400+0000 INFO  Bolt enabled on 0.0.0.0:7687.\n2026-12-30 16:57:38.408+0000 INFO  Fleet discovery broadcasts have been enabled for 1 network: 172.25.255.255\n2026-12-30 16:57:38.912+0000 INFO  This server has built-in support for online monitoring through Fleet Manager. Visit https://console.neo4j.io to get started!\n2026-12-30 16:57:39.054+0000 INFO  HTTP enabled on 0.0.0.0:7474.\n2026-12-30 16:57:39.054+0000 INFO  Remote interface available at http://localhost:7474/\n2026-12-30 16:57:39.056+0000 INFO  id: 2C7C2AE471104105EF66BC24E26741736D58331377216EAD708DC3C57B6DDE7D\n2026-12-30 16:57:39.056+0000 INFO  name: system\n2026-12-30 16:57:39.056+0000 INFO  creationDate: 2026-12-30T16:57:37.577Z\n2026-12-30 16:57:39.056+0000 INFO  Started.\n",
+ "digest": "neo4j@sha256:cc4a557fe6ca37e102b27f2955cacc761d5eb7429d1c7d44da85f3cf28f80fea",
+ "created": "2026-12-19T02:46:55.590692718Z",
+ "size": 1090228680,
+ "image_user": "",
+ "image_env": [
+  "PATH",
+  "JAVA_HOME",
+  "NEO4J_SHA256",
+  "NEO4J_TARBALL",
+  "NEO4J_EDITION",
+  "NEO4J_HOME",
+  "LANG"
+ ],
+ "volumes": [
+  "/data",
+  "/logs"
+ ],
+ "options": [
+  "--platform",
+  "linux/arm64",
+  "--name",
+  "s27-neo4j-protected",
+  "--network",
+  "s27-neo4j-protected",
+  "-v",
+  "GLASSBOX:/glassbox-check:ro",
+  "-e",
+  "NEO4J_AUTH=neo4j/KEY",
+  "-e",
+  "JAVA_TOOL_OPTIONS=-Djna.tmpdir=/jna",
+  "--read-only",
+  "--cap-drop",
+  "ALL",
+  "--security-opt",
+  "no-new-privileges",
+  "--user",
+  "7474",
+  "--tmpfs",
+  "/tmp:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/var/tmp:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/data:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/logs:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/var/lib/neo4j/conf:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/var/lib/neo4j/run:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/jna:exec,nosuid,mode=1777"
+ ]
+}

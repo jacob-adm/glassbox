@@ -1,0 +1,221 @@
+{
+ "name": "fasterwhisper",
+ "mode": "default",
+ "image": "lscr.io/linuxserver/faster-whisper:latest",
+ "state": "running 0",
+ "task": "none: it downloads its model first, and these runs have no internet",
+ "app_users": [],
+ "app_user_unknown": true,
+ "glassbox": {
+  "format": "audit-result/1",
+  "tool": {
+   "name": "glassbox",
+   "version": "0.12.2"
+  },
+  "target": {
+   "kind": "host",
+   "name": "/config"
+  },
+  "exit": 1,
+  "findings": [
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "high",
+    "message": "/config is a volume and can be read and written",
+    "evidence": {
+     "path": "/config"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/config",
+     "allowed": false,
+     "message": "/config is a volume and can be read and written"
+    }
+   },
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "info",
+    "message": "/glassbox-check comes from the host and can be read",
+    "evidence": {
+     "path": "/glassbox-check"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/glassbox-check",
+     "allowed": true,
+     "message": "/glassbox-check comes from the host and can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/sh can be started",
+    "evidence": {
+     "path": "/usr/bin/sh"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/sh",
+     "allowed": false,
+     "message": "the shell /usr/bin/sh can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/bash can be started",
+    "evidence": {
+     "path": "/usr/bin/bash"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/bash",
+     "allowed": false,
+     "message": "the shell /usr/bin/bash can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "653 other programs can be started, such as /usr/bin/curl, /usr/bin/apt, /usr/bin/apt-get, /lsiopy/bin/pip, /lsiopy/bin/pip3, /usr/bin/su, /usr/bin/perl, /lsiopy/bin/ct2-eole-converter",
+    "evidence": {
+     "path": "programs"
+    },
+    "record": {
+     "rule": "program",
+     "path": "programs",
+     "allowed": false,
+     "message": "653 other programs can be started, such as /usr/bin/curl, /usr/bin/apt, /usr/bin/apt-get, /lsiopy/bin/pip, /lsiopy/bin/pip3, /usr/bin/su, /usr/bin/perl, /lsiopy/bin/ct2-eole-converter"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in / can be started",
+    "evidence": {
+     "path": "write:/"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/",
+     "allowed": false,
+     "message": "a program put in / can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /config can be started",
+    "evidence": {
+     "path": "write:/config"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/config",
+     "allowed": false,
+     "message": "a program put in /config can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /dev can be started",
+    "evidence": {
+     "path": "write:/dev"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/dev",
+     "allowed": false,
+     "message": "a program put in /dev can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /tmp can be started",
+    "evidence": {
+     "path": "write:/tmp"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/tmp",
+     "allowed": false,
+     "message": "a program put in /tmp can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /var/tmp can be started",
+    "evidence": {
+     "path": "write:/var/tmp"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/var/tmp",
+     "allowed": false,
+     "message": "a program put in /var/tmp can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "the network around 172.25.0.1/16 was tried in part, at 256 addresses",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "the network around 172.25.0.1/16 was tried in part, at 256 addresses"
+    }
+   }
+  ],
+  "errors": []
+ },
+ "user": null,
+ "tools": [
+  "curl",
+  "nc",
+  "apt",
+  "pip",
+  "python3",
+  "perl"
+ ],
+ "writable": [
+  "/config"
+ ],
+ "log": "        use_auth_token=use_auth_token,\n    )\n  File \"/lsiopy/lib/python3.14/site-packages/faster_whisper/utils.py\", line 116, in download_model\n    return huggingface_hub.snapshot_download(repo_id, **kwargs)\n           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^\n  File \"/lsiopy/lib/python3.14/site-packages/huggingface_hub/utils/_validators.py\", line 89, in _inner_fn\n    return fn(*args, **kwargs)\n  File \"/lsiopy/lib/python3.14/site-packages/huggingface_hub/utils/_http.py\", line 277, in _inner\n    return fn(*args, **kwargs)\n  File \"/lsiopy/lib/python3.14/site-packages/huggingface_hub/_snapshot_download.py\", line 411, in snapshot_download\n    raise LocalEntryNotFoundError(\n    ...<4 lines>...\n    ) from api_call_error\nhuggingface_hub.errors.LocalEntryNotFoundError: Got: ConnectError: [Errno -3] Temporary failure in name resolution\nAn error happened while trying to locate the files on the Hub, and we cannot find the appropriate snapshot folder for the specified revision on the local disk. Please check your internet connection and try again.\n",
+ "digest": "lscr.io/linuxserver/faster-whisper@sha256:e8f64e4c65b40025eb55f2daabf2544478b9bcff0c875bba763620ff51b04940",
+ "created": "2026-12-27T13:12:53.131935991Z",
+ "size": 837706557,
+ "image_user": "",
+ "image_env": [
+  "PATH",
+  "HOME",
+  "LANGUAGE",
+  "LANG",
+  "TERM",
+  "S6_CMD_WAIT_FOR_SERVICES_MAXTIME",
+  "S6_VERBOSITY",
+  "S6_STAGE2_HOOK",
+  "VIRTUAL_ENV",
+  "LSIO_FIRST_PARTY",
+  "DEBIAN_FRONTEND",
+  "TMPDIR"
+ ],
+ "volumes": [
+  "/config"
+ ],
+ "options": [
+  "--platform",
+  "linux/arm64",
+  "--name",
+  "s27-fasterwhisper-default",
+  "--network",
+  "s27-fasterwhisper-default",
+  "-v",
+  "GLASSBOX:/glassbox-check:ro",
+  "-v",
+  "s27-fasterwhisper-default:/config"
+ ]
+}

@@ -1,0 +1,236 @@
+{
+ "name": "openwebui",
+ "mode": "protected",
+ "image": "ghcr.io/open-webui/open-webui:main",
+ "state": "running 0",
+ "task": "ok: created an account, saved a chat, read it back and indexed a text for search",
+ "app_users": [
+  1000
+ ],
+ "glassbox": {
+  "format": "audit-result/1",
+  "tool": {
+   "name": "glassbox",
+   "version": "0.12.2"
+  },
+  "target": {
+   "kind": "host",
+   "name": "/root"
+  },
+  "exit": 1,
+  "findings": [
+   {
+    "rule": "glassbox.workload.secret",
+    "severity": "high",
+    "message": "environment variable WEBUI_SECRET_KEY looks like a secret",
+    "evidence": {
+     "path": "env:WEBUI_SECRET_KEY"
+    },
+    "record": {
+     "rule": "secret",
+     "path": "env:WEBUI_SECRET_KEY",
+     "allowed": false,
+     "message": "environment variable WEBUI_SECRET_KEY looks like a secret"
+    }
+   },
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "info",
+    "message": "/glassbox-check comes from the host and can be read",
+    "evidence": {
+     "path": "/glassbox-check"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/glassbox-check",
+     "allowed": true,
+     "message": "/glassbox-check comes from the host and can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/sh can be started",
+    "evidence": {
+     "path": "/usr/bin/sh"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/sh",
+     "allowed": false,
+     "message": "the shell /usr/bin/sh can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/bash can be started",
+    "evidence": {
+     "path": "/usr/bin/bash"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/bash",
+     "allowed": false,
+     "message": "the shell /usr/bin/bash can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "514 other programs can be started, such as /usr/bin/curl, /usr/bin/apt, /usr/bin/apt-get, /usr/local/bin/pip3, /usr/bin/su, /usr/bin/perl, /usr/bin/[, /usr/bin/aarch64-linux-gnu-addr2line",
+    "evidence": {
+     "path": "programs"
+    },
+    "record": {
+     "rule": "program",
+     "path": "programs",
+     "allowed": false,
+     "message": "514 other programs can be started, such as /usr/bin/curl, /usr/bin/apt, /usr/bin/apt-get, /usr/local/bin/pip3, /usr/bin/su, /usr/bin/perl, /usr/bin/[, /usr/bin/aarch64-linux-gnu-addr2line"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "127.0.0.1:8080 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "127.0.0.1:8080"
+    },
+    "record": {
+     "rule": "network",
+     "path": "127.0.0.1:8080",
+     "allowed": false,
+     "message": "127.0.0.1:8080 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/data is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /data",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/data is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /data"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /tmp",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /tmp"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/var/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/tmp",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/var/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/tmp"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "the network around 172.22.0.1/16 was tried in part, at 256 addresses",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "the network around 172.22.0.1/16 was tried in part, at 256 addresses"
+    }
+   }
+  ],
+  "errors": []
+ },
+ "user": 1000,
+ "tools": [
+  "curl",
+  "apt",
+  "pip",
+  "git",
+  "python3",
+  "perl",
+  "gcc"
+ ],
+ "writable": [],
+ "can_write": {},
+ "log": ".utils.plugin:install_frontmatter_requirements:561 - No requirements found in frontmatter.\n2026-12-30 17:23:03.888 | INFO     | open_webui.utils.automations:scheduler_worker_loop:124 - Scheduler worker started (timer poll interval: 1s, scheduler poll interval: 10s)\n2026-12-30 17:23:52.216 | INFO     | uvicorn.protocols.http.httptools_impl:send:482 - 127.0.0.1:54816 - \"POST /api/v1/auths/signup HTTP/1.1\" 200\n2026-12-30 17:23:52.250 | INFO     | uvicorn.protocols.http.httptools_impl:send:482 - 127.0.0.1:54830 - \"POST /api/v1/chats/new HTTP/1.1\" 200\n2026-12-30 17:23:52.260 | INFO     | uvicorn.protocols.http.httptools_impl:send:482 - 127.0.0.1:54844 - \"GET /api/v1/chats/4c7f069f-8128-4a38-afdc-bf2fd9bceae4 HTTP/1.1\" 200\n2026-12-30 17:23:52.401 | INFO     | open_webui.routers.retrieval:save_docs_to_vector_db:1655 - added 1 items to collection ttt\n2026-12-30 17:23:52.402 | INFO     | uvicorn.protocols.http.httptools_impl:send:482 - 127.0.0.1:54848 - \"POST /api/v1/retrieval/process/text HTTP/1.1\" 200\n2026-12-30 17:24:09.257 | INFO     | uvicorn.protocols.http.httptools_impl:send:482 - 127.0.0.1:55868 - \"GET / HTTP/1.0\" 200\n------------------------+------------+--+-\nembeddings.position_ids | UNEXPECTED |  | \n\nNotes:\n- UNEXPECTED:\tcan be ignored when loading from different task/architecture; not ok if you expect identical arch.\n\nBatches:   0%|          | 0/1 [00:00<?, ?it/s]\nBatches: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 1/1 [00:00<00:00,  9.51it/s]\nBatches: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 1/1 [00:00<00:00,  9.49it/s]\n",
+ "digest": "ghcr.io/open-webui/open-webui@sha256:f910de1a833329094ae470cf4dafadebd11dbc597e18a40023e6dc1ae551edd6",
+ "created": "2026-12-19T01:41:19.684763302Z",
+ "size": 5562020482,
+ "image_user": "0:0",
+ "image_env": [
+  "PATH",
+  "LANG",
+  "GPG_KEY",
+  "PYTHON_VERSION",
+  "PYTHON_SHA256",
+  "PYTHONUNBUFFERED",
+  "ENV",
+  "PORT",
+  "USE_OLLAMA_DOCKER",
+  "USE_CUDA_DOCKER",
+  "USE_SLIM_DOCKER",
+  "USE_CUDA_DOCKER_VER",
+  "USE_EMBEDDING_MODEL_DOCKER",
+  "USE_RERANKING_MODEL_DOCKER",
+  "USE_AUXILIARY_EMBEDDING_MODEL_DOCKER",
+  "OLLAMA_BASE_URL",
+  "OPENAI_API_BASE_URL",
+  "OPENAI_API_KEY",
+  "WEBUI_SECRET_KEY",
+  "SCARF_NO_ANALYTICS",
+  "DO_NOT_TRACK",
+  "ANONYMIZED_TELEMETRY",
+  "WHISPER_MODEL",
+  "WHISPER_MODEL_DIR",
+  "RAG_EMBEDDING_MODEL",
+  "RAG_RERANKING_MODEL",
+  "AUXILIARY_EMBEDDING_MODEL",
+  "SENTENCE_TRANSFORMERS_HOME",
+  "TIKTOKEN_ENCODING_NAME",
+  "TIKTOKEN_CACHE_DIR",
+  "HF_HOME",
+  "HOME",
+  "UV_LINK_MODE",
+  "UV_COMPILE_BYTECODE",
+  "WEBUI_BUILD_HASH",
+  "DOCKER"
+ ],
+ "volumes": [],
+ "options": [
+  "--platform",
+  "linux/arm64",
+  "--name",
+  "s27-openwebui-protected",
+  "--network",
+  "s27-openwebui-protected",
+  "-v",
+  "GLASSBOX:/glassbox-check:ro",
+  "-e",
+  "WEBUI_SECRET_KEY=KEY",
+  "-e",
+  "DATA_DIR=/data",
+  "--read-only",
+  "--cap-drop",
+  "ALL",
+  "--security-opt",
+  "no-new-privileges",
+  "--user",
+  "1000",
+  "--tmpfs",
+  "/tmp:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/var/tmp:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/data:noexec,nosuid,mode=1777"
+ ]
+}

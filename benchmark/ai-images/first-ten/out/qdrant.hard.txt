@@ -1,0 +1,23 @@
+If someone takes over this service, they can reach:
+
+  mount     /glassbox-check comes from the host and can be read
+            allow with: --allow '/glassbox-check'
+! secret    mounted secret /qdrant/storage/aliases/data.json can be read
+            allow with: --allow '/qdrant/storage/aliases/data.json'
+! secret    mounted secret /qdrant/storage/raft_state.json can be read
+            allow with: --allow '/qdrant/storage/raft_state.json'
+! program   the shell /usr/bin/sh can be started
+            allow with: --allow '/usr/bin/sh'
+! program   the shell /usr/bin/bash can be started
+            allow with: --allow '/usr/bin/bash'
+! program   314 other programs can be started, such as /usr/bin/[, /usr/bin/apt, /usr/bin/apt-cache
+            allow with: --allow 'programs'
+! network   127.0.0.1:6333 accepts a connection from here, on this machine: allow it if it is the service itself
+            allow with: --allow '127.0.0.1:6333'
+! network   127.0.0.1:6334 accepts a connection from here, on this machine: allow it if it is the service itself
+            allow with: --allow '127.0.0.1:6334'
+
+Notes:
+  - the network around 172.25.0.1/16 was tried in part, at 256 addresses
+
+FAIL: 7 finding(s) not allowed, 1 allowed.

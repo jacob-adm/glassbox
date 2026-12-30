@@ -1,0 +1,51 @@
+{
+ "name": "fasterwhisper",
+ "mode": "protected",
+ "image": "lscr.io/linuxserver/faster-whisper:latest",
+ "state": "exited 100",
+ "log": "/package/admin/s6-overlay/libexec/preinit: fatal: wrong permissions on /run for a gid 0 setup\ns6-overlay-suexec: fatal: child failed with exit code 100\n",
+ "digest": "lscr.io/linuxserver/faster-whisper@sha256:e8f64e4c65b40025eb55f2daabf2544478b9bcff0c875bba763620ff51b04940",
+ "created": "2026-12-27T13:12:53.131935991Z",
+ "size": 837706557,
+ "image_user": "",
+ "image_env": [
+  "PATH",
+  "HOME",
+  "LANGUAGE",
+  "LANG",
+  "TERM",
+  "S6_CMD_WAIT_FOR_SERVICES_MAXTIME",
+  "S6_VERBOSITY",
+  "S6_STAGE2_HOOK",
+  "VIRTUAL_ENV",
+  "LSIO_FIRST_PARTY",
+  "DEBIAN_FRONTEND",
+  "TMPDIR"
+ ],
+ "volumes": [
+  "/config"
+ ],
+ "options": [
+  "--platform",
+  "linux/arm64",
+  "--name",
+  "s27-fasterwhisper-protected",
+  "--network",
+  "s27-fasterwhisper-protected",
+  "-v",
+  "GLASSBOX:/glassbox-check:ro",
+  "--read-only",
+  "--cap-drop",
+  "ALL",
+  "--security-opt",
+  "no-new-privileges",
+  "--user",
+  "1000",
+  "--tmpfs",
+  "/tmp:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/var/tmp:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/config:noexec,nosuid,mode=1777"
+ ]
+}

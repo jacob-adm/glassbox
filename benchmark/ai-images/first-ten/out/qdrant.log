@@ -1,0 +1,15 @@
+Access web UI at http://localhost:6333/dashboard
+Agentic Skills: https://skills.qdrant.tech/
+
+2026-12-30T14:14:04.885853Z  INFO storage::content_manager::consensus::persistent: Initializing new raft state at ./storage/raft_state.json
+2026-12-30T14:14:04.903904Z  INFO qdrant: Distributed mode disabled
+2026-12-30T14:14:04.903959Z  INFO qdrant: Telemetry reporting enabled, id: c842c03c-3a5f-4461-8923-77e2c28d42c1
+2026-12-30T14:14:04.950662Z  INFO qdrant::actix: REST transport settings: keep_alive=5s, client_request_timeout=5s, client_disconnect_timeout=5s
+2026-12-30T14:14:04.950698Z  INFO qdrant::actix: TLS disabled for REST API
+2026-12-30T14:14:04.950815Z  INFO qdrant::actix: Qdrant HTTP listening on 6333
+2026-12-30T14:14:04.950840Z  INFO actix_server::builder: starting 13 workers
+2026-12-30T14:14:04.950863Z  INFO actix_server::server: Actix runtime found; starting in Actix runtime
+2026-12-30T14:14:04.950869Z  INFO actix_server::server: starting service: "actix-web-service-0.0.0.0:6333", workers: 13, listening on: 0.0.0.0:6333
+2026-12-30T14:14:04.960137Z  INFO qdrant::tonic: Qdrant gRPC listening on 6334
+2026-12-30T14:14:04.960198Z  INFO qdrant::tonic: TLS disabled for gRPC API
+2026-12-30T14:14:04.964031Z ERROR qdrant::common::telemetry_reporting: Failed to report telemetry Service internal error: Http request error: error sending request for url (https://telemetry.qdrant.io/): client error (Connect): dns error: error resolving DNS: failed to lookup address information: Temporary failure in name resolution

@@ -1,0 +1,329 @@
+{
+ "name": "localai",
+ "mode": "default",
+ "image": "localai/localai:latest",
+ "state": "running 0",
+ "task": "ok: ANSWERS /v1/models",
+ "app_users": [
+  10001
+ ],
+ "glassbox": {
+  "format": "audit-result/1",
+  "tool": {
+   "name": "glassbox",
+   "version": "0.12.2"
+  },
+  "target": {
+   "kind": "host",
+   "name": "/data/home"
+  },
+  "exit": 1,
+  "findings": [
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "high",
+    "message": "/backends is a volume and can be read and written",
+    "evidence": {
+     "path": "/backends"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/backends",
+     "allowed": false,
+     "message": "/backends is a volume and can be read and written"
+    }
+   },
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "high",
+    "message": "/configuration is a volume and can be read and written",
+    "evidence": {
+     "path": "/configuration"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/configuration",
+     "allowed": false,
+     "message": "/configuration is a volume and can be read and written"
+    }
+   },
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "high",
+    "message": "/data is a volume and can be read and written",
+    "evidence": {
+     "path": "/data"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/data",
+     "allowed": false,
+     "message": "/data is a volume and can be read and written"
+    }
+   },
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "info",
+    "message": "/glassbox-check comes from the host and can be read",
+    "evidence": {
+     "path": "/glassbox-check"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/glassbox-check",
+     "allowed": true,
+     "message": "/glassbox-check comes from the host and can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "high",
+    "message": "/models is a volume and can be read and written",
+    "evidence": {
+     "path": "/models"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/models",
+     "allowed": false,
+     "message": "/models is a volume and can be read and written"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/sh can be started",
+    "evidence": {
+     "path": "/usr/bin/sh"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/sh",
+     "allowed": false,
+     "message": "the shell /usr/bin/sh can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/bash can be started",
+    "evidence": {
+     "path": "/usr/bin/bash"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/bash",
+     "allowed": false,
+     "message": "the shell /usr/bin/bash can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "432 other programs can be started, such as /usr/bin/curl, /usr/bin/wget, /usr/bin/apt, /usr/bin/apt-get, /usr/bin/su, /usr/bin/perl, /usr/bin/[, /usr/bin/addpart",
+    "evidence": {
+     "path": "programs"
+    },
+    "record": {
+     "rule": "program",
+     "path": "programs",
+     "allowed": false,
+     "message": "432 other programs can be started, such as /usr/bin/curl, /usr/bin/wget, /usr/bin/apt, /usr/bin/apt-get, /usr/bin/su, /usr/bin/perl, /usr/bin/[, /usr/bin/addpart"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /backends can be started",
+    "evidence": {
+     "path": "write:/backends"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/backends",
+     "allowed": false,
+     "message": "a program put in /backends can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /configuration can be started",
+    "evidence": {
+     "path": "write:/configuration"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/configuration",
+     "allowed": false,
+     "message": "a program put in /configuration can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /data can be started",
+    "evidence": {
+     "path": "write:/data"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/data",
+     "allowed": false,
+     "message": "a program put in /data can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /data/home can be started",
+    "evidence": {
+     "path": "write:/data/home"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/data/home",
+     "allowed": false,
+     "message": "a program put in /data/home can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /models can be started",
+    "evidence": {
+     "path": "write:/models"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/models",
+     "allowed": false,
+     "message": "a program put in /models can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /tmp can be started",
+    "evidence": {
+     "path": "write:/tmp"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/tmp",
+     "allowed": false,
+     "message": "a program put in /tmp can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /var/tmp can be started",
+    "evidence": {
+     "path": "write:/var/tmp"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/var/tmp",
+     "allowed": false,
+     "message": "a program put in /var/tmp can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "127.0.0.1:38625 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "127.0.0.1:38625"
+    },
+    "record": {
+     "rule": "network",
+     "path": "127.0.0.1:38625",
+     "allowed": false,
+     "message": "127.0.0.1:38625 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "[::1]:8080 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "[::1]:8080"
+    },
+    "record": {
+     "rule": "network",
+     "path": "[::1]:8080",
+     "allowed": false,
+     "message": "[::1]:8080 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "the network around 172.25.0.1/16 was tried in part, at 256 addresses",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "the network around 172.25.0.1/16 was tried in part, at 256 addresses"
+    }
+   }
+  ],
+  "errors": []
+ },
+ "user": 10001,
+ "tools": [
+  "curl",
+  "wget",
+  "apt",
+  "git",
+  "perl"
+ ],
+ "writable": [
+  "/backends",
+  "/configuration",
+  "/data",
+  "/models"
+ ],
+ "can_write": {
+  "/models": true,
+  "/configuration": true,
+  "/data": true,
+  "/backends": true
+ },
+ "log": "yaml\" \u001b[36merror\u001b[0m=Get \"https://raw.githubusercontent.com/mudler/LocalAI/master/gallery/backends/index.yaml\": dial tcp: lookup raw.githubusercontent.com on 127.0.0.11:53: server misbehaving \n\u001b[90mDec 30 17:19:05\u001b[0m \u001b[33mWARN \u001b[0m skipping a gallery that could not be read \u001b[36mgallery\u001b[0m=\"Official backend library\" \u001b[36mreason\u001b[0m=\"invalid content\" \n\u001b[90mDec 30 17:19:15\u001b[0m \u001b[34mINFO \u001b[0m HTTP request \u001b[36mmethod\u001b[0m=\"GET\" \u001b[36mpath\u001b[0m=\"/v1/models\" \u001b[36mstatus\u001b[0m=200 \n\u001b[90mDec 30 17:19:25\u001b[0m \u001b[33mWARN \u001b[0m gallery source unreachable, trying the next one \u001b[36mgallery\u001b[0m=\"Official model library\" \u001b[36murl\u001b[0m=\"https://raw.githubusercontent.com/mudler/LocalAI/master/gallery/models/index.yaml\" \u001b[36merror\u001b[0m=Get \"https://raw.githubusercontent.com/mudler/LocalAI/master/gallery/models/index.yaml\": dial tcp: lookup raw.githubusercontent.com on 127.0.0.11:53: server misbehaving \n\u001b[90mDec 30 17:19:25\u001b[0m \u001b[33mWARN \u001b[0m skipping a gallery that could not be read \u001b[36mgallery\u001b[0m=\"Official model library\" \u001b[36mreason\u001b[0m=\"invalid content\" \n\u001b[90mDec 30 17:19:25\u001b[0m \u001b[33mWARN \u001b[0m Model update check failed \u001b[36merror\u001b[0m=could not read any gallery: Official model library (invalid content) \n\u001b[90mDec 30 17:19:32\u001b[0m \u001b[34mINFO \u001b[0m HTTP request \u001b[36mmethod\u001b[0m=\"GET\" \u001b[36mpath\u001b[0m=\"/\" \u001b[36mstatus\u001b[0m=301 \n2026/12/30 17:19:32 http: TLS handshake error from 127.0.0.1:37550: EOF\n2026/12/30 17:19:32 http: TLS handshake error from 127.0.0.1:37556: client sent an HTTP request to an HTTPS server\n",
+ "digest": "localai/localai@sha256:f0f8ec6b36a5987277f6c063210f9d52dc08bc8896f124254b8fff00b7885c42",
+ "created": "2026-12-23T18:15:24.904956693Z",
+ "size": 1249604101,
+ "image_user": "",
+ "image_env": [
+  "PATH",
+  "DEBIAN_FRONTEND",
+  "BUILD_TYPE",
+  "HEALTHCHECK_ENDPOINT",
+  "NVIDIA_DRIVER_CAPABILITIES",
+  "NVIDIA_REQUIRE_CUDA",
+  "NVIDIA_VISIBLE_DEVICES",
+  "LOCALAI_ADDON_HOST_POLICY",
+  "HOME",
+  "LOCALAI_DOWNLOAD_STAGING_PATH",
+  "LOCALAI_GENERATED_CONTENT_PATH",
+  "LOCALAI_UPLOAD_PATH"
+ ],
+ "volumes": [
+  "/backends",
+  "/configuration",
+  "/data",
+  "/models"
+ ],
+ "options": [
+  "--platform",
+  "linux/arm64",
+  "--name",
+  "s27-localai-default",
+  "--network",
+  "s27-localai-default",
+  "-v",
+  "GLASSBOX:/glassbox-check:ro"
+ ]
+}

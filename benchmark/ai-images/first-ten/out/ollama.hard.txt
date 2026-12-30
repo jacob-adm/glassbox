@@ -1,0 +1,23 @@
+If someone takes over this service, they can reach:
+
+  mount     /glassbox-check comes from the host and can be read
+            allow with: --allow '/glassbox-check'
+! secret    mounted secret /tmp/.ollama/id_ed25519 can be read
+            allow with: --allow '/tmp/.ollama/id_ed25519'
+! secret    mounted secret /tmp/.ollama/id_ed25519.pub can be read
+            allow with: --allow '/tmp/.ollama/id_ed25519.pub'
+! program   the shell /usr/bin/sh can be started
+            allow with: --allow '/usr/bin/sh'
+! program   the shell /usr/bin/bash can be started
+            allow with: --allow '/usr/bin/bash'
+! program   381 other programs can be started, such as /usr/bin/[, /usr/bin/addpart, /usr/bin/apt
+            allow with: --allow 'programs'
+! network   [::1]:11434 accepts a connection from here, on this machine: allow it if it is the service itself
+            allow with: --allow '[::1]:11434'
+! service   Ollama at tcp://[::1]:11434 answers without a login
+            allow with: --allow 'tcp://[::1]:11434'
+
+Notes:
+  - the network around 172.26.0.1/16 was tried in part, at 256 addresses
+
+FAIL: 7 finding(s) not allowed, 1 allowed.

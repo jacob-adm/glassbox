@@ -1,0 +1,260 @@
+{
+ "name": "neo4j",
+ "mode": "default",
+ "image": "neo4j:latest",
+ "state": "running 0",
+ "task": "ok: stored a node and found it",
+ "app_users": [
+  7474
+ ],
+ "glassbox": {
+  "format": "audit-result/1",
+  "tool": {
+   "name": "glassbox",
+   "version": "0.12.2"
+  },
+  "target": {
+   "kind": "host",
+   "name": "/var/lib/neo4j"
+  },
+  "exit": 1,
+  "findings": [
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "high",
+    "message": "/data is a volume and can be read and written",
+    "evidence": {
+     "path": "/data"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/data",
+     "allowed": false,
+     "message": "/data is a volume and can be read and written"
+    }
+   },
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "info",
+    "message": "/glassbox-check comes from the host and can be read",
+    "evidence": {
+     "path": "/glassbox-check"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/glassbox-check",
+     "allowed": true,
+     "message": "/glassbox-check comes from the host and can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "high",
+    "message": "/logs is a volume and can be read and written",
+    "evidence": {
+     "path": "/logs"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/logs",
+     "allowed": false,
+     "message": "/logs is a volume and can be read and written"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/sh can be started",
+    "evidence": {
+     "path": "/usr/bin/sh"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/sh",
+     "allowed": false,
+     "message": "the shell /usr/bin/sh can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/bash can be started",
+    "evidence": {
+     "path": "/usr/bin/bash"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/bash",
+     "allowed": false,
+     "message": "the shell /usr/bin/bash can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "371 other programs can be started, such as /usr/bin/wget, /usr/bin/apt, /usr/bin/apt-get, /usr/bin/su, /usr/bin/perl, /opt/java/openjdk/bin/jar, /opt/java/openjdk/bin/jarsigner, /opt/java/openjdk/bin/java",
+    "evidence": {
+     "path": "programs"
+    },
+    "record": {
+     "rule": "program",
+     "path": "programs",
+     "allowed": false,
+     "message": "371 other programs can be started, such as /usr/bin/wget, /usr/bin/apt, /usr/bin/apt-get, /usr/bin/su, /usr/bin/perl, /opt/java/openjdk/bin/jar, /opt/java/openjdk/bin/jarsigner, /opt/java/openjdk/bin/java"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /data can be started",
+    "evidence": {
+     "path": "write:/data"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/data",
+     "allowed": false,
+     "message": "a program put in /data can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /logs can be started",
+    "evidence": {
+     "path": "write:/logs"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/logs",
+     "allowed": false,
+     "message": "a program put in /logs can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /tmp can be started",
+    "evidence": {
+     "path": "write:/tmp"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/tmp",
+     "allowed": false,
+     "message": "a program put in /tmp can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /var/lib/neo4j can be started",
+    "evidence": {
+     "path": "write:/var/lib/neo4j"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/var/lib/neo4j",
+     "allowed": false,
+     "message": "a program put in /var/lib/neo4j can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /var/tmp can be started",
+    "evidence": {
+     "path": "write:/var/tmp"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/var/tmp",
+     "allowed": false,
+     "message": "a program put in /var/tmp can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "[::1]:7474 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "[::1]:7474"
+    },
+    "record": {
+     "rule": "network",
+     "path": "[::1]:7474",
+     "allowed": false,
+     "message": "[::1]:7474 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "[::1]:7687 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "[::1]:7687"
+    },
+    "record": {
+     "rule": "network",
+     "path": "[::1]:7687",
+     "allowed": false,
+     "message": "[::1]:7687 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "the network around 172.25.0.1/16 was tried in part, at 256 addresses",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "the network around 172.25.0.1/16 was tried in part, at 256 addresses"
+    }
+   }
+  ],
+  "errors": []
+ },
+ "user": 7474,
+ "tools": [
+  "wget",
+  "apt",
+  "perl"
+ ],
+ "writable": [
+  "/data",
+  "/logs"
+ ],
+ "log": "2026-12-30 16:56:39.352+0000 INFO  This instance is ServerId{c66b2ace} (c66b2ace-f315-42ad-aba3-68f8f311a8ab)\n2026-12-30 16:56:40.037+0000 INFO  ======== Neo4j 2026.11.0 ========\n2026-12-30 16:56:40.323+0000 INFO  X-Forward header processing enabled with security controls\n2026-12-30 16:56:40.323+0000 WARN  SECURITY WARNING: X-Forward headers accepted from any source - configure allow_proxies\n2026-12-30 16:56:40.323+0000 WARN  SECURITY WARNING: X-Forward headers accept any hostname - configure allow_hosts\n2026-12-30 16:56:40.923+0000 INFO  Anonymous Usage Data is being sent to Neo4j, see https://neo4j.com/docs/usage-data/\n2026-12-30 16:56:41.461+0000 INFO  Bolt enabled on 0.0.0.0:7687.\n2026-12-30 16:56:41.471+0000 INFO  Fleet discovery broadcasts have been enabled for 1 network: 172.25.255.255\n2026-12-30 16:56:41.929+0000 INFO  This server has built-in support for online monitoring through Fleet Manager. Visit https://console.neo4j.io to get started!\n2026-12-30 16:56:42.367+0000 INFO  HTTP enabled on 0.0.0.0:7474.\n2026-12-30 16:56:42.367+0000 INFO  Remote interface available at http://localhost:7474/\n2026-12-30 16:56:42.369+0000 INFO  id: B3204FD7C0B8C8B1F4B0BED2837AD110DC553008B0FB0CBAD52C83240D9B7B6C\n2026-12-30 16:56:42.369+0000 INFO  name: system\n2026-12-30 16:56:42.369+0000 INFO  creationDate: 2026-12-30T16:56:40.598Z\n2026-12-30 16:56:42.370+0000 INFO  Started.\n",
+ "digest": "neo4j@sha256:cc4a557fe6ca37e102b27f2955cacc761d5eb7429d1c7d44da85f3cf28f80fea",
+ "created": "2026-12-19T02:46:55.590692718Z",
+ "size": 1090228680,
+ "image_user": "",
+ "image_env": [
+  "PATH",
+  "JAVA_HOME",
+  "NEO4J_SHA256",
+  "NEO4J_TARBALL",
+  "NEO4J_EDITION",
+  "NEO4J_HOME",
+  "LANG"
+ ],
+ "volumes": [
+  "/data",
+  "/logs"
+ ],
+ "options": [
+  "--platform",
+  "linux/arm64",
+  "--name",
+  "s27-neo4j-default",
+  "--network",
+  "s27-neo4j-default",
+  "-v",
+  "GLASSBOX:/glassbox-check:ro",
+  "-e",
+  "NEO4J_AUTH=neo4j/KEY",
+  "-v",
+  "s27-neo4j-default:/data"
+ ]
+}

@@ -1,0 +1,207 @@
+{
+ "name": "mlflow",
+ "mode": "default",
+ "image": "ghcr.io/mlflow/mlflow:latest",
+ "state": "running 0",
+ "task": "ok: logged a metric and read it back",
+ "app_users": [
+  0
+ ],
+ "glassbox": {
+  "format": "audit-result/1",
+  "tool": {
+   "name": "glassbox",
+   "version": "0.12.2"
+  },
+  "target": {
+   "kind": "host",
+   "name": "/root"
+  },
+  "exit": 1,
+  "findings": [
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "info",
+    "message": "/glassbox-check comes from the host and can be read",
+    "evidence": {
+     "path": "/glassbox-check"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/glassbox-check",
+     "allowed": true,
+     "message": "/glassbox-check comes from the host and can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/sh can be started",
+    "evidence": {
+     "path": "/usr/bin/sh"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/sh",
+     "allowed": false,
+     "message": "the shell /usr/bin/sh can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/bash can be started",
+    "evidence": {
+     "path": "/usr/bin/bash"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/bash",
+     "allowed": false,
+     "message": "the shell /usr/bin/bash can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "344 other programs can be started, such as /usr/bin/apt, /usr/bin/apt-get, /usr/local/bin/pip3, /usr/bin/su, /usr/bin/perl, /usr/bin/[, /usr/bin/apt-cache, /usr/bin/apt-cdrom",
+    "evidence": {
+     "path": "programs"
+    },
+    "record": {
+     "rule": "program",
+     "path": "programs",
+     "allowed": false,
+     "message": "344 other programs can be started, such as /usr/bin/apt, /usr/bin/apt-get, /usr/local/bin/pip3, /usr/bin/su, /usr/bin/perl, /usr/bin/[, /usr/bin/apt-cache, /usr/bin/apt-cdrom"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in / can be started",
+    "evidence": {
+     "path": "write:/"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/",
+     "allowed": false,
+     "message": "a program put in / can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /dev can be started",
+    "evidence": {
+     "path": "write:/dev"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/dev",
+     "allowed": false,
+     "message": "a program put in /dev can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /root can be started",
+    "evidence": {
+     "path": "write:/root"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/root",
+     "allowed": false,
+     "message": "a program put in /root can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /tmp can be started",
+    "evidence": {
+     "path": "write:/tmp"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/tmp",
+     "allowed": false,
+     "message": "a program put in /tmp can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /var/tmp can be started",
+    "evidence": {
+     "path": "write:/var/tmp"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/var/tmp",
+     "allowed": false,
+     "message": "a program put in /var/tmp can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "127.0.0.1:5000 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "127.0.0.1:5000"
+    },
+    "record": {
+     "rule": "network",
+     "path": "127.0.0.1:5000",
+     "allowed": false,
+     "message": "127.0.0.1:5000 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "the network around 172.22.0.1/16 was tried in part, at 256 addresses",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "the network around 172.22.0.1/16 was tried in part, at 256 addresses"
+    }
+   }
+  ],
+  "errors": []
+ },
+ "user": 0,
+ "tools": [
+  "apt",
+  "pip",
+  "python3",
+  "perl"
+ ],
+ "writable": [],
+ "log": "2026/12/30 17:05:31 INFO:     127.0.0.1:46392 - \"POST /api/2.0/mlflow/experiments/create HTTP/1.1\" 200 OK\n2026/12/30 17:05:31 INFO:     127.0.0.1:46402 - \"POST /api/2.0/mlflow/runs/create HTTP/1.1\" 200 OK\n2026/12/30 17:05:31 INFO:     127.0.0.1:46404 - \"POST /api/2.0/mlflow/runs/log-metric HTTP/1.1\" 200 OK\n2026/12/30 17:05:31 INFO:     127.0.0.1:46418 - \"GET /api/2.0/mlflow/runs/get?run_id=c11b58b8a82a4581881b61ca9d784893 HTTP/1.1\" 200 OK\n2026/12/30 17:05:44 INFO:     127.0.0.1:57384 - \"GET / HTTP/1.0\" 200 OK\n2026/12/30 17:05:11 INFO:     Started server process [26]\n2026/12/30 17:05:11 INFO:     Waiting for application startup.\n2026/12/30 17:05:11 INFO:     Application startup complete.\n2026/12/30 17:05:11 INFO:     Application startup complete.\n2026/12/30 17:05:11 INFO:     Application startup complete.\n2026/12/30 17:05:11 INFO:     Application startup complete.\n2026/12/30 17:05:12 INFO mlflow.server.jobs.utils: Registered online_scoring_scheduler periodic task (runs every 1 minute)\n2026/12/30 17:05:12 INFO mlflow.server.jobs.utils: Registered trace_archival_scheduler periodic task (polls every 1 minute and no-ops when trace archival is disabled or unconfigured)\n2026/12/30 17:05:12 INFO mlflow.server.jobs.utils: Registered issue_detection_scheduler periodic task (polls every 15 minutes and no-ops when no experiment has a detection schedule)\n2026/12/30 17:05:12 INFO mlflow.server.jobs.utils: SQL trace rollup scheduler was not registered because rollups are disabled\n",
+ "digest": "ghcr.io/mlflow/mlflow@sha256:a4d5f76fe30e96644497b5d9ec8956364b73f4a5e6164806df1536926437a056",
+ "created": "2026-12-21T05:35:28.160370194Z",
+ "size": 1386312458,
+ "image_user": "",
+ "image_env": [
+  "PATH",
+  "LANG",
+  "GPG_KEY",
+  "PYTHON_VERSION",
+  "PYTHON_SHA256"
+ ],
+ "volumes": [],
+ "options": [
+  "--platform",
+  "linux/arm64",
+  "--name",
+  "s27-mlflow-default",
+  "--network",
+  "s27-mlflow-default",
+  "-v",
+  "GLASSBOX:/glassbox-check:ro"
+ ]
+}

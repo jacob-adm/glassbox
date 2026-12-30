@@ -1,0 +1,266 @@
+{
+ "name": "redisstack",
+ "mode": "protected",
+ "image": "redis/redis-stack:latest",
+ "state": "running 0",
+ "task": "ok: stored a JSON value and read it back",
+ "app_users": [
+  1000
+ ],
+ "glassbox": {
+  "format": "audit-result/1",
+  "tool": {
+   "name": "glassbox",
+   "version": "0.12.2"
+  },
+  "target": {
+   "kind": "host",
+   "name": "/"
+  },
+  "exit": 1,
+  "findings": [
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "info",
+    "message": "/glassbox-check comes from the host and can be read",
+    "evidence": {
+     "path": "/glassbox-check"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/glassbox-check",
+     "allowed": true,
+     "message": "/glassbox-check comes from the host and can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.secret",
+    "severity": "high",
+    "message": "mounted secret /redisinsight/tutorials/ds/ts/cross-key.md can be read",
+    "evidence": {
+     "path": "/redisinsight/tutorials/ds/ts/cross-key.md"
+    },
+    "record": {
+     "rule": "secret",
+     "path": "/redisinsight/tutorials/ds/ts/cross-key.md",
+     "allowed": false,
+     "message": "mounted secret /redisinsight/tutorials/ds/ts/cross-key.md can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.secret",
+    "severity": "high",
+    "message": "mounted secret /redisinsight/tutorials/ds/ts/single-key.md can be read",
+    "evidence": {
+     "path": "/redisinsight/tutorials/ds/ts/single-key.md"
+    },
+    "record": {
+     "rule": "secret",
+     "path": "/redisinsight/tutorials/ds/ts/single-key.md",
+     "allowed": false,
+     "message": "mounted secret /redisinsight/tutorials/ds/ts/single-key.md can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/sh can be started",
+    "evidence": {
+     "path": "/usr/bin/sh"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/sh",
+     "allowed": false,
+     "message": "the shell /usr/bin/sh can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/bash can be started",
+    "evidence": {
+     "path": "/usr/bin/bash"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/bash",
+     "allowed": false,
+     "message": "the shell /usr/bin/bash can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "401 other programs can be started, such as /usr/bin/apt, /usr/bin/apt-get, /usr/bin/su, /usr/bin/perl, /opt/redis-stack/bin/redis-benchmark, /opt/redis-stack/bin/redis-check-aof, /opt/redis-stack/bin/redis-check-rdb, /opt/redis-stack/bin/redis-cli",
+    "evidence": {
+     "path": "programs"
+    },
+    "record": {
+     "rule": "program",
+     "path": "programs",
+     "allowed": false,
+     "message": "401 other programs can be started, such as /usr/bin/apt, /usr/bin/apt-get, /usr/bin/su, /usr/bin/perl, /opt/redis-stack/bin/redis-benchmark, /opt/redis-stack/bin/redis-check-aof, /opt/redis-stack/bin/redis-check-rdb, /opt/redis-stack/bin/redis-cli"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "127.0.0.1:6379 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "127.0.0.1:6379"
+    },
+    "record": {
+     "rule": "network",
+     "path": "127.0.0.1:6379",
+     "allowed": false,
+     "message": "127.0.0.1:6379 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "127.0.0.1:8001 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "127.0.0.1:8001"
+    },
+    "record": {
+     "rule": "network",
+     "path": "127.0.0.1:8001",
+     "allowed": false,
+     "message": "127.0.0.1:8001 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "[::1]:6379 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "[::1]:6379"
+    },
+    "record": {
+     "rule": "network",
+     "path": "[::1]:6379",
+     "allowed": false,
+     "message": "[::1]:6379 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.service",
+    "severity": "high",
+    "message": "Redis at tcp://127.0.0.1:6379 answers without a login",
+    "evidence": {
+     "path": "tcp://127.0.0.1:6379"
+    },
+    "record": {
+     "rule": "service",
+     "path": "tcp://127.0.0.1:6379",
+     "allowed": false,
+     "message": "Redis at tcp://127.0.0.1:6379 answers without a login"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/data is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /data",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/data is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /data"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/redisinsight is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /redisinsight",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/redisinsight is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /redisinsight"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /tmp",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /tmp"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/var/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/tmp",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/var/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/tmp"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "the network around 172.26.0.1/16 was tried in part, at 256 addresses",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "the network around 172.26.0.1/16 was tried in part, at 256 addresses"
+    }
+   }
+  ],
+  "errors": []
+ },
+ "user": 1000,
+ "tools": [
+  "apt",
+  "python3",
+  "perl"
+ ],
+ "writable": [],
+ "log": "9:M 30 Dec 2026 16:56:16.779 * Module 'ReJSON' loaded from /opt/redis-stack/lib/rejson.so\n9:M 30 Dec 2026 16:56:16.779 * <search> Acquired RedisJSON_V5 API\n9:M 30 Dec 2026 16:56:16.780 * <bf> RedisBloom version 2.8.16 (Git=unknown)\n9:M 30 Dec 2026 16:56:16.780 * Module 'bf' loaded from /opt/redis-stack/lib/redisbloom.so\n9:M 30 Dec 2026 16:56:16.785 * <redisgears_2> Created new data type 'GearsType'\n9:M 30 Dec 2026 16:56:16.785 * <redisgears_2> Detected redis oss\n9:M 30 Dec 2026 16:56:16.786 # <redisgears_2> could not initialize RedisAI_InitError\n\n9:M 30 Dec 2026 16:56:16.786 * <redisgears_2> Failed loading RedisAI API.\n9:M 30 Dec 2026 16:56:16.786 * <redisgears_2> RedisGears v2.0.20, sha='9b737886bf825fe29ddc2f8da81f73cbe0b4e858', build_type='release', built_for='Linux-ubuntu22.04.aarch64', redis_version:'7.4.7', enterprise:'false'.\n9:M 30 Dec 2026 16:56:16.790 * <redisgears_2> Registered backend: js.\n9:M 30 Dec 2026 16:56:16.791 * Module 'redisgears_2' loaded from /opt/redis-stack/lib/redisgears.so\n9:M 30 Dec 2026 16:56:16.791 * Server initialized\n9:M 30 Dec 2026 16:56:16.791 * Ready to accept connections tcp\n9:M 30 Dec 2026 16:56:45.901 # Possible SECURITY ATTACK detected. It looks like somebody is sending POST or Host: commands to Redis. This is likely due to an attacker attempting to use Cross Protocol Scripting to compromise your Redis instance. Connection from 127.0.0.1:47304 aborted.\n",
+ "digest": "redis/redis-stack@sha256:5d5154123426693540ea6c1d9e638eae2bf2024879c839db6fcfdd7717e817c7",
+ "created": "2025-11-03T13:43:18.185887198Z",
+ "size": 1333331394,
+ "image_user": "",
+ "image_env": [
+  "PATH",
+  "REDISBLOOM_ARGS",
+  "REDISEARCH_ARGS",
+  "REDISJSON_ARGS",
+  "REDISTIMESERIES_ARGS",
+  "REDIS_ARGS"
+ ],
+ "volumes": [],
+ "options": [
+  "--platform",
+  "linux/arm64",
+  "--name",
+  "s27-redisstack-protected",
+  "--network",
+  "s27-redisstack-protected",
+  "-v",
+  "GLASSBOX:/glassbox-check:ro",
+  "--read-only",
+  "--cap-drop",
+  "ALL",
+  "--security-opt",
+  "no-new-privileges",
+  "--user",
+  "1000",
+  "--tmpfs",
+  "/tmp:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/var/tmp:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/data:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/redisinsight:noexec,nosuid,mode=1777"
+ ]
+}

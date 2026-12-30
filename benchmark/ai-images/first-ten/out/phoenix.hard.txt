@@ -1,0 +1,25 @@
+If someone takes over this service, they can reach:
+
+  mount     /glassbox-check comes from the host and can be read
+            allow with: --allow '/glassbox-check'
+! secret    mounted secret /tmp/.arize-phoenix/pids/1 can be read
+            allow with: --allow '/tmp/.arize-phoenix/pids/1'
+! secret    mounted secret /tmp/phoenix/phoenix.db can be read
+            allow with: --allow '/tmp/phoenix/phoenix.db'
+! secret    mounted secret /tmp/phoenix/phoenix.db-shm can be read
+            allow with: --allow '/tmp/phoenix/phoenix.db-shm'
+! secret    mounted secret /tmp/phoenix/phoenix.db-wal can be read
+            allow with: --allow '/tmp/phoenix/phoenix.db-wal'
+! program   59 other programs can be started, such as /phoenix/.venv/bin/alembic, /phoenix/.venv/bin/arize-phoenix, /phoenix/.venv/bin/cbor2
+            allow with: --allow 'programs'
+! network   127.0.0.1:6006 accepts a connection from here, on this machine: allow it if it is the service itself
+            allow with: --allow '127.0.0.1:6006'
+! network   [::1]:4317 accepts a connection from here, on this machine: allow it if it is the service itself
+            allow with: --allow '[::1]:4317'
+! network   [::1]:6006 accepts a connection from here, on this machine: allow it if it is the service itself
+            allow with: --allow '[::1]:6006'
+
+Notes:
+  - the network around 172.26.0.1/16 was tried in part, at 256 addresses
+
+FAIL: 8 finding(s) not allowed, 1 allowed.

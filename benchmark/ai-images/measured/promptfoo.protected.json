@@ -1,0 +1,371 @@
+{
+ "name": "promptfoo",
+ "mode": "protected",
+ "image": "ghcr.io/promptfoo/promptfoo:latest",
+ "state": "running 0",
+ "task": "ok: ANSWERS /health",
+ "app_users": [
+  1000
+ ],
+ "glassbox": {
+  "format": "audit-result/1",
+  "tool": {
+   "name": "glassbox",
+   "version": "0.12.2"
+  },
+  "target": {
+   "kind": "host",
+   "name": "/home/node"
+  },
+  "exit": 1,
+  "findings": [
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "info",
+    "message": "/glassbox-check comes from the host and can be read",
+    "evidence": {
+     "path": "/glassbox-check"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/glassbox-check",
+     "allowed": true,
+     "message": "/glassbox-check comes from the host and can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /bin/sh can be started",
+    "evidence": {
+     "path": "/bin/sh"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/bin/sh",
+     "allowed": false,
+     "message": "the shell /bin/sh can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /app/dist/src/entrypoint.js can be started",
+    "evidence": {
+     "path": "/app/dist/src/entrypoint.js"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/app/dist/src/entrypoint.js",
+     "allowed": false,
+     "message": "the program /app/dist/src/entrypoint.js can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /sbin/apk can be started",
+    "evidence": {
+     "path": "/sbin/apk"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/sbin/apk",
+     "allowed": false,
+     "message": "the program /sbin/apk can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /sbin/ldconfig can be started",
+    "evidence": {
+     "path": "/sbin/ldconfig"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/sbin/ldconfig",
+     "allowed": false,
+     "message": "the program /sbin/ldconfig can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /usr/bin/getconf can be started",
+    "evidence": {
+     "path": "/usr/bin/getconf"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/getconf",
+     "allowed": false,
+     "message": "the program /usr/bin/getconf can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /usr/bin/getent can be started",
+    "evidence": {
+     "path": "/usr/bin/getent"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/getent",
+     "allowed": false,
+     "message": "the program /usr/bin/getent can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /usr/bin/iconv can be started",
+    "evidence": {
+     "path": "/usr/bin/iconv"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/iconv",
+     "allowed": false,
+     "message": "the program /usr/bin/iconv can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /usr/bin/ldd can be started",
+    "evidence": {
+     "path": "/usr/bin/ldd"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/ldd",
+     "allowed": false,
+     "message": "the program /usr/bin/ldd can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /usr/bin/pip can be started",
+    "evidence": {
+     "path": "/usr/bin/pip"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/pip",
+     "allowed": false,
+     "message": "the program /usr/bin/pip can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /usr/bin/pip3 can be started",
+    "evidence": {
+     "path": "/usr/bin/pip3"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/pip3",
+     "allowed": false,
+     "message": "the program /usr/bin/pip3 can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /usr/bin/pydoc3.14 can be started",
+    "evidence": {
+     "path": "/usr/bin/pydoc3.14"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/pydoc3.14",
+     "allowed": false,
+     "message": "the program /usr/bin/pydoc3.14 can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /usr/bin/python3.14 can be started",
+    "evidence": {
+     "path": "/usr/bin/python3.14"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/python3.14",
+     "allowed": false,
+     "message": "the program /usr/bin/python3.14 can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /usr/bin/scanelf can be started",
+    "evidence": {
+     "path": "/usr/bin/scanelf"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/scanelf",
+     "allowed": false,
+     "message": "the program /usr/bin/scanelf can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /usr/bin/ssl_client can be started",
+    "evidence": {
+     "path": "/usr/bin/ssl_client"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/ssl_client",
+     "allowed": false,
+     "message": "the program /usr/bin/ssl_client can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /usr/local/bin/docker-entrypoint.sh can be started",
+    "evidence": {
+     "path": "/usr/local/bin/docker-entrypoint.sh"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/local/bin/docker-entrypoint.sh",
+     "allowed": false,
+     "message": "the program /usr/local/bin/docker-entrypoint.sh can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /usr/local/bin/node can be started",
+    "evidence": {
+     "path": "/usr/local/bin/node"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/local/bin/node",
+     "allowed": false,
+     "message": "the program /usr/local/bin/node can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "[::1]:3000 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "[::1]:3000"
+    },
+    "record": {
+     "rule": "network",
+     "path": "[::1]:3000",
+     "allowed": false,
+     "message": "[::1]:3000 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /tmp",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /tmp"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/var/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/tmp",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/var/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/tmp"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/home/node/.promptfoo is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /home/node/.promptfoo",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/home/node/.promptfoo is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /home/node/.promptfoo"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "the network around 172.25.0.1/16 was tried in part, at 256 addresses",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "the network around 172.25.0.1/16 was tried in part, at 256 addresses"
+    }
+   }
+  ],
+  "errors": []
+ },
+ "user": 1000,
+ "tools": [
+  "wget",
+  "nc",
+  "apk",
+  "pip",
+  "python3",
+  "node"
+ ],
+ "writable": [],
+ "can_write": {
+  "/home/node/.promptfoo": true
+ },
+ "log": "Server running at http://localhost:3000 and monitoring for new evals.\n",
+ "digest": "ghcr.io/promptfoo/promptfoo@sha256:9ad54d875a53cd8d320f5258e065bbad77515b3ddd6ca5874f9d76180855c5f9",
+ "created": "2026-12-30T13:50:39.206330464Z",
+ "size": 1217139062,
+ "image_user": "promptfoo",
+ "image_env": [
+  "PATH",
+  "API_PORT",
+  "HOST",
+  "PROMPTFOO_SELF_HOSTED",
+  "PROMPTFOO_RUNNING_IN_DOCKER",
+  "PROMPTFOO_OFFICIAL_DOCKER_IMAGE"
+ ],
+ "volumes": [],
+ "options": [
+  "--platform",
+  "linux/arm64",
+  "--name",
+  "s27-promptfoo-protected",
+  "--network",
+  "s27-promptfoo-protected",
+  "-v",
+  "GLASSBOX:/glassbox-check:ro",
+  "--read-only",
+  "--cap-drop",
+  "ALL",
+  "--security-opt",
+  "no-new-privileges",
+  "--user",
+  "1000",
+  "--tmpfs",
+  "/tmp:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/var/tmp:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/home/node/.promptfoo:noexec,nosuid,mode=1777"
+ ]
+}

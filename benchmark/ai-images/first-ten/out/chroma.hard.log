@@ -1,0 +1,12 @@
+  .      *         [38;5;069m((((([38;5;203m((((    [38;5;220m#########[97m          .
+      .        *                        .        *           .[0m
+
+Saving data to: /data
+Connect to Chroma at: http://localhost:8000
+Getting started guide: https://docs.trychroma.com/docs/overview/getting-started
+
+☁️ To deploy your DB - try Chroma Cloud!
+- Sign up: https://trychroma.com/signup
+- Copy your data to Cloud: chroma copy --to-cloud --all
+
+No telemetry is configured.

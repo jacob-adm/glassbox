@@ -1,0 +1,191 @@
+{
+ "name": "speaches",
+ "mode": "protected",
+ "image": "ghcr.io/speaches-ai/speaches:latest-cpu",
+ "state": "running 0",
+ "task": "ok: ANSWERS /health",
+ "app_users": [
+  1000
+ ],
+ "glassbox": {
+  "format": "audit-result/1",
+  "tool": {
+   "name": "glassbox",
+   "version": "0.12.2"
+  },
+  "target": {
+   "kind": "host",
+   "name": "/home/ubuntu"
+  },
+  "exit": 1,
+  "findings": [
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "info",
+    "message": "/glassbox-check comes from the host and can be read",
+    "evidence": {
+     "path": "/glassbox-check"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/glassbox-check",
+     "allowed": true,
+     "message": "/glassbox-check comes from the host and can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/sh can be started",
+    "evidence": {
+     "path": "/usr/bin/sh"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/sh",
+     "allowed": false,
+     "message": "the shell /usr/bin/sh can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/bash can be started",
+    "evidence": {
+     "path": "/usr/bin/bash"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/bash",
+     "allowed": false,
+     "message": "the shell /usr/bin/bash can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "447 other programs can be started, such as /usr/bin/curl, /usr/bin/apt, /usr/bin/apt-get, /usr/bin/su, /usr/bin/perl, /home/ubuntu/.local/share/uv/python/cpython-3.12.11-linux-aarch64-gnu/bin/python3.12, /home/ubuntu/speaches/.venv/bin/coloredlogs, /home/ubuntu/speaches/.venv/bin/csv2rdf",
+    "evidence": {
+     "path": "programs"
+    },
+    "record": {
+     "rule": "program",
+     "path": "programs",
+     "allowed": false,
+     "message": "447 other programs can be started, such as /usr/bin/curl, /usr/bin/apt, /usr/bin/apt-get, /usr/bin/su, /usr/bin/perl, /home/ubuntu/.local/share/uv/python/cpython-3.12.11-linux-aarch64-gnu/bin/python3.12, /home/ubuntu/speaches/.venv/bin/coloredlogs, /home/ubuntu/speaches/.venv/bin/csv2rdf"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "127.0.0.1:8000 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "127.0.0.1:8000"
+    },
+    "record": {
+     "rule": "network",
+     "path": "127.0.0.1:8000",
+     "allowed": false,
+     "message": "127.0.0.1:8000 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /tmp",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /tmp"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/var/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/tmp",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/var/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/tmp"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/home/ubuntu/.cache is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /home/ubuntu/.cache",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/home/ubuntu/.cache is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /home/ubuntu/.cache"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "the network around 172.22.0.1/16 was tried in part, at 256 addresses",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "the network around 172.22.0.1/16 was tried in part, at 256 addresses"
+    }
+   }
+  ],
+  "errors": []
+ },
+ "user": 1000,
+ "tools": [
+  "curl",
+  "apt",
+  "uv",
+  "python3",
+  "perl"
+ ],
+ "writable": [],
+ "can_write": {
+  "/home/ubuntu/.cache": true
+ },
+ "log": "2026-12-30 17:20:51,198:DEBUG:speaches.main:create_app:62:Config: api_key=None log_level='debug' host='0.0.0.0' port=8000 allow_origins=None enable_ui=True whisper=WhisperConfig(inference_device='auto', device_index=0, compute_type='default', cpu_threads=0, num_workers=1, ttl=300, use_batched_mode=False) loopback_host_url=None chat_completion_base_url='http://localhost:11434/v1' chat_completion_api_key=SecretStr('**********') unstable_ort_opts=OrtOptions(exclude_providers=['TensorrtExecutionProvider'], provider_priority={'CUDAExecutionProvider': 100}, provider_opts={})\n2026-12-30 17:20:52,060:INFO:speaches.main:create_app:127:\n\nTo view the gradio web ui of speaches open your browser and visit:\n\nhttp://localhost:8000/\n\n\nINFO:     127.0.0.1:46798 - \"GET /health HTTP/1.1\" 200 OK\nINFO:     127.0.0.1:39902 - \"GET / HTTP/1.0\" 200 OK\nINFO:     Started server process [1]\nINFO:     Waiting for application startup.\nINFO:     Application startup complete.\nINFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)\n",
+ "digest": "ghcr.io/speaches-ai/speaches@sha256:21e3df06d842fb7802ab470dd77c25f0e8c0d22950e8d8c6ae886e851af53ef8",
+ "created": "2025-09-19T03:57:06.399856578Z",
+ "size": 2223249042,
+ "image_user": "ubuntu",
+ "image_env": [
+  "PATH",
+  "HOME",
+  "UVICORN_HOST",
+  "UVICORN_PORT",
+  "HF_HUB_ENABLE_HF_TRANSFER",
+  "DO_NOT_TRACK",
+  "GRADIO_ANALYTICS_ENABLED",
+  "DISABLE_TELEMETRY",
+  "HF_HUB_DISABLE_TELEMETRY"
+ ],
+ "volumes": [],
+ "options": [
+  "--platform",
+  "linux/arm64",
+  "--name",
+  "s27-speaches-protected",
+  "--network",
+  "s27-speaches-protected",
+  "-v",
+  "GLASSBOX:/glassbox-check:ro",
+  "--read-only",
+  "--cap-drop",
+  "ALL",
+  "--security-opt",
+  "no-new-privileges",
+  "--user",
+  "1000",
+  "--tmpfs",
+  "/tmp:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/var/tmp:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/home/ubuntu/.cache:noexec,nosuid,mode=1777"
+ ]
+}

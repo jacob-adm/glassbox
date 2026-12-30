@@ -1,0 +1,229 @@
+{
+ "name": "pgvector",
+ "mode": "protected",
+ "image": "pgvector/pgvector:pg17",
+ "state": "running 0",
+ "task": "ok: stored two vectors and found the nearest",
+ "app_users": [
+  999
+ ],
+ "glassbox": {
+  "format": "audit-result/1",
+  "tool": {
+   "name": "glassbox",
+   "version": "0.12.2"
+  },
+  "target": {
+   "kind": "host",
+   "name": "/var/lib/postgresql"
+  },
+  "exit": 1,
+  "findings": [
+   {
+    "rule": "glassbox.workload.secret",
+    "severity": "high",
+    "message": "environment variable POSTGRES_PASSWORD looks like a secret",
+    "evidence": {
+     "path": "env:POSTGRES_PASSWORD"
+    },
+    "record": {
+     "rule": "secret",
+     "path": "env:POSTGRES_PASSWORD",
+     "allowed": false,
+     "message": "environment variable POSTGRES_PASSWORD looks like a secret"
+    }
+   },
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "info",
+    "message": "/glassbox-check comes from the host and can be read",
+    "evidence": {
+     "path": "/glassbox-check"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/glassbox-check",
+     "allowed": true,
+     "message": "/glassbox-check comes from the host and can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/sh can be started",
+    "evidence": {
+     "path": "/usr/bin/sh"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/sh",
+     "allowed": false,
+     "message": "the shell /usr/bin/sh can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/bash can be started",
+    "evidence": {
+     "path": "/usr/bin/bash"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/bash",
+     "allowed": false,
+     "message": "the shell /usr/bin/bash can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "483 other programs can be started, such as /usr/bin/apt, /usr/bin/apt-get, /usr/bin/su, /usr/bin/perl, /usr/bin/[, /usr/bin/apt-cache, /usr/bin/apt-cdrom, /usr/bin/apt-config",
+    "evidence": {
+     "path": "programs"
+    },
+    "record": {
+     "rule": "program",
+     "path": "programs",
+     "allowed": false,
+     "message": "483 other programs can be started, such as /usr/bin/apt, /usr/bin/apt-get, /usr/bin/su, /usr/bin/perl, /usr/bin/[, /usr/bin/apt-cache, /usr/bin/apt-cdrom, /usr/bin/apt-config"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "127.0.0.1:5432 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "127.0.0.1:5432"
+    },
+    "record": {
+     "rule": "network",
+     "path": "127.0.0.1:5432",
+     "allowed": false,
+     "message": "127.0.0.1:5432 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "[::1]:5432 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "[::1]:5432"
+    },
+    "record": {
+     "rule": "network",
+     "path": "[::1]:5432",
+     "allowed": false,
+     "message": "[::1]:5432 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /tmp",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /tmp"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/var/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/tmp",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/var/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/tmp"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/run/postgresql is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /run/postgresql",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/run/postgresql is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /run/postgresql"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/var/lib/postgresql/data is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/lib/postgresql/data",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/var/lib/postgresql/data is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/lib/postgresql/data"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "the network around 172.26.0.1/16 was tried in part, at 256 addresses",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "the network around 172.26.0.1/16 was tried in part, at 256 addresses"
+    }
+   }
+  ],
+  "errors": []
+ },
+ "user": 999,
+ "tools": [
+  "apt",
+  "perl"
+ ],
+ "writable": [],
+ "log": " done\nserver stopped\n\nPostgreSQL init process complete; ready for start up.\n\n2026-12-30 16:57:20.367 UTC [1] LOG:  starting PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit\n2026-12-30 16:57:20.367 UTC [1] LOG:  listening on IPv4 address \"0.0.0.0\", port 5432\n2026-12-30 16:57:20.367 UTC [1] LOG:  listening on IPv6 address \"::\", port 5432\n2026-12-30 16:57:20.367 UTC [1] LOG:  listening on Unix socket \"/var/run/postgresql/.s.PGSQL.5432\"\n2026-12-30 16:57:20.369 UTC [49] LOG:  database system was shut down at 2026-12-30 16:57:20 UTC\n2026-12-30 16:57:20.371 UTC [1] LOG:  database system is ready to accept connections\n2026-12-30 16:57:46.457 UTC [204] LOG:  invalid length of startup packet\n2026-12-30 16:57:46.459 UTC [206] LOG:  invalid length of startup packet\n2026-12-30 16:57:46.465 UTC [207] LOG:  invalid length of startup packet\n2026-12-30 16:57:46.469 UTC [208] LOG:  invalid length of startup packet\n",
+ "digest": "pgvector/pgvector@sha256:5b07d56d9dff59b4dcfa6bb385f1870c9c4a2f30389bab4444e8d361e0739061",
+ "created": "2026-12-08T10:08:51.609375136Z",
+ "size": 710972000,
+ "image_user": "",
+ "image_env": [
+  "PATH",
+  "GOSU_VERSION",
+  "LANG",
+  "PG_MAJOR",
+  "PG_VERSION",
+  "PGDATA"
+ ],
+ "volumes": [
+  "/var/lib/postgresql/data"
+ ],
+ "options": [
+  "--platform",
+  "linux/arm64",
+  "--name",
+  "s27-pgvector-protected",
+  "--network",
+  "s27-pgvector-protected",
+  "-v",
+  "GLASSBOX:/glassbox-check:ro",
+  "-e",
+  "POSTGRES_PASSWORD=KEY",
+  "-e",
+  "PGDATA=/var/lib/postgresql/data/db",
+  "--read-only",
+  "--cap-drop",
+  "ALL",
+  "--security-opt",
+  "no-new-privileges",
+  "--user",
+  "999",
+  "--tmpfs",
+  "/tmp:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/var/tmp:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/var/lib/postgresql/data:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/var/run/postgresql:noexec,nosuid,mode=1777"
+ ]
+}

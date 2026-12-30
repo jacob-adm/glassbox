@@ -1,0 +1,12 @@
+2026-12-30T14:23:06.779002Z  INFO qdrant: Distributed mode disabled
+2026-12-30T14:23:06.779054Z  INFO qdrant: Telemetry reporting enabled, id: 5be66c32-74b6-45ab-9042-ac77b166a258
+2026-12-30T14:23:06.906360Z  WARN qdrant::startup: Failed to create init file indicator: failed to create file `.qdrant-initialized`: Read-only file system (os error 30)
+2026-12-30T14:23:06.906731Z  INFO qdrant::actix: REST transport settings: keep_alive=5s, client_request_timeout=5s, client_disconnect_timeout=5s
+2026-12-30T14:23:06.906752Z  INFO qdrant::actix: TLS disabled for REST API
+2026-12-30T14:23:06.907464Z  INFO qdrant::actix: Qdrant HTTP listening on 6333
+2026-12-30T14:23:06.907844Z  INFO actix_server::builder: starting 13 workers
+2026-12-30T14:23:06.907902Z  INFO actix_server::server: Actix runtime found; starting in Actix runtime
+2026-12-30T14:23:06.907914Z  INFO actix_server::server: starting service: "actix-web-service-0.0.0.0:6333", workers: 13, listening on: 0.0.0.0:6333
+2026-12-30T14:23:06.922167Z  INFO qdrant::tonic: Qdrant gRPC listening on 6334
+2026-12-30T14:23:06.922217Z  INFO qdrant::tonic: TLS disabled for gRPC API
+2026-12-30T14:23:06.925084Z ERROR qdrant::common::telemetry_reporting: Failed to report telemetry Service internal error: Http request error: error sending request for url (https://telemetry.qdrant.io/): client error (Connect): dns error: error resolving DNS: failed to lookup address information: Temporary failure in name resolution

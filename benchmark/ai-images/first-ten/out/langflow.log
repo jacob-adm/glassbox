@@ -1,0 +1,15 @@
+
+╭─────────────────────────────────────────────────────────────────────────╮
+│                                                                         │
+│  Welcome to Langflow                                                    │
+│                                                                         │
+│  🌟 GitHub: Star for updates → https://github.com/langflow-ai/langflow  │
+│  💬 Discord: Join for support → https://discord.com/invite/EqksyE2EX9   │
+│                                                                         │
+│  We collect anonymous usage data to improve Langflow.                   │
+│  To opt out, set: DO_NOT_TRACK=true in your environment.                │
+│                                                                         │
+│  🟢 Open Langflow → http://localhost:7860                               │
+│                                                                         │
+╰─────────────────────────────────────────────────────────────────────────╯
+[2m2026-12-30T14:21:23.385139Z[0m [[32m[1minfo     [0m] [1mAuto-enabled API key authentication for existing project Starter Projects (5ad0258a-c0d7-4e83-92dc-e0710c2bbd58) to match MCP authentication requirements[0m [36mservice[0m=[35mlangflow[0m

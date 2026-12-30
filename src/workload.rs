@@ -154,16 +154,17 @@ fn sounds_secret(name: &str) -> bool {
 /// `TOKEN_LIMIT=4096`, `REQUIRE_PASSWORD=true` and `DB_PASSWORD_FILE=/run/secrets/db` do not.
 pub fn holds_secret(name: &str, value: &str) -> bool {
     let value = value.trim();
+    // Connection strings: `user:password@tcp(db:3306)/app`, `host=db password=...`,
+    // `jdbc:sqlserver://db;password=...`.
+    let before_host = ["@tcp(", "@unix(", "@("].iter().find_map(|at| value.split_once(at)).map(|(login, _)| login);
+    let in_string = before_host.and_then(|l| l.split_once(':')).is_some_and(|(_, p)| !p.is_empty())
+        || value.split([' ', ';', '?', '&']).filter_map(|p| p.split_once('=')).any(|(k, v)| matches!(k.trim().to_ascii_lowercase().as_str(), "password" | "pwd") && !v.is_empty());
+    if in_string {
+        return true;
+    }
     if let Some((_, rest)) = value.split_once("://") {
         let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
         return authority.rsplit_once('@').and_then(|(user, _)| user.split_once(':')).is_some_and(|(_, password)| !password.is_empty());
-    }
-    // Connection strings: `user:password@tcp(db:3306)/app`, `host=db password=...`.
-    let before_host = ["@tcp(", "@unix(", "@("].iter().find_map(|at| value.split_once(at)).map(|(login, _)| login);
-    let in_string = before_host.and_then(|l| l.split_once(':')).is_some_and(|(_, p)| !p.is_empty())
-        || value.split([' ', ';']).filter_map(|p| p.split_once('=')).any(|(k, v)| matches!(k.trim().to_ascii_lowercase().as_str(), "password" | "pwd") && !v.is_empty());
-    if in_string {
-        return true;
     }
     let name = name.to_ascii_uppercase();
     let last = name.rsplit('_').next().unwrap_or_default();
@@ -251,7 +252,8 @@ fn files(dir: &Path, depth: u8, out: &mut Vec<std::path::PathBuf>) {
 /// Linux: what the kernel says this process may do, and what was mounted into the container.
 fn platform(found: &mut Found, notes: &mut Vec<String>, public: bool) {
     let status = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
-    let effective = status.lines().find_map(|l| l.strip_prefix("CapEff:")).and_then(|v| u64::from_str_radix(v.trim(), 16).ok());
+    let field = |name: &str| status.lines().find_map(|l| l.strip_prefix(name)).and_then(|v| u64::from_str_radix(v.trim_start_matches(':').trim(), 16).ok());
+    let effective = field("CapEff");
     match effective {
         // CAP_SYS_ADMIN is bit 21. A container's root does not have it unless it was given.
         Some(caps) if caps >> 21 & 1 == 1 => found.push((
@@ -261,6 +263,19 @@ fn platform(found: &mut Found, notes: &mut Vec<String>, public: bool) {
         )),
         Some(_) => {}
         None => notes.push("administrator rights were not judged: this system has no /proc/self/status".into()),
+    }
+    if public {
+        // What Docker gives a container's root. Anything more, such as CAP_NET_ADMIN, can undo what
+        // is checked here. In a container a set-user-ID program can also gain what is only allowed.
+        const USUAL: u64 = 0xa804_25fb;
+        let gain = if in_container() && field("NoNewPrivs") != Some(1) { field("CapBnd").unwrap_or(0) } else { 0 };
+        let more = (effective.unwrap_or(0) | gain) & !USUAL;
+        if more != 0 {
+            let named = [(12, "CAP_NET_ADMIN"), (16, "CAP_SYS_MODULE"), (19, "CAP_SYS_PTRACE"), (21, "CAP_SYS_ADMIN")];
+            let names: Vec<&str> = named.iter().filter(|(bit, _)| more >> bit & 1 == 1).map(|(_, n)| *n).collect();
+            let names = if names.is_empty() { format!("mask {more:x}") } else { names.join(", ") };
+            found.push(("control", "capabilities".into(), format!("this process has, or could gain, rights beyond a container's usual ones ({names})")));
+        }
     }
     let secret = |path: &Path, found: &mut Found| {
         // Kubernetes puts its public certificate and the namespace's name beside the token.

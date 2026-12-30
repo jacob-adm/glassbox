@@ -15,7 +15,7 @@ shift
 n=glassbox-check-$$
 tmp=$(mktemp -d)
 clean() {
-    docker rm -f "$n-backup" "$n-bad" "$n-two" "$n-backup6" "$n-far" >/dev/null 2>&1 || true
+    docker rm -f "$n-backup" "$n-bad" "$n-two" "$n-backup6" "$n-far" "$n-beside" "$n-tunnel" "$n-blocked" >/dev/null 2>&1 || true
     docker rmi -f "$n-sealed" >/dev/null 2>&1 || true
     rm -rf "$tmp"
     docker network rm "$n-internal" "$n-public" "$n-alone" "$n-six" "$n-small" >/dev/null 2>&1 || true
@@ -77,6 +77,12 @@ docker network create --internal "$n-alone" >/dev/null
 third=$(($$ % 250))
 docker network create --internal --subnet "10.231.$third.0/24" "$n-small" >/dev/null
 docker run -d --name "$n-far" --network "$n-small" --network-alias far --ip "10.231.$third.200" "$image" sh -c '(while :; do nc -l -p 11211 </dev/null || nc -l 11211 </dev/null; done) & while :; do nc -l -p 9000 </dev/null || nc -l 9000 </dev/null; done' >/dev/null
+holder() { # NAME COMMAND: a container whose network another one shares
+    docker run -d --name "$n-$1" --network "$n-alone" --cap-add NET_ADMIN "$image" sh -c "$2 sleep 600" >/dev/null
+}
+holder beside "(while :; do nc -l -s 127.0.0.1 -p 5432 </dev/null; done) &"
+holder tunnel "ip route add 192.168.50.0/24 dev eth0;"
+holder blocked "ip route add blackhole 10.88.0.0/16;"
 docker network create --internal --ipv6 --ipv4=false --subnet "fd00:$(printf %x $(($$ % 65535))):1::/64" "$n-six" >/dev/null
 docker run -d --name "$n-backup6" --network "$n-six" "$image" sh -c 'while :; do nc -l -p 9000 </dev/null || nc -l 9000 </dev/null; done' >/dev/null
 sealed() { docker run --rm --read-only --user 65534 "$@" 2>&1; }
@@ -100,6 +106,14 @@ opened "few processes allowed" "10.231.$third.200:9000 accepts a connection" --n
 opened "a system named by host and port settings" "10.231.$third.200:11211 accepts a connection" --network "$n-small" -e CACHE_HOST=far -e CACHE_PORT=11211 "$n-sealed" /gb workload --public &
 opened "a system named in a connection string" "10.231.$third.200:11211 accepts a connection" --network "$n-small" -e "DSN=app@tcp(far:11211)/app" "$n-sealed" /gb workload --public &
 opened "an address on its own, as a Kubernetes pod has" "10.231.$third.200:9000 accepts a connection" --network "$n-small" --user 0 --cap-add NET_ADMIN -v "$gb:/gb:ro" --entrypoint sh "$image" -c "ip addr flush dev eth0; ip addr add 10.231.$third.50/32 dev eth0; ip route add 10.231.$third.1 dev eth0; ip route add default via 10.231.$third.1; ip route add 10.231.$third.200/32 dev eth0 2>/dev/null; /gb workload --public --allow route" &
+opened "a system named by a URL without a port" "10.231.$third.200:11211 accepts a connection" --network "$n-small" -e STORE=memcached://far "$n-sealed" /gb workload --public &
+opened "a right to change its network" "CAP_NET_ADMIN" --network "$n-alone" --user 0 --cap-add NET_ADMIN "$n-sealed" /gb workload --public &
+opened "a system on its own machine, named in its settings" "127.0.0.1:5432 accepts a connection" --network "container:$n-beside" -e DB_HOST=127.0.0.1 -e DB_PORT=5432 "$n-sealed" /gb workload --public &
+opened "a direct route to another network" "192.168.50.0/24 on eth0" --network "container:$n-tunnel" "$n-sealed" /gb workload --public &
+(
+    code=0; out=$(sealed --network "container:$n-blocked" "$n-sealed" /gb workload --public) || code=$?
+    expect "demo with a route that refuses its traffic passes" 0 "$code" "PASS" "$out"
+) &
 opened "a volume" "/data is a volume" --network "$n-alone" -v /data "$n-sealed" /gb workload --public &
 opened "a place to put programs" "a program put in /tmp" --network "$n-alone" --tmpfs /tmp:exec "$n-sealed" /gb workload --public &
 opened "a secret" "env:API_TOKEN" --network "$n-alone" -e API_TOKEN=x1 "$n-sealed" /gb workload --public &

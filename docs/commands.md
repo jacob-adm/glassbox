@@ -327,7 +327,8 @@ connect to fails until it is allowed. Linux only.
 | Rule | Also fails when | ID for `--allow` |
 |---|---|---|
 | `program` | A shell can be started (each one found is run once, told to exit); any other program is in the usual folders or on `PATH`; or a program put in the home folder, the working folder, `/tmp`, `/var/tmp` or `/dev/shm` could be | the program's path, `programs` where there are more than 20, or `write:/FOLDER` |
-| `network` | A route leads beyond the service's own network, wherever it goes; the internet can be reached; the service is on more than one network; a system on its own networks, or one that its settings name, accepts a connection | `route`, `internet`, `networks` or `ADDRESS:PORT` |
+| `network` | A route leads beyond the service's own network, wherever it goes; the internet can be reached; the service is on more than one network; a system on its own networks, or one that its settings name, on this machine too, accepts a connection | `route`, `internet`, `networks` or `ADDRESS:PORT` |
+| `control` | The process has, or in a container could gain, rights beyond those Docker gives a container's root, such as `CAP_NET_ADMIN`, with which it can undo its own isolation | `capabilities` |
 | `mount` | A volume can be read | the path |
 
 The route is what covers systems that nobody thought to name: a service without one can reach only
@@ -342,13 +343,25 @@ It connects to 21 common ports on every address of a network of up to 256, or on
 well-known internet addresses, and sends nothing. Run it only where you may do that; an intrusion
 detection system may report it.
 
+In Kubernetes every pod has a route, and a `/dev/shm` in which programs can be started. For a pod to
+pass:
+
+- block its outgoing traffic with a NetworkPolicy, on a network add-on that enforces them, and then
+  use `--allow route`: the systems themselves are still tried
+- mount an `emptyDir` read-only at `/dev/shm`
+- set `automountServiceAccountToken: false`, `runAsNonRoot` and `readOnlyRootFilesystem: true`
+
+`ci/kubernetes.sh` holds a pod that passes.
+
 ### Limits
 
 - `--public` does not try every port, or every address of a large network, which most IPv6 networks
   are. Give the service a network of its own.
 - A system that the settings name is found where a value holds `HOST:PORT` or a URL, or where a name
-  ends in `HOST`, `SERVER`, `ADDR`, `ADDRESS` or `ENDPOINT` (with its `PORT`, if set). Settings kept in
-  files are not read. A name that does not resolve here is not reported.
+  ends in `HOST`, `HOSTS`, `SERVER`, `ADDR`, `ADDRESS` or `ENDPOINT` (with its `PORT`, if set). Settings kept in
+  files are not read. Where a URL has a scheme it does not
+  know and no port, the common ports are tried. Names that do not resolve within 6 seconds are counted
+  in a note, not tried.
 - Where a service has an address on its own, as Kubernetes networks often give a pod, the 256 addresses
   around it are tried and a note says so. Such a service has a route, which fails by itself.
 - Programs outside the usual folders and `PATH` are not listed, and neither is what the service's own

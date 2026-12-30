@@ -52,8 +52,9 @@ persist Lists persistence points (launch agents, systemd units, cron, shell
 
   --json     machine-readable output
   --audit-json
-             reach, persist --since, watch --once: one audit result object
-             (format audit-result/1); exits as --strict or --once does
+             workload, reach, persist --since, watch --once: one audit result
+             object (format audit-result/1); exits as workload without it, or
+             as --strict or --once does
   --strict   reach: exit 1 if any sensitive location is readable or any
              persistence point is writable or creatable
              persist --since: exit 1 if anything was added or changed

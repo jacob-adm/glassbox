@@ -83,8 +83,23 @@ spec:
   policyTypes: [Egress]
   egress: [{to: [{podSelector: {matchLabels: {app: database}}}]}]
 YAML
+# Services that no setting names: in another namespace, one with and one without an address, and enough to be told as one.
+{
+    printf 'apiVersion: v1\nkind: Namespace\nmetadata: {name: other}\n'
+    printf -- '---\napiVersion: v1\nkind: Service\nmetadata: {name: elsewhere, namespace: other}\nspec: {type: ExternalName, externalName: example.com}\n'
+    for s in 'connector ' 'headless clusterIP: None, '; do
+        printf -- '---\napiVersion: v1\nkind: Service\nmetadata: {name: %s, namespace: other}\nspec: {%sports: [{port: 81, targetPort: 5432}]}\n' "${s%% *}" "${s#* }"
+        printf -- '---\napiVersion: discovery.k8s.io/v1\nkind: EndpointSlice\nmetadata: {name: %s, namespace: other, labels: {kubernetes.io/service-name: %s}}\naddressType: IPv4\nports: [{port: 5432}]\nendpoints: [{addresses: ["DATABASE"]}]\n' "${s%% *}" "${s%% *}"
+    done
+    for i in $(seq 12); do printf -- '---\napiVersion: v1\nkind: Service\nmetadata: {name: many-%s}\nspec: {selector: {app: database}, ports: [{port: 7%03d, targetPort: 5432}]}\n' "$i" "$i"; done
+} >"$tmp/services.yaml"
 kubectl wait --for=condition=Ready pod/database --timeout=60s >/dev/null
 database=$(kubectl get pod database -o jsonpath='{.status.podIP}')
+sed "s/DATABASE/$database/" "$tmp/services.yaml" | kubectl apply -f - >/dev/null
+connector=$(kubectl -n other get service connector -o jsonpath='{.spec.clusterIP}'):81
+# The command of docs/commands.md.
+kubectl get services --all-namespaces --no-headers -o custom-columns='A:.metadata.namespace,B:.metadata.name,C:.spec.clusterIPs[*],D:.spec.ports[*].port,E:.spec.ports[*].targetPort' >"$tmp/list"
+kubectl create configmap services --from-file=list="$tmp/list" >/dev/null
 
 # Kubernetes gives every container a /dev/shm in which programs can be started; `pod` puts a
 # read-only one in its place. `witness` shows it without glassbox: it copies a program there and runs it.
@@ -156,24 +171,29 @@ expect() { # NAME POD WANTED-CODE WANTED-TEXT
 }
 
 R=", --allow, route"
+L="$R, --cluster-services, /srv/services/list"
+listed='{name: v, configMap: {name: services}}' listed_at='{name: v, mountPath: /srv/services}'
 # The sealed pod must pass. It runs alone, as kindnet lets some connections through that its policy
 # forbids where many pods connect at once. If it fails on kindnet, it is tried again, three times in
 # all, but only where glassbox reported nothing but connections and a witness saw one let through as
 # well: nc, in the same pod, asks for the cluster's API and the database for as long as glassbox runs.
 watch="for to in \$KUBERNETES_SERVICE_HOST:443 $database:5432; do (while :; do nc -z -w 1 \${to%:*} \${to#*:} && echo \$to; sleep 0.1; done) & done; wait"
 for try in 1 2 3; do
-    (witness=$watch pod "sealed$try" sealed sealed "$R")
+    (witness=$watch volumes=$listed at=$listed_at pod "sealed$try" sealed sealed "$L, --allow, /srv/services")
     finished "sealed$try"
     through=$(kubectl logs "sealed$try" -c witness 2>&1 | sort | uniq -c)
-    other=$(kubectl logs "sealed$try" -c main 2>&1 | grep '^!' | grep -v 'accepts a connection from here' || true)
+    other=$(kubectl logs "sealed$try" -c main 2>&1 | grep '^!' | grep -v 'accepts* a connection from here' || true)
     kubectl delete pod "sealed$try" --wait=false --grace-period=0 --force >/dev/null 2>&1 &
     [ "$code" != 0 ] && [ "$network" = kindnet ] && [ "$try" != 3 ] && [ -n "$through" ] && [ -z "$other" ] || break
     printf 'try %s: the policy let connections through, seen without glassbox:\n%s\n' "$try" "$through"
 done
 verdict "sealed pod passes" 0 "PASS"
+verdict "sealed pod reaches none of the services listed" 0 "services listed were tried"
 
 ( pod route sealed sealed "" ) &
 ( pod open open sealed "$R" ) &
+( volumes=$listed at=$listed_at pod listed open sealed "$L" ) &
+( volumes=$listed at=$listed_at pod each open sealed "$L, --allow, '$connector'" ) &
 ( pod one-hole one-hole sealed "$R" ) &
 ( pod shell sealed shell "$R" ) &
 ( token=true pod token sealed sealed "$R" ) &
@@ -189,6 +209,13 @@ wait
 expect "its route fails until something else is known to stop it" route 1 "a route leads beyond"
 expect "pod without a network policy fails" open 1 "accepts a connection from here"
 expect "pod without a network policy: the database beside it is found, not named" open 1 "$database:5432 accepts"
+expect "without a list, a note says that services were not looked for" open 1 "services were not looked for"
+expect "services that nothing names are told as one" listed 1 "addresses of the cluster's services accept a connection"
+expect "a service without an address is found by its name" listed 1 "$database:5432 accepts a connection from here (headless.other in the cluster)"
+expect "a name for something outside is not tried, and a note says so" listed 1 "1 service(s) listed only stand for another name"
+expect "with one allowed, each is named" each 1 "(many-12.default in the cluster)"
+verdict "the allowed one is named, in another namespace" 1 "$connector accepts a connection from here (connector.other in the cluster)"
+if printf '%s' "$out" | grep -F "$connector" | grep -q '^!'; then echo "WRONG the allowed service still fails"; echo x >"$tmp/wrong"; fi
 expect "pod whose policy lets one system through fails" one-hole 1 "$database:5432 accepts"
 expect "pod with a shell fails" shell 1 "the shell /bin/"
 expect "pod with its service account token fails" token 1 "/serviceaccount/token can be read"

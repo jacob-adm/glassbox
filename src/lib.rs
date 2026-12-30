@@ -1,4 +1,5 @@
 pub mod audit;
+pub mod cluster;
 pub mod json;
 pub mod models;
 pub mod persist;

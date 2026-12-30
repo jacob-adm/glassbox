@@ -10,7 +10,7 @@ use std::process::ExitCode;
 
 const USAGE: &str = "usage: glassbox reach  [--json | --audit-json] [--strict] [--since FILE] [--home DIR]
                       [--services [--service-host HOST]...]
-       glassbox workload [--public] [--deny HOST:PORT | --deny /PATH]... [--allow ID]...
+       glassbox workload [--public [--cluster-services FILE]] [--deny HOST:PORT | --deny /PATH]... [--allow ID]...
                       [--service-host HOST]...
                       [--json | --audit-json] [--home DIR]
        glassbox models [--json] [--home DIR] [--dir DIR]...
@@ -70,6 +70,10 @@ persist Lists persistence points (launch agents, systemd units, cron, shell
              program it can start, any route beyond its own network, any
              system on that network it can connect to, more than one network,
              and any volume. Linux only
+  --cluster-services FILE
+             workload --public: also try each service of a Kubernetes cluster
+             listed in FILE, or on standard input for -. kubectl prints the
+             list; docs/commands.md has the command
   --allow ID workload: accept one finding by the ID it is listed with
   --service-host HOST
              workload, or reach with --services: also try HOST, on the known services' default
@@ -101,6 +105,7 @@ struct Args {
     deny: Vec<String>,
     allow: Vec<String>,
     public: bool,
+    cluster: Option<PathBuf>,
 }
 
 fn main() -> ExitCode {
@@ -210,6 +215,7 @@ fn parse_args(command: &str, args: &[String]) -> Result<Args, String> {
         deny: Vec::new(),
         allow: Vec::new(),
         public: false,
+        cluster: None,
     };
     let mut it = args.iter();
     let mut seen = std::collections::BTreeSet::new();
@@ -230,6 +236,10 @@ fn parse_args(command: &str, args: &[String]) -> Result<Args, String> {
             ("--services", "reach") => a.services = true,
             ("--deny", "workload") => a.deny.push(value()?.to_string_lossy().into_owned()),
             ("--public", "workload") => a.public = true,
+            ("--cluster-services", "workload") => {
+                once(&a.cluster)?;
+                a.cluster = Some(value()?);
+            }
             ("--allow", "workload") => a.allow.push(value()?.to_string_lossy().into_owned()),
             ("--service-host", "reach" | "workload") => a.hosts.push(value()?.to_string_lossy().into_owned()),
             ("--dir", "models") => a.dirs.push(value()?),
@@ -278,6 +288,9 @@ fn parse_args(command: &str, args: &[String]) -> Result<Args, String> {
     }
     if command == "reach" && !a.hosts.is_empty() && !a.services {
         return Err("--service-host needs --services".into());
+    }
+    if a.cluster.is_some() && !a.public {
+        return Err("--cluster-services needs --public".into());
     }
     if a.audit && a.json {
         return Err("--json and --audit-json cannot be used together".into());
@@ -430,8 +443,21 @@ fn print_json(findings: &[Finding], chain: &[(u32, String)], earlier: Option<&Ea
     println!("{{\"chain\":[{}],\"responsible_app\":{app},\"findings\":[{}]{services}}}", chain.join(","), items.join(","));
 }
 
+fn cluster_services(file: &Path) -> Result<Vec<glassbox::cluster::Service>, String> {
+    use std::io::Read;
+    const MOST: u64 = 4 << 20;
+    let mut text = String::new();
+    let from: Box<dyn Read> = if file == Path::new("-") { Box::new(std::io::stdin()) } else { Box::new(std::fs::File::open(file).map_err(|e| format!("--cluster-services {}: {e}", file.display()))?) };
+    let size = from.take(MOST + 1).read_to_string(&mut text).map_err(|e| format!("--cluster-services {}: {e}", file.display()))?;
+    if size as u64 > MOST {
+        return Err("--cluster-services: the list is larger than 4 MiB".into());
+    }
+    glassbox::cluster::services(&text)
+}
+
 fn run_workload(home: &Path, a: &Args) -> ExitCode {
-    let report = match workload::audit(home, &a.deny, &a.hosts, &a.allow, a.public) {
+    let cluster = a.cluster.as_deref().map_or(Ok(Vec::new()), cluster_services);
+    let report = match cluster.and_then(|c| workload::audit(home, &a.deny, &a.hosts, &a.allow, a.public, &c)) {
         Ok(report) => report,
         Err(msg) => {
             eprintln!("{msg}");

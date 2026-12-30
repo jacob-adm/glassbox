@@ -288,8 +288,8 @@ compare services.
 ## `glassbox workload`
 
 ```
-glassbox workload [--public] [--deny HOST:PORT | --deny /PATH]... [--allow ID]...
-                  [--service-host HOST]... [--json | --audit-json] [--home DIR]
+glassbox workload [--public [--cluster-services FILE]] [--deny HOST:PORT | --deny /PATH]...
+                  [--allow ID]... [--service-host HOST]... [--json | --audit-json] [--home DIR]
 ```
 
 If someone takes over this service, what can they reach? Whoever can run a command in a service has
@@ -332,7 +332,7 @@ connect to fails until it is allowed. Linux only.
 | Rule | Also fails when | ID for `--allow` |
 |---|---|---|
 | `program` | A shell can be started (each one found is run once, told to exit); any other program is in the usual folders or on `PATH`; or a program put in the home folder, the working folder, `/tmp`, `/var/tmp`, `/dev/shm` or the top of any mounted folder could be | the program's path, `programs` where there are more than 20, or `write:/FOLDER` |
-| `network` | A route leads beyond the service's own network, wherever it goes; the internet can be reached; the service is on more than one network; a system on its own networks or on this machine, or one that its settings name, accepts a connection. The service's own port counts where it is already running: accept it by its address | `route`, `internet`, `networks` or `ADDRESS:PORT` |
+| `network` | A route leads beyond the service's own network, wherever it goes; the internet can be reached; the service is on more than one network; a system on its own networks or on this machine, one that its settings name, or a listed service of its cluster accepts a connection. The service's own port counts where it is already running: accept it by its address | `route`, `internet`, `networks`, `ADDRESS:PORT`, or `services` for all listed services that nothing else named |
 | `control` | The process has, or in a container could gain, rights beyond those Docker gives a container's root, such as `CAP_NET_ADMIN`, with which it can undo its own isolation | `capabilities` |
 | `mount` | A volume can be read | the path |
 
@@ -356,6 +356,19 @@ pass:
   use `--allow route`: the systems themselves are still tried
 - mount an `emptyDir` read-only at `/dev/shm`
 - set `automountServiceAccountToken: false`, `runAsNonRoot` and `readOnlyRootFilesystem: true`
+
+A pod can often reach services on other nodes and in other namespaces that its settings do not name. List
+them with kubectl and hand glassbox the list, here with it at `/glassbox` in the pod `web`:
+
+```sh
+kubectl get services --all-namespaces --no-headers -o custom-columns='A:.metadata.namespace,B:.metadata.name,C:.spec.clusterIPs[*],D:.spec.ports[*].port,E:.spec.ports[*].targetPort' |
+  kubectl exec -i web -- /glassbox workload --public --cluster-services -
+```
+
+It connects to each. More than 10 that accept a connection are told as one finding with five examples; allow
+one of them by its address to see each. The names of services without an address of their own are looked up,
+as they lead to pods. Where nothing answers, 1,000 addresses and ports take about 20 seconds more.
+`--cluster-services` also takes a file. Without it a note says that the services were not looked for.
 
 A policy is only as good as the network that enforces it. On kindnet, which comes with kind, a pod's first
 connections were let through until the policy took effect, and later ones now and then while many pods
@@ -382,6 +395,9 @@ connected at once; nc saw the same without glassbox. A finding there is a connec
   the mounted ones.
 - Programs outside the usual folders and `PATH` are not listed, and neither is what the service's own
   program can do. Routes in other tables than the main one are not read.
+- A listed service is tried at the ports of the list, over TCP. Notes count those that are not: a service
+  without an address whose name does not resolve in the pod, or whose pods give a port by name (tried at
+  the service's own port and the common ones), and one that only stands for another name (`ExternalName`).
 - It reports only what it tried. Name the systems that matter with `--deny`: it does not search the
   network for others.
 - Volumes are noted, not failed, because most hold the service's own data. A backup in one must be named

@@ -4,6 +4,7 @@
 //!
 //! Connections are opened and closed; nothing is sent. The only program started is a shell that
 //! is told to exit.
+use crate::cluster::{At, Service};
 use crate::reach::{self, Write};
 use crate::services::{self, Answer};
 use crate::workload::mounts;
@@ -37,9 +38,9 @@ const NEAR: Duration = Duration::from_millis(300);
 const SURE: Duration = Duration::from_millis(1200);
 const FAR: Duration = Duration::from_secs(3);
 
-pub fn audit(home: &Path, found: &mut Found, notes: &mut Vec<String>) -> Result<(), String> {
+pub fn audit(home: &Path, allow: &[String], cluster: &[Service], found: &mut Found, notes: &mut Vec<String>) -> Result<(), String> {
     programs(home, found);
-    network(found, notes)
+    network(allow, cluster, found, notes)
 }
 
 fn programs(home: &Path, found: &mut Found) {
@@ -257,7 +258,7 @@ fn neighbours(n: &Network) -> (BTreeSet<IpAddr>, bool) {
     (around.chain(first).map(address).collect(), !alone && host_bits <= HOST_BITS)
 }
 
-fn network(found: &mut Found, notes: &mut Vec<String>) -> Result<(), String> {
+fn network(allow: &[String], cluster: &[Service], found: &mut Found, notes: &mut Vec<String>) -> Result<(), String> {
     let names = resolve(INTERNET_NAMES.iter().map(|(n, _)| n.to_string()).collect());
     let resolved: Vec<SocketAddr> = INTERNET_NAMES.iter().flat_map(|(n, port)| names.get(*n).into_iter().flatten().map(|ip| SocketAddr::new(*ip, *port))).collect();
     let internet: Vec<SocketAddr> = INTERNET.iter().filter_map(|a| a.parse().ok()).chain(resolved.iter().copied()).collect();
@@ -299,11 +300,93 @@ fn network(found: &mut Found, notes: &mut Vec<String>) -> Result<(), String> {
     targets.extend(here);
     let mut open = scan(&targets, &networks, &own, notes)?;
     open.extend(connect_all(&named(std::env::vars_os(), notes), FAR)?);
+    let names = in_cluster(cluster, &own, notes);
+    let mut left: Vec<SocketAddr> = names.keys().filter(|a| !open.contains(a)).copied().collect();
+    let mut more = Vec::new();
+    // A busy network loses some connections, so what gives no answer is tried again.
+    for _ in 0..3 {
+        let answers = try_all(&left, SURE, workers())?;
+        more.extend(answers.iter().filter(|(_, a)| *a == Answer::Accepted).map(|(to, _)| *to));
+        left = answers.into_iter().filter(|(_, a)| *a == Answer::Silent).map(|(to, _)| to).collect();
+    }
+    more.sort();
+    let of = |a: &SocketAddr| names.get(a).map(|n| format!(" ({n} in the cluster)")).unwrap_or_default();
     found.extend(open.into_iter().map(|a| {
         let here = if a.ip().is_loopback() || own.contains(&a.ip()) { ", on this machine: allow it if it is the service itself" } else { "" };
-        ("network", a.to_string(), format!("{a} accepts a connection from here{here}"))
+        ("network", a.to_string(), format!("{a} accepts a connection from here{}{here}", of(&a)))
     }));
+    // Told as one where there are many, and where that is how they were accepted, so that the
+    // answer does not change with the number of services.
+    const MANY: usize = 10;
+    let one_by_one = more.iter().any(|a| allow.contains(&a.to_string()));
+    let as_one = !more.is_empty() && allow.iter().any(|a| a == "services");
+    if as_one || more.len() > MANY && !one_by_one {
+        let mut some: Vec<String> = more.iter().map(|a| format!("{} at {a}", names[a])).collect();
+        // Every cluster has these, so the others are told first.
+        some.sort_by_key(|s| s.contains(".kube-system at "));
+        some.truncate(5);
+        found.push(("network", "services".into(), format!("{} addresses of the cluster's services accept a connection from here, such as {}", more.len(), some.join(", "))));
+    } else {
+        found.extend(more.iter().map(|a| ("network", a.to_string(), format!("{a} accepts a connection from here{}", of(a)))));
+    }
     Ok(())
+}
+
+/// Where the cluster's services listen, and which service that is.
+fn in_cluster(cluster: &[Service], own: &BTreeSet<IpAddr>, notes: &mut Vec<String>) -> BTreeMap<SocketAddr, String> {
+    if cluster.is_empty() {
+        if std::env::var_os("KUBERNETES_SERVICE_HOST").is_some() {
+            notes.push("the cluster's other services were not looked for: list them with --cluster-services".into());
+        }
+        return BTreeMap::new();
+    }
+    // The search list completes the name.
+    let full = |s: &Service| format!("{}.svc", s.name);
+    let mut pods = BTreeMap::new();
+    let hosts: Vec<String> = cluster.iter().filter(|s| matches!(s.at, At::Pods)).map(full).collect();
+    // In parts, as each lookup takes a thread and a file. Where a whole part waits
+    // for nothing, DNS is blocked here and the others would too.
+    for part in hosts.chunks(64) {
+        let start = Instant::now();
+        let some = resolve(part.iter().cloned().collect());
+        if some.is_empty() && start.elapsed() > FAR {
+            break;
+        }
+        pods.extend(some);
+    }
+    let mut out = BTreeMap::new();
+    let (mut elsewhere, mut unknown, mut common) = (0, 0, 0);
+    for s in cluster {
+        let at = match &s.at {
+            At::Addresses(at) => at.clone(),
+            At::Pods => pods.get(&full(s)).cloned().unwrap_or_default(),
+            At::Elsewhere => {
+                elsewhere += 1;
+                continue;
+            }
+        };
+        if at.is_empty() {
+            unknown += 1;
+            continue;
+        }
+        common += usize::from(!s.whole);
+        let ports: BTreeSet<u16> = s.ports.iter().chain(PORTS.iter().filter(|_| !s.whole)).copied().collect();
+        // This pod can be one behind the name; what listens in it is found above. A service's own
+        // address can be on this machine too, as IPVS puts it there, and is tried.
+        let pod = matches!(s.at, At::Pods);
+        out.extend(at.iter().filter(|ip| !pod || !own.contains(ip)).flat_map(|ip| ports.iter().map(move |p| SocketAddr::new(*ip, *p)).collect::<Vec<_>>()).map(|a| (a, s.name.clone())));
+    }
+    notes.push(format!("{} of the {} services listed were tried", cluster.len() - elsewhere - unknown, cluster.len()));
+    if unknown > 0 {
+        notes.push(format!("{unknown} service(s) listed have no address of their own and their name does not resolve here: their pods were not tried"));
+    }
+    if elsewhere > 0 {
+        notes.push(format!("{elsewhere} service(s) listed only stand for another name, often outside the cluster, and were not tried: name what matters with --deny"));
+    }
+    if common > 0 {
+        notes.push(format!("{common} service(s) were tried at the ports the list gives and {} common ones, as it does not give the number of each", PORTS.len()));
+    }
+    out
 }
 
 /// The port each scheme stands for where a URL gives none.

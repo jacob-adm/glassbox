@@ -83,6 +83,18 @@ fn a_secret_is_named_never_shown_and_can_be_allowed() {
     assert!(out.contains("--allow env:TYPO matched nothing"), "{out}");
 }
 
+#[test]
+fn an_audit_result_says_what_was_not_checked() {
+    let (code, out, _) = workload(&scratch("notes"), &[], &["--audit-json", "--allow", "env:TYPO"]);
+    for note in ["no off-limits system was named; name them with --deny HOST:PORT or --deny /PATH", "--allow env:TYPO matched nothing"] {
+        let finding = format!("{{\"rule\":\"glassbox.workload.note\",\"severity\":\"info\",\"message\":\"{note}\",\"evidence\":{{\"path\":\"workload\"}},\"record\":{{\"note\":\"{note}\"}}}}");
+        assert!(out.contains(&finding), "{out}");
+    }
+    // Only a finding that is not allowed fails the run; a note does not.
+    assert_eq!(code, i32::from(out.contains("\"severity\":\"high\"")), "{out}");
+    assert!(out.contains(&format!("\"exit\":{code},")) && out.contains("\"errors\":[]"), "{out}");
+}
+
 #[cfg(not(target_os = "linux"))]
 #[test]
 fn public_is_refused_where_it_cannot_be_checked() {

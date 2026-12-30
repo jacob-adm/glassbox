@@ -19,8 +19,7 @@ found. Only `watch --pause` acts by itself: it pauses the agent it watches.
 [The study](https://github.com/jacob-adm/glassbox/blob/main/docs/public-demo-study.md)
 records what my tools missed, what was added and how it was tested.
 
-Status: 0.11.0. Five commands: `workload`, `reach`, `models`, `persist` and `watch`. `workload` and
-`reach --services` are on `main` and not yet in a release.
+Status: 0.12.0. Five commands: `workload`, `reach`, `models`, `persist` and `watch`.
 
 It is one of six audit tools that print the same result format with `--audit-json`.
 [suite-gate](https://github.com/jacob-adm/suite-gate) runs them together, as a command, a GitHub
@@ -56,7 +55,7 @@ brew install jacob-adm/tap/glassbox
 Or download the archive for your platform from the
 [latest release](https://github.com/jacob-adm/glassbox/releases/latest), check it against
 `SHA256SUMS`, and put `glassbox` on your `PATH`. Builds: macOS on Apple silicon, Linux x86-64 and
-Linux ARM64 (glibc 2.31 or later).
+Linux ARM64. The Linux builds run on any distribution, also Alpine.
 
 Or build from a clone of this repository:
 
@@ -123,7 +122,7 @@ before it continues. Transcripts are read for structure only; their content is n
 | `glassbox workload --deny HOST:PORT` | Also fail when that system accepts a connection; `--deny /PATH` when that path can be read |
 | `glassbox workload --allow ID` | Accept one finding by the name printed with it |
 | `glassbox workload --public` | For a service strangers can log in to: also fail on any program, route or neighbouring system it can use. Linux only |
-| `glassbox workload --audit-json` | The same findings as one audit result object, without the notes on what was not checked; `--json` has both |
+| `glassbox workload --audit-json` | The same findings as one audit result object, with the notes on what was not checked |
 | `glassbox reach` | Report what a process started like this one can read, and which persistence points it can write or create |
 | `glassbox reach --json` | The same report as JSON, for scripts and agent tooling |
 | `glassbox reach --strict` | Exit 1 if any sensitive location is readable or any persistence point is writable or creatable |

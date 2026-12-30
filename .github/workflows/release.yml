@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15]
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -31,6 +31,9 @@ jobs:
       - run: cargo build --release --locked
         env:
           RUSTFLAGS: ${{ runner.os == 'Linux' && '-C target-feature=+crt-static' || '' }}
+      - name: The Linux build runs on Alpine, which has another C library
+        if: runner.os == 'Linux'
+        run: docker run --rm --network none -v "$PWD/target/release/glassbox:/glassbox:ro" alpine /glassbox --version
       - run: cargo package --locked
       - uses: actions/upload-artifact@v4
         with:

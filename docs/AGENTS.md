@@ -38,12 +38,11 @@ What could someone reach who takes over a service? Run it where the service runs
 only where you may open connections (`--public` tries the network around it):
 
 ```sh
-glassbox workload --json
+glassbox workload --audit-json
 ```
 
-The object holds `pass`, `findings` and `notes`. Report the notes too: they say what was not checked, and
-`--audit-json` leaves them out. `workload` is not in release 0.11.0, where it prints the usage text and
-exits 2; until the next release, build glassbox from `main`.
+Report the `glassbox.workload.note` findings too: they say what was not checked. `workload` needs 0.12.0 or
+later.
 
 What did a session leave behind that runs later? Save a snapshot first, compare after:
 
@@ -63,13 +62,15 @@ and runs of failed tool calls, and reports each as a finding at its transcript l
 
 | Command | Rule | Severity |
 | --- | --- | --- |
+| `workload` | `glassbox.workload.RULE`, for example `glassbox.workload.secret` | `high`; `info` where `--allow` accepts it |
+| `workload`, note | `glassbox.workload.note` | `info` |
 | `reach` | `glassbox.reach.RESULT`, for example `glassbox.reach.readable` | `high` for a sensitive location that is `readable` or `partly-readable`; `info` otherwise |
 | `reach`, persistence point | `glassbox.reach.write.RESULT`, for example `glassbox.reach.write.writable` | `high` for `writable` and `creatable`; `info` otherwise |
 | `persist --since` | `glassbox.persist.CHANGE`: `added`, `changed` or `removed` | `high` for `added` and `changed`; `info` for `removed` |
 | `watch --once` | `glassbox.watch.KIND`: `loop`, `spike` or `failures` | `medium` |
 
 For `reach` and `persist` the severity follows exactly what `--strict` fails on, so the exit status
-is the one `--strict` gives; for `watch --once` it is the one `--once` gives. Each `message` is one sentence, for example `Sensitive location ~/.ssh (credentials) is
+is the one `--strict` gives; for `workload` and `watch --once` it is the one they give without `--audit-json`. Each `message` is one sentence, for example `Sensitive location ~/.ssh (credentials) is
 readable` or `Persistence point ~/.zshrc (shell startup) changed since the snapshot`. `evidence`
 holds `path`. [Commands](commands.md#audit-result-output) has the full format.
 

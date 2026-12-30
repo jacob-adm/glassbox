@@ -52,8 +52,9 @@ persist Lists persistence points (launch agents, systemd units, cron, shell
 
   --json     machine-readable output
   --audit-json
-             reach, persist --since, watch --once: one audit result object
-             (format audit-result/1); exits as --strict or --once does
+             workload, reach, persist --since, watch --once: one audit result
+             object (format audit-result/1); exits as workload without it, or
+             as --strict or --once does
   --strict   reach: exit 1 if any sensitive location is readable or any
              persistence point is writable or creatable
              persist --since: exit 1 if anything was added or changed
@@ -442,7 +443,8 @@ fn run_workload(home: &Path, a: &Args) -> ExitCode {
     };
     if a.audit {
         let out: Vec<audit::Finding> = report.findings.iter()
-            .map(|f| audit::workload_finding(f.rule, &f.id, &f.message, f.allowed, record(f))).collect();
+            .map(|f| audit::workload_finding(f.rule, &f.id, &f.message, f.allowed, record(f)))
+            .chain(report.notes.iter().map(|n| audit::workload_note(n))).collect();
         return print_audit(&home.display().to_string(), &out, &[]);
     }
     let failed = report.findings.iter().filter(|f| !f.allowed).count();

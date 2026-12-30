@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.12.0 - 2026-12-30
 
 - `workload` answers, for a server or container, what someone who takes over the service can reach. It
   fails on off-limits systems named with `--deny` that accept a connection, readable secrets, folders
@@ -8,7 +8,8 @@
   services without a login. `--allow ID` accepts one finding. `--public`, for a service strangers can
   log in to, also fails on any program it could start, any route beyond its own network, more than one network,
   volumes and any system
-  beside the service that accepts a connection, without their being named.
+  beside the service that accepts a connection, without their being named. `--audit-json` includes the
+  notes, such as those on what was not checked, as `info` findings.
 - The Linux builds hold their C library, so one binary runs on any distribution, also Alpine.
 - `reach --services` lists known local services (Phoenix, InfluxDB, RabbitMQ, Ollama, Grafana,
   Prometheus, Loki, Redis, MQTT) and Docker sockets that answer without a login. The result comes

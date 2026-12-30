@@ -136,7 +136,7 @@ is not available, and the JSON `chain` is empty.
 
 ### Audit result output
 
-`--audit-json`, for `reach`, `persist --since` and `watch --once`, prints one JSON object on one line in the
+`--audit-json`, for `reach`, `workload`, `persist --since` and `watch --once`, prints one JSON object on one line in the
 audit result format (`audit-result/1`), for a CI job or an agent that runs several audit tools
 and reads their results the same way. Each `--json` record becomes a finding with a rule id, a
 severity, one sentence and its evidence, and is kept unchanged under `record`. One finding of
@@ -154,6 +154,8 @@ where `name` is the home directory audited (`--home DIR` or `$HOME`).
 |---|---|---|
 | `reach` | `glassbox.reach.RESULT`, for example `glassbox.reach.readable` | `high` for a sensitive location that is `readable` or `partly-readable`; `info` for every other result |
 | `reach`, persistence point | `glassbox.reach.write.RESULT`, for example `glassbox.reach.write.writable` | `high` for `writable` and `creatable`; `info` for every other result |
+| `workload` | `glassbox.workload.RULE`, for example `glassbox.workload.secret` | `high`; `info` once allowed with `--allow` |
+| `workload`, note | `glassbox.workload.note` | `info` |
 | `persist --since` | `glassbox.persist.CHANGE`: `added`, `changed` or `removed` | `high` for `added` and `changed`; `info` for `removed` |
 | `watch --once` | `glassbox.watch.KIND`: `loop`, `spike` or `failures` | `medium`: the agent's behaviour, not an exposure |
 
@@ -314,6 +316,9 @@ setting says nothing about the real one.
 Exit status: 0 nothing found that is not allowed, 1 something is, 2 the check could not be made.
 A `--deny` name that does not resolve is status 2, as it may be a typing mistake; give the IP address
 where the service is not meant to resolve it. An `--allow` that matches nothing is noted.
+
+The notes say, among other things, what was not checked. With `--audit-json` each note is an `info`
+finding with the rule `glassbox.workload.note`; it does not change the exit status.
 
 Only connections are opened to a `--deny` address; nothing is sent. No value of a secret is printed,
 files are opened and not read, and nothing is written.

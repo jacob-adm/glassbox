@@ -1,28 +1,31 @@
 #!/bin/sh
 # SPDX-License-Identifier: Apache-2.0
 # Check `glassbox workload` in real containers: a badly isolated server must fail, the same server
-# isolated must pass, and ordinary images must pass with their default settings.
+# isolated must pass, and ordinary images must pass with their default settings. With --public, a
+# sealed demo must pass and the same demo with any one opening must fail.
 #
 #   ci/containers.sh PATH-TO-A-LINUX-GLASSBOX [IMAGE...]    # images: alpine python:3-slim nginx
 #
 # Needs Docker. Everything it starts is named glassbox-check-PID and removed at the end.
 set -eu
-[ $# -ge 1 ] || { sed -n '3,9p' "$0"; exit 2; }
+[ $# -ge 1 ] || { sed -n '3,10p' "$0"; exit 2; }
 gb=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 shift
 [ $# -gt 0 ] || set -- alpine python:3-slim nginx
 n=glassbox-check-$$
-status=0
+tmp=$(mktemp -d)
 clean() {
-    docker rm -f "$n-backup" "$n-bad" >/dev/null 2>&1 || true
-    docker network rm "$n-internal" "$n-public" >/dev/null 2>&1 || true
+    docker rm -f "$n-backup" "$n-bad" "$n-two" >/dev/null 2>&1 || true
+    docker rmi -f "$n-sealed" >/dev/null 2>&1 || true
+    rm -rf "$tmp"
+    docker network rm "$n-internal" "$n-public" "$n-alone" >/dev/null 2>&1 || true
 }
 trap clean EXIT
 expect() { # NAME WANTED-EXIT GOT TEXT-WANTED OUTPUT
     if [ "$2" = "$3" ] && printf '%s' "$5" | grep -qF -- "$4"; then
-        echo "ok    $1"
+        echo "ok    $1" >>"$tmp/results"
     else
-        echo "WRONG $1: exit $3, wanted $2 and '$4'"; printf '%s\n' "$5"; status=1
+        printf "WRONG %s: exit %s, wanted %s and '%s'\n%s\n" "$1" "$3" "$2" "$4" "$5" >>"$tmp/results"
     fi
 }
 image=$1
@@ -46,8 +49,56 @@ code=0; out=$(run -v /var/run/docker.sock:/var/run/docker.sock "$image" workload
 expect "Docker socket fails" 1 "$code" "Docker API answers" "$out"
 code=0; out=$(run -v "$(dirname "$gb"):/backups:ro" "$image" workload --allow /gb) || code=$?
 expect "host folder fails" 1 "$code" "/backups comes from the host and can be read" "$out"
+
+# Ways a container can hold more than it seems to.
+mkdir -p "$tmp/host/volumes/backups" "$tmp/mixed/daily" "$tmp/secrets/cloud/account"
+echo x >"$tmp/host/volumes/backups/a"; echo x >"$tmp/mixed/daily/db.sql"; echo x >"$tmp/secrets/cloud/account/token"
+echo x >"$tmp/mixed/.lock"; chmod 600 "$tmp/mixed/.lock"
+case_fails() { # NAME TEXT-WANTED DOCKER-ARGS...
+    name=$1; text=$2; shift 2
+    code=0; out=$(run "$@") || code=$?
+    expect "$name fails" 1 "$code" "$text" "$out"
+}
+case_fails "Docker socket at another path" "/tmp/engine.sock accepts" -v /var/run/docker.sock:/tmp/engine.sock "$image" workload --allow /gb &
+case_fails "secret in a subfolder" "/run/secrets/cloud/account/token can be read" -v "$tmp/secrets:/run/secrets:ro" "$image" workload --allow /gb &
+case_fails "host folder with volumes in its path" "/b comes from the host" -v "$tmp/host/volumes/backups:/b" "$image" workload --allow /gb &
+case_fails "off-limits folder with one refused file" "/srv/backups can be reached" --user 65534 -v "$tmp/mixed:/srv/backups" "$image" workload --allow /gb --deny /srv/backups &
+case_fails "password that is a number" "env:DB_PASSWORD" -e DB_PASSWORD=12345678 "$image" workload --allow /gb &
+case_fails "key that starts with a slash" "env:AWS_SECRET_ACCESS_KEY" -e AWS_SECRET_ACCESS_KEY=/abcDEF/xyz123 "$image" workload --allow /gb &
+case_fails "PGPASSWORD" "env:PGPASSWORD" -e PGPASSWORD=x1 "$image" workload --allow /gb &
+case_fails "AWS container role" "hands out this machine's credentials" -e AWS_CONTAINER_CREDENTIALS_RELATIVE_URI=/v2/x "$image" workload --allow /gb &
+code=0; out=$(docker run --rm --network "$n-public" -v "$gb:/gb:ro" --tmpfs /etc/app --entrypoint sh "$image" -c 'echo x >/etc/app/db-password; /gb workload --allow /gb' 2>&1) || code=$?
+expect "secret in a folder kept in memory fails" 1 "$code" "/etc/app/db-password can be read" "$out"
+
+# A demo that strangers can log in to: an image that holds one program and nothing else.
+cp "$gb" "$tmp/gb"
+tar -C "$tmp" -cf - gb | docker import - "$n-sealed" >/dev/null
+docker network create --internal "$n-alone" >/dev/null
+sealed() { docker run --rm --read-only --user 65534 "$@" 2>&1; }
+code=0; out=$(sealed --network "$n-alone" "$n-sealed" /gb workload --public) || code=$?
+expect "sealed demo passes" 0 "$code" "PASS" "$out"
+opened() { # NAME TEXT-WANTED DOCKER-ARGS...
+    name=$1; text=$2; shift 2
+    code=0; out=$(sealed "$@") || code=$?
+    expect "demo with $name fails" 1 "$code" "$text" "$out"
+}
+opened "a shell" "the shell /bin/" --network "$n-alone" -v "$gb:/gb:ro" --entrypoint /gb "$image" workload --public --allow /gb &
+opened "internet access" "the internet can be reached" --network "$n-public" "$n-sealed" /gb workload --public &
+opened "an internal system beside it, not named" "$ip:9000 accepts a connection" --network "$n-internal" "$n-sealed" /gb workload --public &
+opened "a volume" "/data is a volume" --network "$n-alone" -v /data "$n-sealed" /gb workload --public &
+opened "a place to put programs" "a program put in /tmp" --network "$n-alone" --tmpfs /tmp:exec "$n-sealed" /gb workload --public &
+opened "a secret" "env:API_TOKEN" --network "$n-alone" -e API_TOKEN=x1 "$n-sealed" /gb workload --public &
+docker create --name "$n-two" --read-only --user 65534 --network "$n-alone" "$n-sealed" /gb workload --public >/dev/null
+docker network connect "$n-internal" "$n-two"
+code=0; out=$(docker start -a "$n-two" 2>&1) || code=$?
+expect "demo on two networks fails" 1 "$code" "the service is on 2 networks" "$out"
+
 for i in "$@"; do
-    code=0; out=$(run "$i" workload --allow /gb) || code=$?
-    expect "$i with its default settings passes" 0 "$code" "PASS" "$out"
+    (
+        code=0; out=$(run "$i" workload --allow /gb) || code=$?
+        expect "$i with its default settings passes" 0 "$code" "PASS" "$out"
+    ) &
 done
-exit $status
+wait
+sort "$tmp/results"
+if grep -q '^WRONG' "$tmp/results"; then exit 1; fi

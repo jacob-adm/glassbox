@@ -25,7 +25,12 @@ glassbox workload --deny 10.0.4.12:22 --deny backups.internal:443 --deny /srv/ba
 It fails when an off-limits system accepts a connection, and on readable secrets, folders mounted
 from the host, a cloud metadata service that answers, administrator rights, a Docker socket and
 known services that answer without a login. What the service is meant to have is accepted by name,
-for example `--allow env:DB_PASSWORD`. See
+for example `--allow env:DB_PASSWORD`.
+
+For a service that strangers can log in to, such as a demo with a published administrator login, use
+`glassbox workload --public`. It treats every user as an intruder, so nothing has to be named: it also
+fails on a shell, internet access, a second network, and any system beside the service that accepts a
+connection. See
 [docs/commands.md](https://github.com/jacob-adm/glassbox/blob/main/docs/commands.md#glassbox-workload)
 for what it cannot see.
 

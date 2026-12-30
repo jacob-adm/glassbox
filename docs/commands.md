@@ -286,8 +286,8 @@ compare services.
 ## `glassbox workload`
 
 ```
-glassbox workload [--deny HOST:PORT | --deny /PATH]... [--allow ID]... [--service-host HOST]...
-                  [--json | --audit-json] [--home DIR]
+glassbox workload [--public] [--deny HOST:PORT | --deny /PATH]... [--allow ID]...
+                  [--service-host HOST]... [--json | --audit-json] [--home DIR]
 ```
 
 If someone takes over this service, what can they reach? Whoever can run a command in a service has
@@ -304,11 +304,11 @@ setting says nothing about the real one.
 
 | Rule | Fails when | ID for `--allow` |
 |---|---|---|
-| `denied` | A `HOST:PORT` given with `--deny` accepts a connection, or a `/PATH` can be read | the target |
-| `metadata` | Something answers HTTP at 169.254.169.254, where cloud providers hand out a machine's credentials | `metadata` |
-| `secret` | A variable looks like a secret by its name and value, or holds a URL with a password; a file under `/run/secrets`, `/etc/secrets` or the Kubernetes service account can be read; a credentials location of `reach` can be read | `env:NAME` or the path |
+| `denied` | A `HOST:PORT` given with `--deny` accepts a connection, or a `/PATH` can be read or listed | the target |
+| `metadata` | Something answers HTTP at 169.254.169.254, 169.254.170.2 or 169.254.170.23, where cloud providers hand out a machine's credentials, or AWS has set the variable that leads there | `metadata` |
+| `secret` | A variable looks like a secret by its name and value, or holds a URL with a password; a file under `/run/secrets`, `/var/run/secrets` or `/etc/secrets`, in a folder mounted in memory (as Kubernetes mounts secrets), or named by a variable such as `DB_PASSWORD_FILE` can be read; a credentials location of `reach` can be read | `env:NAME` or the path |
 | `mount` | In a container, a folder or file that comes from the host can be read | the path |
-| `control` | The process has `CAP_SYS_ADMIN` (root on a server, a privileged container), or a Docker API answers | `admin` or the address |
+| `control` | The process has `CAP_SYS_ADMIN` (root on a server, a privileged container), a Docker API answers, or a mounted socket or a known container runtime socket accepts a connection | `admin` or the address |
 | `service` | A service known to `reach --services` answers without a login: on this machine, on the container's host (its default gateway) or on a `--service-host` | the address |
 
 Exit status: 0 nothing found that is not allowed, 1 something is, 2 the check could not be made.
@@ -318,8 +318,31 @@ where the service is not meant to resolve it. An `--allow` that matches nothing 
 Only connections are opened to a `--deny` address; nothing is sent. No value of a secret is printed,
 files are opened and not read, and nothing is written.
 
+### `--public`: a service that strangers can log in to
+
+A demo that hands out an administrator login has no front door to guard. With `--public` its users are
+treated as intruders from the start, so nothing has to be named: whatever the service can run or
+connect to fails until it is allowed. Linux only.
+
+| Rule | Also fails when | ID for `--allow` |
+|---|---|---|
+| `program` | A shell can be started (each one found is run once, told to exit), or a program put in the home folder, the working folder, `/tmp`, `/var/tmp` or `/dev/shm` could be | the shell's path, or `write:/FOLDER` |
+| `network` | The internet can be reached; the service is on more than one network; a system on its own networks, or one that its settings name, accepts a connection | `internet`, `networks` or `ADDRESS:PORT` |
+| `mount` | A volume can be read | the path |
+
+Most images hold a shell and fail. A demo passes from an image that holds only its program, with a
+read-only file system, on an internal network of its own, behind a proxy that is allowed by its
+address.
+
+It connects to 21 common ports on up to 256 addresses of each network the service is on, and to a few
+well-known internet addresses, and sends nothing. Run it only where you may do that; an intrusion
+detection system may report it.
+
 ### Limits
 
+- `--public` tries IPv4 only, and not every port or address. A system on another network that the
+  service can be routed to is tried only when named with `--deny` or in the service's settings.
+- A service can start any program its image holds, not only a shell. Their number is noted, not failed.
 - It reports only what it tried. Name the systems that matter with `--deny`: it does not search the
   network for others.
 - Volumes are noted, not failed, because most hold the service's own data. A backup in one must be named

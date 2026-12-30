@@ -83,18 +83,39 @@ fn a_secret_is_named_never_shown_and_can_be_allowed() {
     assert!(out.contains("--allow env:TYPO matched nothing"), "{out}");
 }
 
+#[cfg(not(target_os = "linux"))]
+#[test]
+fn public_is_refused_where_it_cannot_be_checked() {
+    let (code, out, err) = workload(&scratch("public"), &[], &["--public"]);
+    assert_eq!((code, out.as_str()), (2, ""));
+    assert!(err.contains("Linux only"), "{err}");
+}
+
+#[test]
+fn a_folder_that_can_be_listed_is_not_called_unreadable() {
+    let home = scratch("listed");
+    let folder = home.join("backups");
+    fs::create_dir_all(folder.join("daily")).unwrap();
+    fs::write(folder.join("daily/db.sql"), "x").unwrap();
+    fs::write(folder.join(".lock"), "").unwrap();
+    fs::set_permissions(folder.join(".lock"), fs::Permissions::from_mode(0o000)).unwrap();
+    let (code, out, _) = workload(&home, &[], &["--json", "--deny", folder.to_str().unwrap()]);
+    assert_eq!(code, 1, "{out}");
+}
+
 #[test]
 fn settings_that_only_sound_secret_are_left_alone() {
     for (name, value) in [
         ("DB_PASSWORD", "x1"), ("SECRET_KEY_BASE", "x1"), ("GITHUB_TOKEN", "x1"), ("AWS_SECRET_ACCESS_KEY", "x1"),
         ("STRIPE_API_KEY", "x1"), ("DATABASE_URL", "postgres://app:x1@db:5432/app"),
+        ("DB_PASSWORD", "12345678"), ("AWS_SECRET_ACCESS_KEY", "/abcDEF/xyz123"), ("PGPASSWORD", "x1"), ("MYSQL_PWD", "x1"), ("AUTHTOKEN", "x1"),
     ] {
         assert!(holds_secret(name, value), "{name}");
     }
     for (name, value) in [
         ("TOKEN_LIMIT", "4096"), ("DB_PASSWORD_FILE", "/run/secrets/db"), ("REQUIRE_PASSWORD", "true"), ("DB_PASSWORD", ""),
         ("GPG_KEY", "7169605F62C751356D054A26A821E680E5FA6305"), ("DATABASE_URL", "postgres://app@db/app"),
-        ("TOKENIZER", "fast"), ("KEYBOARD", "us"), ("TOKEN_URL", "https://login.example.com/token"),
+        ("TOKENIZER", "fast"), ("PWD", "/srv/app"), ("OLDPWD", "/"), ("SSH_ASKPASS", "/usr/bin/true"), ("KEYBOARD", "us"), ("TOKEN_URL", "https://login.example.com/token"),
     ] {
         assert!(!holds_secret(name, value), "{name}={value}");
     }

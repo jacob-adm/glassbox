@@ -10,7 +10,8 @@ use std::process::ExitCode;
 
 const USAGE: &str = "usage: glassbox reach  [--json | --audit-json] [--strict] [--since FILE] [--home DIR]
                       [--services [--service-host HOST]...]
-       glassbox workload [--deny HOST:PORT | --deny /PATH]... [--allow ID]... [--service-host HOST]...
+       glassbox workload [--public] [--deny HOST:PORT | --deny /PATH]... [--allow ID]...
+                      [--service-host HOST]...
                       [--json | --audit-json] [--home DIR]
        glassbox models [--json] [--home DIR] [--dir DIR]...
        glassbox persist [--save FILE | --since FILE [--strict]] [--json | --audit-json] [--home DIR] [--repo DIR]...
@@ -63,6 +64,10 @@ persist Lists persistence points (launch agents, systemd units, cron, shell
              returned. With --strict, exit 1 if any is open
   --deny X   workload: fail if HOST:PORT accepts a connection or /PATH can be
              read; name your backups, databases and internal systems
+  --public   workload: for a service strangers can log in to, such as a demo.
+             Everything counts as off limits: fail also on a shell it can
+             start, any system on its networks or the internet it can connect
+             to, more than one network, and any volume. Linux only
   --allow ID workload: accept one finding by the ID it is listed with
   --service-host HOST
              workload, or reach with --services: also try HOST, on the known services' default
@@ -93,6 +98,7 @@ struct Args {
     hosts: Vec<String>,
     deny: Vec<String>,
     allow: Vec<String>,
+    public: bool,
 }
 
 fn main() -> ExitCode {
@@ -201,6 +207,7 @@ fn parse_args(command: &str, args: &[String]) -> Result<Args, String> {
         hosts: Vec::new(),
         deny: Vec::new(),
         allow: Vec::new(),
+        public: false,
     };
     let mut it = args.iter();
     let mut seen = std::collections::BTreeSet::new();
@@ -220,6 +227,7 @@ fn parse_args(command: &str, args: &[String]) -> Result<Args, String> {
             }
             ("--services", "reach") => a.services = true,
             ("--deny", "workload") => a.deny.push(value()?.to_string_lossy().into_owned()),
+            ("--public", "workload") => a.public = true,
             ("--allow", "workload") => a.allow.push(value()?.to_string_lossy().into_owned()),
             ("--service-host", "reach" | "workload") => a.hosts.push(value()?.to_string_lossy().into_owned()),
             ("--dir", "models") => a.dirs.push(value()?),
@@ -421,7 +429,7 @@ fn print_json(findings: &[Finding], chain: &[(u32, String)], earlier: Option<&Ea
 }
 
 fn run_workload(home: &Path, a: &Args) -> ExitCode {
-    let report = match workload::audit(home, &a.deny, &a.hosts, &a.allow) {
+    let report = match workload::audit(home, &a.deny, &a.hosts, &a.allow, a.public) {
         Ok(report) => report,
         Err(msg) => {
             eprintln!("{msg}");

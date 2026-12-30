@@ -14,10 +14,16 @@ use std::time::Duration;
 
 const CONNECT: Duration = Duration::from_secs(3);
 /// The address at which AWS, Google Cloud, Azure and others hand a machine its identity.
-const METADATA: &str = "169.254.169.254:80";
+/// The other two hand AWS containers their role: ECS and Fargate, and EKS Pod Identity.
+const METADATA: &[&str] = &["169.254.169.254:80", "169.254.170.2:80", "169.254.170.23:80"];
+/// Set by AWS in a container that has a role; the credentials are one request away.
+const METADATA_VARIABLES: &[&str] = &["AWS_CONTAINER_CREDENTIALS_RELATIVE_URI", "AWS_CONTAINER_CREDENTIALS_FULL_URI"];
+/// Control sockets of container runtimes, besides the Docker ones `services` asks.
+const RUNTIME_SOCKETS: &[&str] = &["/run/containerd/containerd.sock", "/run/podman/podman.sock", "/run/crio/crio.sock", "/run/docker.sock"];
 
 pub struct Finding {
-    /// The rule: `denied`, `metadata`, `secret`, `mount`, `control` or `service`.
+    /// The rule: `denied`, `metadata`, `secret`, `mount`, `control`, `service`, and with --public
+    /// also `program` and `network`.
     pub rule: &'static str,
     /// What --allow takes, such as `env:DB_PASSWORD`.
     pub id: String,
@@ -56,16 +62,23 @@ fn denied(text: &str) -> Result<Denied, String> {
     if addrs.is_empty() { Err(format!("--deny {text}: no address")) } else { Ok(Denied::Address(text.to_string(), addrs)) }
 }
 
-pub fn audit(home: &Path, deny: &[String], hosts: &[String], allow: &[String]) -> Result<Report, String> {
+type Found = Vec<(&'static str, String, String)>;
+
+pub fn audit(home: &Path, deny: &[String], hosts: &[String], allow: &[String], public: bool) -> Result<Report, String> {
+    if public && !cfg!(target_os = "linux") {
+        return Err("--public can be checked on Linux only: run it in the container or on the server".into());
+    }
     let deny: Vec<Denied> = deny.iter().map(|d| denied(d)).collect::<Result<_, _>>()?;
-    let mut found: Vec<(&'static str, String, String)> = Vec::new();
+    let mut found: Found = Vec::new();
     let mut notes = Vec::new();
 
     for d in &deny {
         match d {
             Denied::Path(p) => match reach::probe(Path::new(p)) {
-                Reach::Readable | Reach::Partial => found.push(("denied", p.clone(), format!("{p} can be read"))),
-                other => notes.push(format!("{p} cannot be read ({})", other.as_str())),
+                Reach::Absent => notes.push(format!("{p} is not present")),
+                refused @ (Reach::DeniedPermissions | Reach::DeniedPrivacy) => notes.push(format!("{p} cannot be read ({})", refused.as_str())),
+                // A folder that can be listed counts: what lies deeper may be readable.
+                other => found.push(("denied", p.clone(), format!("{p} can be reached ({})", other.as_str()))),
             },
             Denied::Address(name, addrs) => match addrs.iter().find(|a| TcpStream::connect_timeout(a, CONNECT).is_ok()) {
                 Some(_) => found.push(("denied", name.clone(), format!("{name} accepts a connection from here"))),
@@ -73,19 +86,22 @@ pub fn audit(home: &Path, deny: &[String], hosts: &[String], allow: &[String]) -
             },
         }
     }
-    if deny.is_empty() {
+    if deny.is_empty() && !public {
         notes.push("no off-limits system was named; name them with --deny HOST:PORT or --deny /PATH".into());
     }
 
-    let metadata: SocketAddr = METADATA.parse().map_err(|_| "metadata address")?;
-    if services::answers_http(metadata) {
-        found.push(("metadata", "metadata".into(), format!("the cloud metadata service answers at {}, which can hand out this machine's cloud credentials", metadata.ip())));
+    let answers = METADATA.iter().filter_map(|m| m.parse().ok()).find(|m| services::answers_http(*m)).map(|m: SocketAddr| m.ip().to_string());
+    let named = METADATA_VARIABLES.iter().find(|v| std::env::var_os(v).is_some()).map(|v| v.to_string());
+    if let Some(at) = answers.or(named) {
+        found.push(("metadata", "metadata".into(), format!("the cloud provider hands out this machine's credentials ({at})")));
     }
 
     for (name, value) in std::env::vars_os() {
         let (name, value) = (name.to_string_lossy(), value.to_string_lossy());
         if holds_secret(&name, &value) {
             found.push(("secret", format!("env:{name}"), format!("environment variable {name} looks like a secret")));
+        } else if sounds_secret(&name) && value.starts_with('/') && Path::new(&*value).is_file() && reach::probe(Path::new(&*value)) == Reach::Readable {
+            found.push(("secret", value.to_string(), format!("{value}, named by {name}, can be read")));
         }
     }
     for f in reach::audit(home) {
@@ -95,7 +111,13 @@ pub fn audit(home: &Path, deny: &[String], hosts: &[String], allow: &[String]) -
         }
     }
 
-    platform(&mut found, &mut notes);
+    platform(&mut found, &mut notes, public);
+    for path in RUNTIME_SOCKETS {
+        socket(Path::new(path), &mut found);
+    }
+    if public {
+        crate::public::audit(home, &mut found, &mut notes);
+    }
 
     let gateway = gateway().filter(|_| in_container());
     let mut hosts = hosts.to_vec();
@@ -109,6 +131,9 @@ pub fn audit(home: &Path, deny: &[String], hosts: &[String], allow: &[String]) -
         }
     }
 
+    // One thing can be found in two ways, as a socket is that is a mount and a Docker API.
+    let mut seen = BTreeSet::new();
+    found.retain(|(_, id, _)| seen.insert(id.clone()));
     let used: BTreeSet<&String> = found.iter().map(|(_, id, _)| id).collect();
     for a in allow.iter().filter(|a| !used.contains(a)) {
         notes.push(format!("--allow {a} matched nothing"));
@@ -117,27 +142,29 @@ pub fn audit(home: &Path, deny: &[String], hosts: &[String], allow: &[String]) -
     Ok(Report { findings, notes })
 }
 
-/// Whether a variable holds a secret, judged by its name and the shape of its value. A number, a
-/// switch or a path is not a secret: `TOKEN_LIMIT=4096`, `DB_PASSWORD_FILE=/run/secrets/db`.
+/// A name that says its value is, or leads to, a secret.
+fn sounds_secret(name: &str) -> bool {
+    let name = name.to_ascii_uppercase();
+    ["PASSWORD", "PASSWD", "PASSPHRASE", "SECRET", "CREDENTIAL"].iter().any(|w| name.contains(w))
+        || name.split('_').any(|w| w == "TOKEN" || w == "TOKENS")
+        || ["TOKEN", "_PWD", "API_KEY", "APIKEY", "ACCESS_KEY", "PRIVATE_KEY", "ENCRYPTION_KEY"].iter().any(|k| name.ends_with(k))
+}
+
+/// Whether a variable holds a secret, judged by its name and the shape of its value.
+/// `TOKEN_LIMIT=4096`, `REQUIRE_PASSWORD=true` and `DB_PASSWORD_FILE=/run/secrets/db` do not.
 pub fn holds_secret(name: &str, value: &str) -> bool {
     let value = value.trim();
-    let credentials_in_url = value.split_once("://").is_some_and(|(_, rest)| {
+    if let Some((_, rest)) = value.split_once("://") {
         let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
-        authority.rsplit_once('@').and_then(|(user, _)| user.split_once(':')).is_some_and(|(_, password)| !password.is_empty())
-    });
-    if credentials_in_url {
-        return true;
+        return authority.rsplit_once('@').and_then(|(user, _)| user.split_once(':')).is_some_and(|(_, password)| !password.is_empty());
     }
-    let plain = value.is_empty()
-        || value.parse::<f64>().is_ok()
-        || value.starts_with('/')
-        || value.contains("://")
-        || matches!(value.to_ascii_lowercase().as_str(), "true" | "false" | "yes" | "no" | "on" | "off" | "none" | "null");
     let name = name.to_ascii_uppercase();
-    let word = |w: &str| name.split('_').any(|part| part == w || part.strip_suffix('S') == Some(w));
-    let named = ["PASSWORD", "PASSWD", "PASSPHRASE", "SECRET", "TOKEN", "CREDENTIAL"].iter().any(|w| word(w))
-        || ["API_KEY", "APIKEY", "ACCESS_KEY", "PRIVATE_KEY", "ENCRYPTION_KEY"].iter().any(|k| name.ends_with(k));
-    named && !plain
+    let last = name.rsplit('_').next().unwrap_or_default();
+    let limit = value.parse::<f64>().is_ok() && ["LIMIT", "MAX", "MIN", "COUNT", "LENGTH", "SIZE", "TTL", "TIMEOUT", "EXPIRY", "EXPIRES", "WARN", "TOKENS", "AGE", "DAYS", "SECONDS"].contains(&last);
+    // A secret can begin with a slash, so only a path that is there, or a name that says so, is one.
+    let path = ["FILE", "PATH", "DIR"].contains(&last) || value.starts_with('/') && Path::new(value).exists();
+    let switch = matches!(value.to_ascii_lowercase().as_str(), "" | "true" | "false" | "yes" | "no" | "on" | "off" | "none" | "null");
+    sounds_secret(&name) && !limit && !path && !switch
 }
 
 /// Runs in a container, judged by its root file system or the marks container runtimes leave.
@@ -148,41 +175,74 @@ fn in_container() -> bool {
         || mounts().iter().any(|m| m.at == "/" && m.kind == "overlay")
 }
 
-struct Mount {
+pub(crate) struct Mount {
     /// The folder of its file system that is mounted.
     source: String,
-    at: String,
+    pub(crate) at: String,
     kind: String,
     writable: bool,
+    pub(crate) noexec: bool,
 }
 
 /// /proc/self/mountinfo; empty where there is none (macOS).
-fn mounts() -> Vec<Mount> {
-    parse_mounts(&std::fs::read_to_string("/proc/self/mountinfo").unwrap_or_default())
-}
-
-fn parse_mounts(text: &str) -> Vec<Mount> {
+pub(crate) fn mounts() -> Vec<Mount> {
+    let text = std::fs::read_to_string("/proc/self/mountinfo").unwrap_or_default();
     let plain = |s: &str| s.replace("\\040", " ").replace("\\011", "\t").replace("\\012", "\n").replace("\\134", "\\");
     text.lines()
         .filter_map(|line| {
             let (left, right) = line.split_once(" - ")?;
             let f: Vec<&str> = left.split(' ').collect();
+            let options: Vec<&str> = f.get(5)?.split(',').collect();
             Some(Mount {
                 source: plain(f.get(3)?),
                 at: plain(f.get(4)?),
                 kind: right.split(' ').next()?.to_string(),
-                writable: f.get(5)?.split(',').any(|o| o == "rw"),
+                writable: options.contains(&"rw"),
+                noexec: options.contains(&"noexec"),
             })
         })
         .collect()
 }
 
 /// Files a container runtime mounts into every container.
-const RUNTIME_FILES: &[&str] = &["/etc/resolv.conf", "/etc/hostname", "/etc/hosts", "/dev/termination-log"];
-const KERNEL: &[&str] = &["proc", "sysfs", "cgroup", "cgroup2", "devpts", "mqueue", "tmpfs", "devtmpfs", "securityfs", "debugfs", "tracefs", "bpf"];
+const RUNTIME_FILES: &[&str] = &["/etc/resolv.conf", "/etc/hostname", "/etc/hosts", "/dev/termination-log", "/run/.containerenv"];
+/// Views of the kernel, not storage.
+const KERNEL: &[&str] = &["proc", "sysfs", "cgroup", "cgroup2", "devpts", "mqueue", "devtmpfs", "securityfs", "debugfs", "tracefs", "bpf"];
+const SECRET_FOLDERS: &[&str] = &["/run/secrets", "/var/run/secrets", "/etc/secrets"];
+
+/// Whether something accepts a connection on the socket at `path`. Nothing is sent.
+fn socket(path: &Path, found: &mut Found) {
+    use std::os::unix::fs::FileTypeExt;
+    let is_socket = std::fs::metadata(path).is_ok_and(|m| m.file_type().is_socket());
+    if is_socket && std::os::unix::net::UnixStream::connect(path).is_ok() {
+        let id = format!("unix://{}", path.display());
+        found.push(("control", id.clone(), format!("the host's socket {} accepts a connection", path.display())));
+    }
+}
+
+/// Readable files and sockets under `dir`, at most `LIMIT` of them, looking `depth` folders deep.
+/// Kubernetes keeps each file twice, once under a name that starts with `..`; that copy is skipped.
+fn files(dir: &Path, depth: u8, out: &mut Vec<std::path::PathBuf>) {
+    const LIMIT: usize = 20;
+    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    let mut paths: Vec<_> = entries.flatten().filter(|e| !e.file_name().to_string_lossy().starts_with("..")).map(|e| e.path()).collect();
+    paths.sort();
+    for path in paths {
+        if out.len() >= LIMIT {
+            return;
+        }
+        use std::os::unix::fs::FileTypeExt;
+        match std::fs::metadata(&path).map(|m| m.file_type()) {
+            Ok(t) if t.is_file() && reach::probe(&path) == Reach::Readable => out.push(path),
+            Ok(t) if t.is_socket() => out.push(path),
+            Ok(t) if t.is_dir() && depth > 0 && !path.is_symlink() => files(&path, depth - 1, out),
+            _ => {}
+        }
+    }
+}
 
 /// Linux: what the kernel says this process may do, and what was mounted into the container.
-fn platform(found: &mut Vec<(&'static str, String, String)>, notes: &mut Vec<String>) {
+fn platform(found: &mut Found, notes: &mut Vec<String>, public: bool) {
     let status = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
     let effective = status.lines().find_map(|l| l.strip_prefix("CapEff:")).and_then(|v| u64::from_str_radix(v.trim(), 16).ok());
     match effective {
@@ -195,33 +255,48 @@ fn platform(found: &mut Vec<(&'static str, String, String)>, notes: &mut Vec<Str
         Some(_) => {}
         None => notes.push("administrator rights were not judged: this system has no /proc/self/status".into()),
     }
-    for dir in ["/run/secrets", "/var/run/secrets/kubernetes.io/serviceaccount", "/etc/secrets"] {
-        let Ok(entries) = std::fs::read_dir(dir) else { continue };
-        for entry in entries.flatten() {
-            let path = entry.path();
-            // Kubernetes also puts its public certificate and the namespace's name here.
-            let public = path.file_name().is_some_and(|n| n == "ca.crt" || n == "namespace" || n.to_string_lossy().starts_with(".."));
-            if !public && path.is_file() && reach::probe(&path) == Reach::Readable {
-                let path = path.display().to_string();
-                found.push(("secret", path.clone(), format!("mounted secret {path} can be read")));
-            }
+    let secret = |path: &Path, found: &mut Found| {
+        // Kubernetes puts its public certificate and the namespace's name beside the token.
+        if !path.file_name().is_some_and(|n| n == "ca.crt" || n == "namespace") {
+            let path = path.display().to_string();
+            found.push(("secret", path.clone(), format!("mounted secret {path} can be read")));
+        }
+    };
+    let mut under = Vec::new();
+    for dir in SECRET_FOLDERS {
+        // /var/run is often a link to /run.
+        if *dir != "/var/run/secrets" || !Path::new("/var/run").is_symlink() {
+            files(Path::new(dir), 5, &mut under);
         }
     }
+    under.iter().for_each(|p| secret(p, found));
     if !in_container() {
         notes.push("not in a container: folders are not judged; name the ones that are off limits with --deny /PATH".into());
         return;
     }
     for m in mounts() {
+        let at = Path::new(&m.at);
         let runtime = m.at == "/" || RUNTIME_FILES.contains(&m.at.as_str()) || KERNEL.contains(&m.kind.as_str());
-        if runtime || ["/proc", "/sys", "/dev", "/run/secrets", "/var/run/secrets"].iter().any(|p| Path::new(&m.at).starts_with(p)) {
+        if runtime || ["/proc", "/sys", "/dev"].iter().chain(SECRET_FOLDERS).any(|p| at.starts_with(p)) {
+            continue;
+        }
+        let mut inside = Vec::new();
+        files(at, 3, &mut inside);
+        inside.iter().chain([&at.to_path_buf()]).for_each(|p| socket(p, found));
+        // A whole file system in memory is a Kubernetes secret, or scratch space that starts empty.
+        if m.kind == "tmpfs" && m.source == "/" {
+            inside.iter().filter(|p| p.is_file()).for_each(|p| secret(p, found));
             continue;
         }
         let access = if m.writable { "read and written" } else { "read" };
-        // A named volume holds what containers put there; any other folder comes from the host.
-        if m.source.contains("/volumes/") {
+        // Docker and Podman keep a named volume at .../volumes/NAME/_data. Anything else is a
+        // folder of the host.
+        let volume = m.source.strip_suffix("/_data").and_then(|v| v.rsplit_once("/volumes/")).is_some_and(|(store, name)| !name.contains('/') && ["/docker", "/containers/storage"].iter().any(|s| store.ends_with(s)));
+        if volume && !public {
             notes.push(format!("volume at {} can be {access}; if it holds more than this service's own data, name it with --deny {}", m.at, m.at));
-        } else if matches!(reach::probe(Path::new(&m.at)), Reach::Readable | Reach::Partial) {
-            found.push(("mount", m.at.clone(), format!("{} comes from the host and can be {access}", m.at)));
+        } else if !matches!(reach::probe(at), Reach::Absent | Reach::DeniedPermissions | Reach::DeniedPrivacy | Reach::Error(_)) {
+            let kind = if volume { "is a volume" } else { "comes from the host" };
+            found.push(("mount", m.at.clone(), format!("{} {kind} and can be {access}", m.at)));
         }
     }
 }

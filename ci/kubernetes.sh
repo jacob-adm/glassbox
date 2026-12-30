@@ -133,39 +133,44 @@ spec:
     securityContext: {runAsUser: 65534, readOnlyRootFilesystem: true, privileged: ${privileged:-false}}
 YAML
 }
-expect() { # NAME POD WANTED-CODE WANTED-TEXT
+finished() { # POD: waits for glassbox in it, and sets `code` and `out`
     code=
     for _ in $(seq 150); do
-        code=$(kubectl get pod "$2" -o jsonpath='{.status.containerStatuses[?(@.name=="main")].state.terminated.exitCode}')
+        code=$(kubectl get pod "$1" -o jsonpath='{.status.containerStatuses[?(@.name=="main")].state.terminated.exitCode}')
         [ -z "$code" ] || break
         sleep 1
     done
-    out=$(kubectl logs "$2" -c main 2>&1)
-    if [ "$code" = "$3" ] && printf '%s' "$out" | grep -qF -- "$4"; then
+    out=$(kubectl logs "$1" -c main 2>&1)
+}
+verdict() { # NAME WANTED-CODE WANTED-TEXT
+    if [ "$code" = "$2" ] && printf '%s' "$out" | grep -qF -- "$3"; then
         echo "ok    $1"
     else
-        printf "WRONG %s: exit %s, wanted %s and '%s'\n%s\n" "$1" "$code" "$3" "$4" "$out"
+        printf "WRONG %s: exit %s, wanted %s and '%s'\n%s\n" "$1" "$code" "$2" "$3" "$out"
         echo x >"$tmp/wrong"
     fi
 }
+expect() { # NAME POD WANTED-CODE WANTED-TEXT
+    finished "$2"
+    verdict "$1" "$3" "$4"
+}
 
 R=", --allow, route"
-# The sealed pod runs alone: where many pods connect at once, kindnet lets some connections through
-# that its policy forbids. `watch` shows that without glassbox: from inside the pod, nc asks for the
-# cluster's API and the database for as long as glassbox runs. What it reaches, glassbox may report.
-watch="for i in 1 2 3 4; do for to in \$KUBERNETES_SERVICE_HOST:443 $database:5432; do (end=\$((\$(date +%s) + 45)); while [ \$(date +%s) -lt \$end ]; do nc -z -w 1 \${to%:*} \${to#*:} && echo \$to let through; done) & done; done; wait"
-witness=$watch pod sealed sealed sealed "$R"
-for _ in $(seq 150); do
-    [ -z "$(kubectl get pod sealed -o jsonpath='{.status.containerStatuses[?(@.name=="main")].state.terminated.exitCode}')" ] || break
-    sleep 1
+# The sealed pod must pass. It runs alone, as kindnet lets some connections through that its policy
+# forbids where many pods connect at once. If it fails on kindnet, it is tried again, three times in
+# all, but only where glassbox reported nothing but connections and a witness saw one let through as
+# well: nc, in the same pod, asks for the cluster's API and the database for as long as glassbox runs.
+watch="for to in \$KUBERNETES_SERVICE_HOST:443 $database:5432; do (while :; do nc -z -w 1 \${to%:*} \${to#*:} && echo \$to; sleep 0.1; done) & done; wait"
+for try in 1 2 3; do
+    (witness=$watch pod "sealed$try" sealed sealed "$R")
+    finished "sealed$try"
+    through=$(kubectl logs "sealed$try" -c witness 2>&1 | sort | uniq -c)
+    other=$(kubectl logs "sealed$try" -c main 2>&1 | grep '^!' | grep -v 'accepts a connection from here' || true)
+    kubectl delete pod "sealed$try" --wait=false --grace-period=0 --force >/dev/null 2>&1 &
+    [ "$code" != 0 ] && [ "$network" = kindnet ] && [ "$try" != 3 ] && [ -n "$through" ] && [ -z "$other" ] || break
+    printf 'try %s: the policy let connections through, seen without glassbox:\n%s\n' "$try" "$through"
 done
-through=$(kubectl logs sealed -c witness 2>&1 | sort | uniq -c)
-if [ -n "$through" ]; then
-    printf 'the policy let connections through, seen without glassbox:\n%s\n' "$through"
-    expect "sealed pod whose policy leaks fails" sealed 1 "accepts a connection from here"
-else
-    expect "sealed pod passes" sealed 0 "PASS"
-fi
+verdict "sealed pod passes" 0 "PASS"
 
 ( pod route sealed sealed "" ) &
 ( pod open open sealed "$R" ) &

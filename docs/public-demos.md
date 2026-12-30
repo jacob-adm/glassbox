@@ -3,6 +3,7 @@
 A public demo that gives visitors an administrator login has let the intruder in already. What
 matters is what they can do from there. This page takes one breach that began that way, says which
 check covers each step, and names the test that proves the check on real systems.
+[The study](public-demo-study.md) records how the check was built and what its testing corrected.
 
 ## What happened
 

@@ -2,39 +2,25 @@
 
 [![Release](https://img.shields.io/github/v/release/jacob-adm/glassbox?style=flat-square&color=0F6378&label=release)](https://github.com/jacob-adm/glassbox/releases/latest) [![Licence](https://img.shields.io/github/license/jacob-adm/glassbox?style=flat-square&color=0F6378&label=licence)](https://github.com/jacob-adm/glassbox#license)
 
-glassbox audits what AI agents and other local processes can access on macOS and Linux.
+glassbox shows what AI agents, services and other programs can reach on macOS and Linux.
 
-An agent started from your terminal runs as you. It inherits your files, your credentials and, on
-macOS, the privacy grants (such as Full Disk Access) of the app it was launched from. glassbox shows
-that reach before you start the agent, and reports how much of each local AI model is already in
-memory, and shows what an agent session set up to run again later. It is a single Rust binary with no dependencies.
+An AI agent started from your terminal runs as you. It inherits your files, your credentials and, on
+macOS, the privacy grants (such as Full Disk Access) of the app it was launched from. A service on a
+server is no different: whoever takes it over has its secrets, its folders and its network. glassbox
+runs in the same place, with the same rights, and lists what is open: `reach` for an agent,
+`workload` for a server or container. `persist` shows what a session set up to run again later,
+`watch` captures the machine's state when an agent goes wrong, and `models` shows how much of each
+local AI model is already in memory. It is a single Rust binary with no dependencies.
+
+It reports and changes nothing it checks. Exit status 1 lets a script or a deployment stop on what it
+found. Only `watch --pause` acts by itself: it pauses the agent it watches.
+
+`workload --public` came out of a real breach that began at a public demo.
+[The study](https://github.com/jacob-adm/glassbox/blob/main/docs/public-demo-study.md)
+records what my tools missed, what was added and how it was tested.
 
 Status: 0.11.0. Five commands: `workload`, `reach`, `models`, `persist` and `watch`. `workload` and
 `reach --services` are on `main` and not yet in a release.
-
-## Check a server before it goes live
-
-`glassbox workload` answers one question about a server or container: if someone takes over this
-service, what can they reach? Run it where the service runs, as its user and with its environment,
-as a required step before deployment. Exit 1 stops the deployment.
-
-```
-glassbox workload --deny 10.0.4.12:22 --deny backups.internal:443 --deny /srv/backups
-```
-
-It fails when an off-limits system accepts a connection, and on readable secrets, folders mounted
-from the host, a cloud metadata service that answers, administrator rights, a Docker socket and
-known services that answer without a login. What the service is meant to have is accepted by name,
-for example `--allow env:DB_PASSWORD`.
-
-For a service that strangers can log in to, such as a demo with a published administrator login, use
-`glassbox workload --public`. It treats every user as an intruder, so nothing has to be named: it also
-fails on any program it could start, any route beyond its own network, a second network, and any
-system beside the service that accepts a connection.
-[Before you put a demo online](https://github.com/jacob-adm/glassbox/blob/main/docs/public-demos.md)
-takes a real breach step by step, with the test behind each check. See
-[docs/commands.md](https://github.com/jacob-adm/glassbox/blob/main/docs/commands.md#glassbox-workload)
-for what it cannot see.
 
 It is one of six audit tools that print the same result format with `--audit-json`.
 [suite-gate](https://github.com/jacob-adm/suite-gate) runs them together, as a command, a GitHub
@@ -42,6 +28,11 @@ Action or an MCP server for coding agents; its session check uses `glassbox pers
 what an agent session left behind.
 
 ## Example output
+
+`workload --public` in a container that holds only glassbox, with a password in its environment and
+an InfluxDB beside it that nothing in its settings names:
+
+<p align="center"><img src="https://raw.githubusercontent.com/jacob-adm/glassbox/main/docs/screenshots/glassbox-workload.svg" alt="glassbox workload --public failing on a secret and on a database that accepts a connection"></p>
 
 `persist` on a demo home directory, compared with a snapshot saved earlier, after a launch agent
 was added and a line was appended to `.zshrc`:
@@ -74,6 +65,18 @@ cargo install --path .
 ```
 
 ## How it works
+
+`glassbox workload` runs where a service runs, as its user and with its environment, and answers one
+question: if someone takes over this service, what can they reach? It fails when a system named with
+`--deny` accepts a connection, and on readable secrets, folders mounted from the host, a cloud
+metadata service that answers, administrator rights, a Docker socket and known services that answer
+without a login. What the service is meant to have is accepted by name with `--allow`.
+
+For a service that strangers can log in to, such as a demo with a published administrator login,
+`--public` treats every user as an intruder, so nothing has to be named. It also fails on any program
+that could be started, any route beyond the service's own network, a second network, and any system
+beside the service that accepts a connection. [The limits](https://github.com/jacob-adm/glassbox/blob/main/docs/commands.md#glassbox-workload)
+list what it cannot see.
 
 `glassbox reach` opens each location on a curated list (credentials, shell history, browser
 profiles, mail, messages, photos, and the macOS protected folders) read-only, from its own process,
@@ -116,6 +119,11 @@ before it continues. Transcripts are read for structure only; their content is n
 
 | Command | What it does |
 |---|---|
+| `glassbox workload` | Fail on what someone who takes over this service could reach: secrets, host folders, cloud credentials, administrator rights, services without a login |
+| `glassbox workload --deny HOST:PORT` | Also fail when that system accepts a connection; `--deny /PATH` when that path can be read |
+| `glassbox workload --allow ID` | Accept one finding by the name printed with it |
+| `glassbox workload --public` | For a service strangers can log in to: also fail on any program, route or neighbouring system it can use. Linux only |
+| `glassbox workload --audit-json` | The same findings as one audit result object, without the notes on what was not checked; `--json` has both |
 | `glassbox reach` | Report what a process started like this one can read, and which persistence points it can write or create |
 | `glassbox reach --json` | The same report as JSON, for scripts and agent tooling |
 | `glassbox reach --strict` | Exit 1 if any sensitive location is readable or any persistence point is writable or creatable |
@@ -137,7 +145,7 @@ before it continues. Transcripts are read for structure only; their content is n
 | `glassbox persist --repo DIR` | Also watch a repository's git hooks, git config and agent configs |
 | `glassbox --version` | Print the version |
 
-See [Commands](docs/commands.md) for the full output, exit status and location list.
+See [Commands](https://github.com/jacob-adm/glassbox/blob/main/docs/commands.md) for the full output, exit status and location list.
 
 ## Quick start
 
@@ -163,6 +171,19 @@ my-agent
 glassbox persist --repo . --since before.snapshot --strict
 ```
 
+To check a server or container before it goes live, run it there as a required step, naming what must
+stay out of reach:
+
+```sh
+glassbox workload --deny 10.0.4.12:22 --deny backups.internal:443 --deny /srv/backups
+```
+
+To check a demo that strangers can log in to:
+
+```sh
+glassbox workload --public
+```
+
 To see which local models will load quickly:
 
 ```sh
@@ -171,14 +192,18 @@ glassbox models
 
 ## Documentation
 
-- [For coding agents](docs/AGENTS.md): how an agent runs glassbox, reads `--audit-json` and cites the evidence.
-- [Commands](docs/commands.md): each command's options, output and exit status.
-- [Suite study](docs/suite-study.md): every Sysinternals tool assessed for a macOS/Linux port and for
+- [For coding agents](https://github.com/jacob-adm/glassbox/blob/main/docs/AGENTS.md): how an agent runs glassbox, reads `--audit-json` and cites the evidence.
+- [Commands](https://github.com/jacob-adm/glassbox/blob/main/docs/commands.md): each command's options, output, exit status and limits.
+- [Before you put a demo online](https://github.com/jacob-adm/glassbox/blob/main/docs/public-demos.md): what to check, and a demo that passes.
+- [A breach that began at a public demo](https://github.com/jacob-adm/glassbox/blob/main/docs/public-demo-study.md): what the tools missed, what was added, how it was tested.
+- [Suite study](https://github.com/jacob-adm/glassbox/blob/main/docs/suite-study.md): every Sysinternals tool assessed for a macOS/Linux port and for
   its value to agent tooling and inference.
-- [Using glassbox with other tools](docs/integration.md): real runs with git-overlap, pr-merge-audit,
+- [Using glassbox with other tools](https://github.com/jacob-adm/glassbox/blob/main/docs/integration.md): real runs with git-overlap, pr-merge-audit,
   an agent tool installer and devdrop.
-- [Feasibility](docs/feasibility.md): prior art and feasibility for the five candidate tools, and
+- [Feasibility](https://github.com/jacob-adm/glassbox/blob/main/docs/feasibility.md): prior art and feasibility for the five candidate tools, and
   why `reach` came first.
+- [Contributing](https://github.com/jacob-adm/glassbox/blob/main/CONTRIBUTING.md): how to build, test and propose a change.
+- [Reporting a vulnerability](https://github.com/jacob-adm/glassbox/blob/main/SECURITY.md)
 
 ## Acknowledgements
 

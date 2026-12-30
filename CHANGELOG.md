@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.12.0 - 2026-12-30
 
 - `workload` answers, for a server or container, what someone who takes over the service can reach. It
   fails on off-limits systems named with `--deny` that accept a connection, readable secrets, folders

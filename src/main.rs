@@ -442,7 +442,8 @@ fn run_workload(home: &Path, a: &Args) -> ExitCode {
     };
     if a.audit {
         let out: Vec<audit::Finding> = report.findings.iter()
-            .map(|f| audit::workload_finding(f.rule, &f.id, &f.message, f.allowed, record(f))).collect();
+            .map(|f| audit::workload_finding(f.rule, &f.id, &f.message, f.allowed, record(f)))
+            .chain(report.notes.iter().map(|n| audit::workload_note(n))).collect();
         return print_audit(&home.display().to_string(), &out, &[]);
     }
     let failed = report.findings.iter().filter(|f| !f.allowed).count();

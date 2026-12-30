@@ -136,6 +136,18 @@ pub fn workload_finding(rule: &str, id: &str, message: &str, allowed: bool, reco
     }
 }
 
+/// `workload`: a note, such as something that was not checked. It is info and about the whole run.
+pub fn workload_note(note: &str) -> Finding {
+    Finding {
+        rule: "glassbox.workload.note".to_string(),
+        severity: "info",
+        message: note.to_string(),
+        path: "workload".to_string(),
+        line: None,
+        record: format!("{{\"note\":\"{}\"}}", json_escape(note)),
+    }
+}
+
 /// `persist --since`: an added or changed persistence point is high; a removed one is info.
 pub fn persist_finding(change: &str, category: &str, path: &str, record: String) -> Finding {
     let verb = match change {

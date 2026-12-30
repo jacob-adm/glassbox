@@ -89,7 +89,7 @@ sh try.sh /tmp/ai-image-settings qdrant 10
 - Most images are named by a tag such as `latest`, so you may get a newer version. The dataset has the exact one.
 - The containers, networks and volumes are removed afterwards. The images stay.
 
-The second round also needs internet access, about 25 GB of images, and [uv](https://docs.astral.sh/uv/) with a
+The second round also needs internet access, about 35 GB of images, and [uv](https://docs.astral.sh/uv/) with a
 browser for the three apps that are used in one. In `benchmark/ai-images/real-use`:
 
 ```sh
@@ -97,6 +97,8 @@ uv run --with playwright==1.49.1 playwright install chromium
 uv run --with playwright==1.49.1 python run.py /tmp/ai-image-settings /tmp/results.txt weaviate
 ```
 
+- On Linux, use `playwright install --with-deps chromium`, which also installs system libraries and asks for
+  administrator rights.
 - Without a name, `run.py` runs all sixteen apps, one after the other. It sets the password, starts the small model
   where an app needs one, and removes the containers afterwards.
 - `added.json` has the options that a task needs on top of the printed command.
@@ -117,12 +119,13 @@ uv run --with playwright==1.49.1 python run.py /tmp/ai-image-settings /tmp/resul
   use the running app, so they were tested again through their own web servers. The output of the first
   tries was not kept.
 - LocalAI needs its folder for programs: with `noexec` there it fails with "permission denied", as
-  `real-use/out/results.txt` shows.
+  `real-use/out/results.txt` shows. LocalAI was run twice with `run.py`, because Hugging Face limited the downloads
+  in the first run. Its lines are from the second.
 
 ## What it does not show
 
-- Whether a model's answer is right. The test asked only whether an answer came back, and the small model once
-  named Angers as the capital of France.
+- Whether a model's answer is right. Only LobeChat and promptfoo had to answer "Paris". For the others an answer
+  was enough, and the small model once named Angers as the capital of France.
 - How often such apps are broken into, or how someone gets in.
 - Whether every feature of an app works with the settings.
 - How the images behave on x86-64, with a volume, or in another version.

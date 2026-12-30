@@ -59,6 +59,46 @@ fn an_off_limits_folder_fails_while_it_can_be_read() {
 }
 
 #[test]
+fn an_off_limits_folder_that_can_only_be_entered_fails() {
+    let home = scratch("entered");
+    let folder = home.join("backups");
+    fs::create_dir(&folder).unwrap();
+    fs::write(folder.join("known.sql"), "x").unwrap();
+    fs::set_permissions(&folder, fs::Permissions::from_mode(0o300)).unwrap();
+    assert!(fs::File::open(folder.join("known.sql")).is_ok(), "the file opens by its name");
+    let (code, out, _) = workload(&home, &[], &["--json", "--deny", folder.to_str().unwrap()]);
+    fs::set_permissions(&folder, fs::Permissions::from_mode(0o700)).unwrap();
+    assert_eq!(code, 1);
+    assert!(out.contains("\"rule\":\"denied\""), "{out}");
+}
+
+#[test]
+fn secrets_with_other_names_and_shapes_are_found() {
+    // The made-up tokens are put together here, so that no scanner takes this file for a leak.
+    let body = "0a1b2c3d4e5f6a7b8c9d0a1b";
+    let token = |start: &str| format!("{start}{body}");
+    for (name, value) in [
+        ("DB_PASS", "x1".to_string()), ("SMTP_PASS", "x1".into()), ("SIGNING_KEY", body.into()), ("LITELLM_MASTER_KEY", "sk-1234".into()), ("MASTER_KEY", "x9f8e7d6c5b4a3".into()), ("DATABASE_KEY", "x9f8e7d6c5b4a3".into()),
+        ("STRIPE_KEY", token("sk_live_")), ("OPENAI_KEY", token("sk-proj-")), ("GITHUB_PAT", token("ghp_")), ("ANYTHING", token("glpat-")),
+        ("TLS_KEY", format!("-----BEGIN {}-----\nMII", "PRIVATE KEY")), ("PEM", format!("-----BEGIN EC {}-----\nMII", "PRIVATE KEY")),
+        ("CACHE", "cache.example:6380,password=x1=,ssl=True".into()), ("STORAGE", "DefaultEndpointsProtocol=https;AccountName=a;AccountKey=eDE=;EndpointSuffix=example".into()),
+        ("BUS", "Endpoint=sb://bus.example/;SharedAccessKeyName=n;SharedAccessKey=eDE=".into()),
+        ("NOTIFY", format!("https://hooks.slack.{}/T0/B0/x1", "com/services")), ("FEED", "https://feed.example/list?page=1&token=x1".into()),
+        ("CONFIG", r#"{"db":{"user":"app","password":"x1"}}"#.into()), ("CONFIG", r#"[{"clientSecret":"x1"}]"#.into()), ("CONFIG", r#"{"urls":["postgres://app:x1@db/app"]}"#.into()),
+    ] {
+        assert!(holds_secret(name, &value), "{name}={value}");
+    }
+    for (name, value) in [
+        ("COMPASS", "north"), ("SSH_PUBLIC_KEY", "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5"), ("JWT_PUBLIC_KEY", "MFkwEwYHKoZIzj0CAQYIKoZIzj0D"), ("CERT", "-----BEGIN CERTIFICATE-----"),
+        ("CACHE_KEY", "orders2026orders2026orders"), ("CACHE_KEY", "orders"), ("SORT_KEY", "name"), ("SORT_KEY", "created_at"), ("PRIMARY_KEY", "id"), ("API_KEY_FILE", "/run/secrets/key"), ("FILE_PAT", "*.log"),
+        ("SKIN", "sk-dark"), ("LOCALE", "sk-SK"), ("IMAGE", "npm_builder"), ("CONFIG", r#"{"password":"","user":"app"}"#), ("CONFIG", r#"{"passwordMinLength":8,"requirePassword":true}"#),
+        ("CONFIG", "{not json"), ("LIST", r#"["a","b"]"#), ("CACHE", "cache.example:6380,ssl=True"), ("FEED", "https://feed.example/list?page=1"), ("DOCS", "https://hooks.slack.com/"),
+    ] {
+        assert!(!holds_secret(name, value), "{name}={value}");
+    }
+}
+
+#[test]
 fn a_target_that_cannot_be_checked_is_an_error_and_not_a_pass() {
     let home = scratch("target");
     for target in ["no-such-host.invalid:443", "no-port", "backups"] {

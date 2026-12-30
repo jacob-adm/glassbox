@@ -306,11 +306,11 @@ setting says nothing about the real one.
 
 | Rule | Fails when | ID for `--allow` |
 |---|---|---|
-| `denied` | A `HOST:PORT` given with `--deny` accepts a connection, or a `/PATH` can be read or listed | the target |
+| `denied` | A `HOST:PORT` given with `--deny` accepts a connection, or a `/PATH` can be read, listed or entered: a file in a folder that can only be entered opens by its name | the target |
 | `metadata` | Something answers HTTP at 169.254.169.254, 169.254.170.2 or 169.254.170.23, where cloud providers hand out a machine's credentials, or AWS has set the variable that leads there | `metadata` |
-| `secret` | A variable looks like a secret by its name and value, or holds a URL with a password; a file under `/run/secrets`, `/var/run/secrets` or `/etc/secrets`, in a folder mounted in memory (as Kubernetes mounts secrets), or named by a variable such as `DB_PASSWORD_FILE` can be read; a credentials location of `reach` can be read | `env:NAME` or the path |
+| `secret` | A variable looks like a secret by its name and value, holds a URL or JSON with a password, a private key, a connection string with a key, or a webhook address, or begins as the tokens of known services do; a file under `/run/secrets`, `/var/run/secrets` or `/etc/secrets`, in a folder mounted in memory (as Kubernetes mounts secrets), or named by a variable such as `DB_PASSWORD_FILE` can be read; a credentials location of `reach` can be read | `env:NAME` or the path |
 | `mount` | In a container, a folder or file that comes from the host can be read | the path |
-| `control` | The process has `CAP_SYS_ADMIN` (root on a server, a privileged container), a Docker API answers, or a mounted socket or a known container runtime socket accepts a connection | `admin` or the address |
+| `control` | The process has `CAP_SYS_ADMIN` (root on a server, a privileged container), a disk can be read or written directly, a container can see processes outside it (as with `--pid host`), a Docker API answers, or a mounted socket or a known container runtime socket accepts a connection | `admin`, the disk's path, `processes` or the address |
 | `service` | A service known to `reach --services` answers without a login: on this machine, on the container's host (its default gateway) or on a `--service-host` | the address |
 
 Exit status: 0 nothing found that is not allowed, 1 something is, 2 the check could not be made.
@@ -390,6 +390,11 @@ connected at once; nc saw the same without glassbox. A finding there is a connec
   password or a flaw in the service itself is not found.
 - A cloud server that needs its metadata service fails until `--allow metadata` is given. Whether
   credentials are attached is not asked.
+- A pod whose containers share their processes (`shareProcessNamespace`) fails until `--allow processes` is given.
+- Servers of one kind on one port at different addresses are listed one by one. One on every IPv4 and one on every
+  IPv6 address count as the same server.
+- A secret is recognised by its variable's name or by its shape. One with neither, and one in a file that no
+  variable names, is missed.
 - It is a check at one moment. A network or setting changed later needs a new run.
 - On macOS only `--deny`, variables, credential files and services are checked.
 

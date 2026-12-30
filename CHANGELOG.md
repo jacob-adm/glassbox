@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.12.1 - Unreleased
+
+`workload` passed in these cases and now fails. Run it again where 0.12.0 passed.
+
+- A disk that can be read or written directly, as with `docker run --device /dev/sda`.
+- A container that sees processes outside it, as with `--pid host`. `--allow processes` accepts it, also
+  for a pod whose containers share their processes.
+- A host folder mounted under `/dev`, and with `--public` a volume there.
+- More secrets: names that end in `PASS`, `MASTER_KEY` or `SIGNING_KEY`, also with a weak value; a `*_KEY` with a random value; tokens of known services, private
+  keys and webhook addresses under any name; Azure and Redis connection strings; tokens in a URL; passwords
+  in JSON.
+- A second server of the same kind on the same port at another address. It was hidden behind the first, so
+  accepting one with `--allow` accepted both. A server that listens on `127.0.0.1` and `::1` is now listed
+  twice, also by `reach --services`, and needs an `--allow` for each.
+- A `--deny` folder that can be entered but not listed: a file in it can be opened by its name.
+
+Where an image holds many programs, `--public` names those such as `curl`, `ssh`, `apt` and `sudo` first.
+
 ## 0.12.0 - 2026-12-30
 
 - `workload` answers, for a server or container, what someone who takes over the service can reach. It

@@ -18,6 +18,9 @@ use std::time::{Duration, Instant};
 type Found = Vec<(&'static str, String, String)>;
 
 const SHELLS: &[&str] = &["sh", "bash", "dash", "ash", "zsh", "ksh", "fish", "busybox"];
+/// Named first where an image holds many programs: what reaches other systems, brings in more
+/// programs, gains rights or runs code.
+const TOOLS: &[&str] = &["curl", "wget", "ssh", "nc", "ncat", "socat", "nmap", "apt", "apt-get", "apk", "dnf", "yum", "pip", "pip3", "npm", "sudo", "su", "perl", "python3", "node"];
 const FOLDERS: &[&str] = &["/bin", "/usr/bin", "/usr/local/bin", "/sbin", "/usr/sbin", "/busybox"];
 /// Any one that answers is a way out. Networks block some of these on purpose (often encrypted
 /// DNS, port 443 of the resolvers), so they differ in operator, port, and address or name.
@@ -63,7 +66,10 @@ fn programs(home: &Path, found: &mut Found) {
     }
     others.retain(|p| !shells.contains(p) && *p != myself);
     if others.len() > 20 {
-        let some: Vec<String> = others.iter().take(3).map(|p| p.display().to_string()).collect();
+        let rank = |p: &&PathBuf| TOOLS.iter().position(|t| p.file_name().is_some_and(|n| n == *t)).unwrap_or(TOOLS.len());
+        let mut some: Vec<&PathBuf> = others.iter().collect();
+        some.sort_by_key(rank);
+        let some: Vec<String> = some.iter().take(8).map(|p| p.display().to_string()).collect();
         found.push(("program", "programs".into(), format!("{} other programs can be started, such as {}", others.len(), some.join(", "))));
     } else {
         found.extend(others.iter().map(|p| p.display().to_string()).map(|p| ("program", p.clone(), format!("the program {p} can be started"))));

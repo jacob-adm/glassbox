@@ -5,7 +5,8 @@
 //! has, so each check tries the thing itself: it connects, or opens a file without reading it.
 //! Nothing is sent to an address named with --deny, no secret's value is printed or kept, and
 //! nothing is written.
-use crate::reach::{self, Reach};
+use crate::json::{self, Value};
+use crate::reach::{self, Reach, Write};
 use crate::services::{self, Access};
 use std::collections::BTreeSet;
 use std::net::{IpAddr, SocketAddr, ToSocketAddrs};
@@ -76,6 +77,9 @@ pub fn audit(home: &Path, deny: &[String], hosts: &[String], allow: &[String], p
         match d {
             Denied::Path(p) => match reach::probe(Path::new(p)) {
                 Reach::Absent => notes.push(format!("{p} is not present")),
+                Reach::DeniedPermissions if reach::enterable(Path::new(p)) => {
+                    found.push(("denied", p.clone(), format!("{p} can be entered, though not listed: a file in it can be opened by its name")));
+                }
                 refused @ (Reach::DeniedPermissions | Reach::DeniedPrivacy) => notes.push(format!("{p} cannot be read ({})", refused.as_str())),
                 // A folder that can be listed counts: what lies deeper may be readable.
                 other => found.push(("denied", p.clone(), format!("{p} can be reached ({})", other.as_str()))),
@@ -150,20 +154,87 @@ pub fn audit(home: &Path, deny: &[String], hosts: &[String], allow: &[String], p
 /// A name that says its value is, or leads to, a secret.
 fn sounds_secret(name: &str) -> bool {
     let name = name.to_ascii_uppercase();
+    if name.rsplit('_').next() == Some("PASS") {
+        return true;
+    }
     ["PASSWORD", "PASSWD", "PASSPHRASE", "SECRET", "CREDENTIAL"].iter().any(|w| name.contains(w))
         || name.split('_').any(|w| w == "TOKEN" || w == "TOKENS")
-        || ["TOKEN", "_PWD", "API_KEY", "APIKEY", "ACCESS_KEY", "PRIVATE_KEY", "ENCRYPTION_KEY"].iter().any(|k| name.ends_with(k))
+        || ["TOKEN", "_PWD", "API_KEY", "APIKEY", "ACCESS_KEY", "PRIVATE_KEY", "ENCRYPTION_KEY", "MASTER_KEY", "SIGNING_KEY"].iter().any(|k| name.ends_with(k))
+}
+
+/// How the tokens of well-known services begin, whatever the variable is called.
+const TOKENS: &[&str] = &[
+    "sk-", "sk_live_", "sk_test_", "rk_live_", "rk_test_", "whsec_", "ghp_", "gho_", "ghu_", "ghs_", "ghr_", "github_pat_", "glpat-", "xoxb-", "xoxp-", "xapp-",
+    "AIza", "SG.", "npm_", "pypi-", "hf_", "dop_v1_",
+];
+/// Addresses that let whoever has them post: the address is the secret.
+const WEBHOOKS: &[&str] = &["hooks.slack.com/services/", "discord.com/api/webhooks/", "discordapp.com/api/webhooks/", "webhook.office.com/webhookb2/"];
+
+/// Whether a value is a secret by its own shape.
+fn is_secret(value: &str) -> bool {
+    let token = value.len() >= 20 && value.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b)) && value.bytes().any(|b| b.is_ascii_digit());
+    token && TOKENS.iter().any(|t| value.starts_with(t))
+        || value.contains("-----BEGIN ") && value.contains("PRIVATE KEY-----")
+        || WEBHOOKS.iter().any(|w| value.split_once(w).is_some_and(|(before, rest)| before.contains("://") && !rest.is_empty()))
+}
+
+/// Whether a `*_KEY` holds what looks random: `DATABASE_KEY=9f8e...`, not `CACHE_KEY=orders`.
+fn random_key(name: &str, value: &str) -> bool {
+    let words: Vec<&str> = name.split('_').collect();
+    words.len() > 1
+        && words.last() == Some(&"KEY")
+        && !words.iter().any(|w| ["PUBLIC", "PUB", "GPG", "PGP", "CACHE", "SORT", "PRIMARY", "FOREIGN", "PARTITION"].contains(w))
+        && value.len() >= 12
+        && value.bytes().all(|b| b.is_ascii_alphanumeric() || b"+/=".contains(&b))
+        && value.bytes().any(|b| b.is_ascii_digit())
+        && value.bytes().any(|b| b.is_ascii_alphabetic())
+}
+
+/// `clientSecret` and `client-secret` as `client_Secret` and `client_secret`, the way variables are written.
+fn words(name: &str) -> String {
+    let mut out = String::new();
+    for c in name.chars() {
+        if c.is_ascii_uppercase() && out.ends_with(|p: char| p.is_ascii_lowercase()) {
+            out.push('_');
+        }
+        out.push(if c == '-' { '_' } else { c });
+    }
+    out
+}
+
+/// Whether JSON holds a secret under any of its names.
+fn json_secret(value: &Value) -> bool {
+    match value {
+        Value::Obj(o) => o.iter().any(|(name, v)| match v {
+            Value::Str(s) => holds_secret(&words(name), s),
+            // A password can be a number.
+            Value::Num(n) => holds_secret(&words(name), n),
+            other => json_secret(other),
+        }),
+        Value::Arr(a) => a.iter().any(|v| match v {
+            Value::Str(s) => holds_secret("", s),
+            other => json_secret(other),
+        }),
+        _ => false,
+    }
 }
 
 /// Whether a variable holds a secret, judged by its name and the shape of its value.
 /// `TOKEN_LIMIT=4096`, `REQUIRE_PASSWORD=true` and `DB_PASSWORD_FILE=/run/secrets/db` do not.
 pub fn holds_secret(name: &str, value: &str) -> bool {
     let value = value.trim();
+    if is_secret(value) || value.starts_with(['{', '[']) && json::parse(value).is_some_and(|v| json_secret(&v)) {
+        return true;
+    }
     // Connection strings: `user:password@tcp(db:3306)/app`, `host=db password=...`,
-    // `jdbc:sqlserver://db;password=...`.
+    // `jdbc:sqlserver://db;password=...`, `cache:6380,password=...`, `AccountName=a;AccountKey=...`.
     let before_host = ["@tcp(", "@unix(", "@("].iter().find_map(|at| value.split_once(at)).map(|(login, _)| login);
     let in_string = before_host.and_then(|l| l.split_once(':')).is_some_and(|(_, p)| !p.is_empty())
-        || value.split([' ', ';', '?', '&']).filter_map(|p| p.split_once('=')).any(|(k, v)| matches!(k.trim().to_ascii_lowercase().as_str(), "password" | "pwd") && !v.is_empty());
+        || value.split([' ', ';', ',', '?', '&']).filter_map(|p| p.split_once('=')).any(|(k, v)| {
+            let k = k.trim().to_ascii_lowercase();
+            let in_url = value.contains("://") && matches!(k.as_str(), "token" | "access_token" | "api_key" | "apikey" | "secret" | "client_secret" | "sig");
+            (in_url || matches!(k.as_str(), "password" | "pwd" | "accountkey" | "sharedaccesskey" | "sharedaccesssignature")) && !v.is_empty()
+        });
     if in_string {
         return true;
     }
@@ -177,7 +248,7 @@ pub fn holds_secret(name: &str, value: &str) -> bool {
     // A secret can begin with a slash, so only a path that is there, or a name that says so, is one.
     let path = ["FILE", "PATH", "DIR"].contains(&last) || value.starts_with('/') && Path::new(value).exists();
     let switch = matches!(value.to_ascii_lowercase().as_str(), "" | "true" | "false" | "yes" | "no" | "on" | "off" | "none" | "null");
-    sounds_secret(&name) && !limit && !path && !switch
+    (sounds_secret(&name) || random_key(&name, value)) && !limit && !path && !switch
 }
 
 /// Runs in a container, judged by its root file system or the marks container runtimes leave.
@@ -254,6 +325,45 @@ fn files(dir: &Path, depth: u8, out: &mut Vec<std::path::PathBuf>) {
     }
 }
 
+/// Disks that this process can read or write past every file system on them: block devices in /dev,
+/// and in the top folder, where one can be given another name.
+fn disks(found: &mut Found) {
+    use std::os::unix::fs::FileTypeExt;
+    for entry in ["/dev", "/"].iter().filter_map(|d| std::fs::read_dir(d).ok()).flatten().flatten() {
+        let path = entry.path();
+        if entry.file_type().is_ok_and(|t| t.is_block_device()) {
+            let access = match (reach::probe(&path) == Reach::Readable, reach::probe_write(&path) == Write::Writable) {
+                (true, true) => "read and written",
+                (true, false) => "read",
+                (false, true) => "written",
+                (false, false) => continue,
+            };
+            let path = path.display().to_string();
+            found.push(("control", path.clone(), format!("the disk {path} can be {access}, with every file on it")));
+        }
+    }
+}
+
+/// Whether processes outside this container are in its /proc, as with `--pid host`. The host's
+/// process namespace has a number of its own; and a control group outside this container's shows as
+/// a path that leads up. Both can be read whoever runs the process.
+fn sees_other_processes() -> bool {
+    const HOST: &str = "pid:[4026531836]";
+    let outside = |p: std::fs::DirEntry| {
+        let groups = std::fs::read_to_string(p.path().join("cgroup")).unwrap_or_default();
+        p.file_name().to_string_lossy().parse::<u32>().is_ok() && groups.lines().any(|l| l.splitn(3, ':').nth(2).is_some_and(|g| g.starts_with("/..")))
+    };
+    std::fs::read_link("/proc/self/ns/pid").is_ok_and(|l| l.as_os_str() == HOST) || std::fs::read_dir("/proc").into_iter().flatten().flatten().any(outside)
+}
+
+/// What a container runtime itself puts under /dev: the folder, its memory for sharing, the console
+/// and single devices. Kubernetes can put an empty folder of the pod's own at /dev/shm.
+fn runtime_device(m: &Mount) -> bool {
+    let shared = m.at == "/dev/shm" && (m.kind == "tmpfs" && m.source == "/" || m.source.contains("/kubernetes.io~empty-dir/"));
+    let device = || std::fs::metadata(&m.at).is_ok_and(|t| !t.is_dir() && !t.is_file());
+    m.at == "/dev" || shared || m.at.starts_with("/dev/") && device()
+}
+
 /// Linux: what the kernel says this process may do, and what was mounted into the container.
 fn platform(found: &mut Found, notes: &mut Vec<String>, public: bool) {
     let status = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
@@ -268,6 +378,10 @@ fn platform(found: &mut Found, notes: &mut Vec<String>, public: bool) {
         )),
         Some(_) => {}
         None => notes.push("administrator rights were not judged: this system has no /proc/self/status".into()),
+    }
+    // An administrator has every disk; that is told already.
+    if effective.is_some_and(|caps| caps >> 21 & 1 == 0) {
+        disks(found);
     }
     if public {
         // What Docker gives a container's root. Anything more, such as CAP_NET_ADMIN, can undo what
@@ -301,10 +415,13 @@ fn platform(found: &mut Found, notes: &mut Vec<String>, public: bool) {
         notes.push("not in a container: folders are not judged; name the ones that are off limits with --deny /PATH".into());
         return;
     }
+    if sees_other_processes() {
+        found.push(("control", "processes".into(), "processes outside this container can be seen, and those of the same user read: their variables and files".into()));
+    }
     for m in mounts() {
         let at = Path::new(&m.at);
-        let runtime = m.at == "/" || RUNTIME_FILES.contains(&m.at.as_str()) || KERNEL.contains(&m.kind.as_str());
-        if runtime || ["/proc", "/sys", "/dev"].iter().chain(SECRET_FOLDERS).any(|p| at.starts_with(p)) {
+        let runtime = m.at == "/" || RUNTIME_FILES.contains(&m.at.as_str()) || KERNEL.contains(&m.kind.as_str()) || runtime_device(&m);
+        if runtime || ["/proc", "/sys"].iter().chain(SECRET_FOLDERS).any(|p| at.starts_with(p)) {
             continue;
         }
         let mut inside = Vec::new();

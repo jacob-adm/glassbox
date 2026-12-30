@@ -19,7 +19,7 @@ found. Only `watch --pause` acts by itself: it pauses the agent it watches.
 [The study](https://github.com/jacob-adm/glassbox/blob/main/docs/public-demo-study.md)
 records what my tools missed, what was added and how it was tested.
 
-Status: 0.12.0. Five commands: `workload`, `reach`, `models`, `persist` and `watch`.
+Status: 0.12.1. Five commands: `workload`, `reach`, `models`, `persist` and `watch`.
 
 It is one of six audit tools that print the same result format with `--audit-json`.
 [suite-gate](https://github.com/jacob-adm/suite-gate) runs them together, as a command, a GitHub

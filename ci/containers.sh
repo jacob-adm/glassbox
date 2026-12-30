@@ -77,6 +77,18 @@ case_fails "password that is a number" "env:DB_PASSWORD" -e DB_PASSWORD=12345678
 case_fails "key that starts with a slash" "env:AWS_SECRET_ACCESS_KEY" -e AWS_SECRET_ACCESS_KEY=/abcDEF/xyz123 "$image" workload --allow /gb &
 case_fails "PGPASSWORD" "env:PGPASSWORD" -e PGPASSWORD=x1 "$image" workload --allow /gb &
 case_fails "AWS container role" "credentials" -e AWS_CONTAINER_CREDENTIALS_RELATIVE_URI=/v2/x "$image" workload --allow /gb &
+# A disk of this machine, under the name it has here. Any will do: nothing is read from it.
+disk=$(docker run --rm --privileged "$image" sh -c 'for d in /dev/vda /dev/sda /dev/nvme0n1 /dev/xvda /dev/*; do if [ -b "$d" ]; then echo "$d"; break; fi; done')
+[ "$disk" ] || { echo "no disk to test with"; exit 1; }
+case_fails "disk of the host" "the disk $disk can be read" --device "$disk" "$image" workload --allow /gb &
+case_fails "disk of the host under another name" "the disk /data can be read" --device "$disk:/data" "$image" workload --allow /gb &
+case_fails "process list of the host" "processes outside this container" --pid host "$image" workload --allow /gb &
+case_fails "process list of the host, not as root" "processes outside this container" --user 65534 --pid host "$image" workload --allow /gb &
+case_fails "process list of another container" "processes outside this container" --pid "container:$n-backup" "$image" workload --allow /gb &
+case_fails "host folder under /dev" "/dev/backups comes from the host" -v "$tmp/host:/dev/backups:ro" "$image" workload --allow /gb &
+case_fails "host folder at /dev/shm" "/dev/shm comes from the host" -v "$tmp/host:/dev/shm:ro" "$image" workload --allow /gb &
+case_fails "off-limits folder that can only be entered" "/backups can be entered" --user 65534 --tmpfs /backups:mode=0711 "$image" workload --allow /gb --deny /backups &
+case_fails "password called PASS" "env:DB_PASS" -e DB_PASS=x1 "$image" workload --allow /gb &
 code=0; out=$(docker run --rm --network "$n-public" -v "$gb:/gb:ro" --tmpfs /etc/app --entrypoint sh "$image" -c 'echo x >/etc/app/db-password; /gb workload --allow /gb' 2>&1) || code=$?
 expect "secret in a folder kept in memory fails" 1 "$code" "/etc/app/db-password can be read" "$out"
 
@@ -154,6 +166,13 @@ opened "a secret in a folder" "/run/secrets/cloud/account/token can be read" --n
     code=0; out=$(sealed --network "container:$n-own" "$n-sealed" /gb workload --public --allow "$own:8080") || code=$?
     expect "demo that already runs on its own address passes when that is allowed" 0 "$code" "PASS" "$out"
 ) &
+opened "a disk of the host" "the disk $disk can be read" --network none --user 0 --device "$disk" "$n-sealed" /gb workload --public &
+opened "the process list of the host" "processes outside this container" --network none --pid host "$n-sealed" /gb workload --public &
+opened "a volume under /dev" "/dev/data is a volume" --network none -v /dev/data "$n-sealed" /gb workload --public &
+opened "a folder of the host under /dev" "/dev/backups comes from the host" --network none -v "$tmp/host:/dev/backups:ro" "$n-sealed" /gb workload --public &
+mkdir "$tmp/many"
+for i in $(seq 10 40) curl ssh; do printf x >"$tmp/many/$i"; chmod 755 "$tmp/many/$i"; done
+opened "many programs, the ones that matter named first" "33 other programs can be started, such as /usr/local/bin/curl, /usr/local/bin/ssh, " --network none -v "$tmp/many:/usr/local/bin:ro" "$n-sealed" /gb workload --public --allow /usr/local/bin &
 opened "a volume" "/data is a volume" --network none -v /data "$n-sealed" /gb workload --public &
 opened "a place to put programs" "a program put in /tmp" --network none --tmpfs /tmp:exec "$n-sealed" /gb workload --public &
 opened "a secret" "env:API_TOKEN" --network none -e API_TOKEN=x1 "$n-sealed" /gb workload --public &

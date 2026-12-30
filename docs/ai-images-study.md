@@ -22,9 +22,9 @@ The two left in the first row are Neo4j and LocalAI, which start programs from a
 those 28 apps still start. The options limit the damage and do not stop the break-in. A login is still
 needed, in front of the app where it has none, as with Ollama.
 
-**What the settings cost:** 14 of the 28 apps passed a real task, such as storing two vectors and finding the
-nearest. The other 14 got only a basic check. The commands keep data in memory, so it is lost when the
-container stops.
+**What the settings cost:** all 28 apps passed one real task each, without and with the settings, such as storing
+two vectors and finding the nearest, or answering a question. Other features were not tested. The commands keep
+data in memory, so it is lost when the container stops.
 
 **Not counted:** Flowise did not start either way. faster-whisper started as it comes, but not with the settings.
 
@@ -44,6 +44,12 @@ Each of the thirty was started twice, as it comes and with the settings, on a ne
 glassbox 0.12.2 (`workload --public`) then ran inside, as the user that owns the app's port. A second script
 gave the app a task.
 
+At first 14 apps got only a basic check, such as opening the start page. A second round, with a
+[plan](../benchmark/ai-images/real-use/PLAN.md) written before the first run, gave them a real task. It also
+repeated Weaviate and Open WebUI, whose first task was too small. These 16 ran with internet access, because apps
+such as Ollama download their model first. No command had to change. Some tasks needed options on top of the
+command, such as the address of a small model in Ollama. The dataset's `added_for_test` column shows them.
+
 Everything is in [`benchmark/ai-images`](../benchmark/ai-images):
 
 | File | What it is |
@@ -53,6 +59,7 @@ Everything is in [`benchmark/ai-images`](../benchmark/ai-images):
 | `measured/` | the 60 raw results, complete |
 | `build.py`, `check.py` | make the dataset's tables, and compare the tables and the page with the raw results |
 | `try.sh` | runs a command of the dataset exactly as it is printed |
+| `real-use/` | the plan, scripts and results of the second round |
 | `first-ten/` | the plan, result, scripts and output of the first ten |
 
 ## Check it without Docker
@@ -82,6 +89,22 @@ sh try.sh /tmp/ai-image-settings qdrant 10
 - Most images are named by a tag such as `latest`, so you may get a newer version. The dataset has the exact one.
 - The containers, networks and volumes are removed afterwards. The images stay.
 
+The second round also needs internet access, about 35 GB of images, and [uv](https://docs.astral.sh/uv/) with a
+browser for the three apps that are used in one. In `benchmark/ai-images/real-use`:
+
+```sh
+uv run --with playwright==1.49.1 playwright install chromium
+uv run --with playwright==1.49.1 python run.py /tmp/ai-image-settings /tmp/results.txt weaviate
+```
+
+- On Linux, use `playwright install --with-deps chromium`, which also installs system libraries and asks for
+  administrator rights.
+- Without a name, `run.py` runs all sixteen apps, one after the other. It sets the password, starts the small model
+  where an app needs one, and removes the containers afterwards.
+- `added.json` has the options that a task needs on top of the printed command.
+- For speaches, first record "The quick brown fox jumps over the lazy dog" as `sentence.wav` in that folder. My
+  recording is not included.
+
 ## What the testing corrected
 
 - The first process of a container can be a starter that runs as root. The figures use the user that owns the
@@ -92,12 +115,20 @@ sh try.sh /tmp/ai-image-settings qdrant 10
 - The first published version of the dataset left Phoenix with its known default admin password, hid Open
   WebUI's search model, and gave three apps no folder for models or notebooks. A review found it, and six images
   were measured again.
+- In the second round, n8n, promptfoo and marimo were first tested by a command inside the container. That does not
+  use the running app, so they were tested again through their own web servers. The output of the first
+  tries was not kept.
+- LocalAI needs its folder for programs: with `noexec` there it fails with "permission denied", as
+  `real-use/out/results.txt` shows. LocalAI was run twice with `run.py`, because Hugging Face limited the downloads
+  in the first run. Its lines are from the second.
 
 ## What it does not show
 
+- Whether a model's answer is right. Only LobeChat and promptfoo had to answer "Paris", and speaches had to hear
+  the right words. For the others an answer was enough, and the small model once named Angers as the capital of France.
 - How often such apps are broken into, or how someone gets in.
 - Whether every feature of an app works with the settings.
-- How the images behave on x86-64, with internet access, with a volume, or in another version.
+- How the images behave on x86-64, with a volume, or in another version.
 - Folders outside the home and working folders, `/tmp`, `/var/tmp`, `/dev/shm` and mounted folders.
 
 All 28 printed commands worked when I ran them with `try.sh`. That output was not kept.

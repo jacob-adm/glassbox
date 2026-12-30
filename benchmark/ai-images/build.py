@@ -6,10 +6,13 @@ ABOUT = {"qdrant": "vector database", "chroma": "vector database", "weaviate": "
  "ollama": "runs language models", "localai": "runs language models", "speaches": "speech to text and text to speech", "fasterwhisper": "speech to text", "litellm": "gateway to model providers", "openwebui": "chat interface", "pipelines": "plugin server for Open WebUI", "anythingllm": "chat with documents",
  "lobechat": "chat interface", "nextweb": "chat interface", "langflow": "builds AI workflows", "flowise": "builds AI workflows", "n8n": "workflow automation", "prefect": "runs data pipelines", "mlflow": "experiment tracking", "phoenix": "traces and evaluates AI apps", "promptfoo": "tests prompts",
  "labelstudio": "data labelling", "jupyter": "notebooks", "marimo": "notebooks", "codeserver": "VS Code in the browser", "searxng": "web search for AI apps"}
-NOTE = {"neo4j": "The login name is neo4j. Its drivers use port 7687 too. Loads a library that it unpacks at startup, so /jna must allow programs to run. That one place stays open.",
+# Sixteen images did a real task in a second round, both ways: the fourteen that only answered a request at first, and two again.
+REAL = {tuple(l.split(" ", 2)[:2]): l.split(" ", 2)[2].strip() for l in (HERE / "real-use/out/results.txt").read_text().splitlines()}
+ADDED = json.loads((HERE / "real-use/added.json").read_text())
+NOTE = {"litellm": "Needs a config file that names your models.", "neo4j": "The login name is neo4j. Its drivers use port 7687 too. Loads a library that it unpacks at startup, so /jna must allow programs to run. That one place stays open.",
  "flowise": "This image (version 3.1.2, ARM64) stopped at startup without the settings, with an error in its own session store. With the settings it stops earlier, because it cannot create a folder. Tested without internet.",
  "langflow": "The login name is demo.", "marimo": "The image starts without a login. Save notebooks in /app/data.",
- "localai": "Has no login by default. Downloads its backends, which are programs, to /backends, so that folder must allow programs to run. That one place stays open. Downloading was not tested.", "speaches": "Models are downloaded to memory and are lost when the container stops. Downloading was not tested.", "ollama": "Has no login of its own.", "redisstack": "Starts without a password.",
+ "localai": "Has no login by default. Downloads its backends, which are programs, to /backends, so that folder must allow programs to run. That one place stays open.", "speaches": "Models are downloaded to memory and are lost when the container stops.", "ollama": "Has no login of its own.", "redisstack": "Starts without a password.",
  "fasterwhisper": "Downloads its model at startup, so it could not be tested without internet. With the settings it does not start.",
  "phoenix": "The login name is admin@localhost. Without PHOENIX_DEFAULT_ADMIN_INITIAL_PASSWORD the first visitor can sign in as admin with a known password and set a new one.", "openwebui": "Needs WEBUI_SECRET_KEY, because it cannot write its own key file. DATA_DIR moves its data to /data, so that the search model in the image stays in reach.", "anythingllm": "Needs SIG_KEY, SIG_SALT and JWT_SECRET, because it cannot write its own key file."}
 def options(s, r):
@@ -43,12 +46,14 @@ for name, s in SPEC.items():
         return out
     d, p = facts("default"), facts("protected"); root = None if a.get("user") is None else a["user"] == 0
     ran = lambda r: r.get("state", "").startswith("running")
+    for m in two:
+        if (name, m) in REAL: two[m]["task"] = REAL[name, m]
     def result(r): return "did not start" if not ran(r) else "not tested" if r["task"].startswith("none") else ("responds" if "ANSWERS" in r["task"] else "works") if r["task"].startswith("ok") else "failed"
     real = "ANSWERS" not in a.get("task", "") and a.get("task", "").startswith("ok")
     rows.append({"name": name, "image": s["image"], "digest": a["digest"].split("@")[1], "built": a["created"][:10], "size_mb": round(a["size"] / 1e6), "what_it_is": ABOUT[name], "port": s["port"],
       "root_by_default": root, "shell": d and d["shell"], "tools": a.get("tools", []) if d else None, "run_places_default": d and sorted(d["places"]), "run_places_with_settings": p and sorted(p["places"]),
       "default_result": result(a), "result_with_settings": result(b), "test": a["task"].removeprefix("ok: ").replace("ANSWERS", "responds at") if real else (a.get("task", "").replace("ok: ANSWERS ", "responds: ") if a.get("task", "").startswith("ok") else None),
-      "command": command(s, b) if result(b) in ("works", "responds") else None, "note": NOTE.get(name), "measured_with": "glassbox " + next(x["glassbox"]["tool"]["version"] for x in two.values() if "glassbox" in x) if d or p else None})
+      "added_for_test": ADDED.get(name), "command": command(s, b) if result(b) in ("works", "responds") else None, "note": NOTE.get(name), "measured_with": "glassbox " + next(x["glassbox"]["tool"]["version"] for x in two.values() if "glassbox" in x) if d or p else None})
 for n, data in (("images", rows), ("findings", finds)): (OUT / f"data/{n}.jsonl").write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in data))
 c = collections.Counter
 print(len(rows), "images", len(finds), "findings; left out", dict(left)); print("default", c(r["default_result"] for r in rows), "with settings", c(r["result_with_settings"] for r in rows)); t = [r for r in rows if r["run_places_default"] is not None]

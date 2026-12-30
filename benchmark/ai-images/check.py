@@ -14,8 +14,11 @@ for i in I:
         n = sum(m.startswith("a program put in ") for m in msgs(r)); seen = "glassbox" in r and r.get("user") is not None; assert (i[col] is None) == (not seen) and (not seen or len(i[col]) == n), (i["name"], col, i[col], n)
     assert i["root_by_default"] == (None if a.get("user") is None else a["user"] == 0); assert b.get("user") != 0, i["name"]
     for r, col in ((a, "default_result"), (b, "result_with_settings")):
+        again = [l.split(" ", 2)[2].strip() for l in (Path(__file__).resolve().parent / "real-use/out/results.txt").open() if l.split(" ", 2)[:2] == [i["name"], r["mode"]]]; assert len(again) == 1 if r.get("task", "").startswith("ok: ANSWERS") else len(again) <= 1
+        if again: r["task"] = again[0]
         up, t = r["state"].startswith("running"), r.get("task", "")
         assert i[col] == ("did not start" if not up else "not tested" if t.startswith("none") else "responds" if t.startswith("ok: ANSWERS") else "works" if t.startswith("ok:") else "failed"), (i["name"], col)
+        if col == "default_result": assert i["test"] == (t.removeprefix("ok: ") if i[col] == "works" else None), (i["name"], "test")
         assert i[col] != "failed", (i["name"], t)
     c = i["command"]; assert (c is None) == (not i["result_with_settings"] in ("works", "responds"))
     if c:
@@ -30,7 +33,8 @@ row("copy in their own program and start it", f"{sum(bool(i['run_places_default'
 row("act as root, the container's administrator", f"{sum(i['root_by_default'] for i in known)} of 28", f"{sum(raw['protected', i['name']]['user'] == 0 for i in ps)} of 28")
 row("use a shell that is already in the image", f"{shells('default')} of 28", f"{shells('protected')} of 28")
 assert f"| `findings` | {len(F)} |" in page and all(f"`{c}`" in page for c in [*I[0], *F[0]])
-for w in ("works", "responds"): assert f"`{w}` ({sum(i['result_with_settings'] == w for i in I)} images)" in page
+added = json.loads((Path(__file__).resolve().parent / "real-use/added.json").read_text()); assert all(i["added_for_test"] == added.get(i["name"]) for i in I)
+for w in ("works",): assert f"`{w}` ({sum(i['result_with_settings'] == w for i in I)} images)" in page
 everything = page + "".join(p.read_text() for p in (OUT / "data").iterdir())
 assert not [w for w in ("/Users/", "@gmail", "s27-") if w in everything] and not re.search(r"(?<![0-9a-f:])[0-9a-f]{32}(?![0-9a-f])", everything)
 print("ok: 30 images,", len(F), "findings, page and tables match", len(raw), "raw measurements with glassbox", VERSION)

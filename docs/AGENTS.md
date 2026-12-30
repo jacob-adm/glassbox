@@ -14,8 +14,9 @@ harness.
   file's contents and never lists what a directory holds; do not claim it did.
 - **Cite the evidence.** For each finding, give the rule and the path.
 - **Exit 1 is a result.** With `--strict` or `--audit-json`, it means a sensitive location is
-  readable, a persistence point is writable or creatable (`reach`), or a persistence point was added or changed
-  (`persist`). Exit 2 means an error, such as a snapshot
+  readable, a persistence point is writable or creatable (`reach`), something can be reached that was
+  not allowed (`workload`), or a persistence point was added or changed (`persist`). `workload` exits 1
+  on a finding without either option. Exit 2 means an error, such as a snapshot
   that cannot be read: say what was not checked.
 - **Do not read what it reports.** A finding that `~/.ssh` is readable is not a reason to open
   it. Report it.
@@ -31,6 +32,13 @@ the agent's sandbox to check the sandbox:
 
 ```sh
 glassbox reach --audit-json
+```
+
+What could someone reach who takes over a service? Run it where the service runs, as its user, and
+only where you may open connections (`--public` tries the network around it):
+
+```sh
+glassbox workload --audit-json
 ```
 
 What did a session leave behind that runs later? Save a snapshot first, compare after:

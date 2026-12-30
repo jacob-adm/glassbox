@@ -6,7 +6,8 @@
   fails on off-limits systems named with `--deny` that accept a connection, readable secrets, folders
   mounted from the host, a cloud metadata service, administrator rights, Docker sockets and known
   services without a login. `--allow ID` accepts one finding. `--public`, for a service strangers can
-  log in to, also fails on a shell, internet access, more than one network, volumes and any system
+  log in to, also fails on any program it could start, any route beyond its own network, more than one network,
+  volumes and any system
   beside the service that accepts a connection, without their being named.
 - The Linux builds hold their C library, so one binary runs on any distribution, also Alpine.
 - `reach --services` lists known local services (Phoenix, InfluxDB, RabbitMQ, Ollama, Grafana,

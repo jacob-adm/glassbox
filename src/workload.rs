@@ -8,7 +8,7 @@
 use crate::reach::{self, Reach};
 use crate::services::{self, Access};
 use std::collections::BTreeSet;
-use std::net::{IpAddr, SocketAddr, TcpStream, ToSocketAddrs};
+use std::net::{IpAddr, SocketAddr, ToSocketAddrs};
 use std::path::Path;
 use std::time::Duration;
 
@@ -80,9 +80,9 @@ pub fn audit(home: &Path, deny: &[String], hosts: &[String], allow: &[String], p
                 // A folder that can be listed counts: what lies deeper may be readable.
                 other => found.push(("denied", p.clone(), format!("{p} can be reached ({})", other.as_str()))),
             },
-            Denied::Address(name, addrs) => match addrs.iter().find(|a| TcpStream::connect_timeout(a, CONNECT).is_ok()) {
-                Some(_) => found.push(("denied", name.clone(), format!("{name} accepts a connection from here"))),
-                None => notes.push(format!("{name} accepts no connection from here")),
+            Denied::Address(name, addrs) => match addrs.iter().map(|a| services::accepts(*a, CONNECT)).collect::<Result<Vec<_>, _>>()?.contains(&true) {
+                true => found.push(("denied", name.clone(), format!("{name} accepts a connection from here"))),
+                false => notes.push(format!("{name} accepts no connection from here")),
             },
         }
     }
@@ -116,7 +116,7 @@ pub fn audit(home: &Path, deny: &[String], hosts: &[String], allow: &[String], p
         socket(Path::new(path), &mut found);
     }
     if public {
-        crate::public::audit(home, &mut found, &mut notes);
+        crate::public::audit(home, &mut found, &mut notes)?;
     }
 
     let gateway = gateway().filter(|_| in_container());
@@ -131,9 +131,9 @@ pub fn audit(home: &Path, deny: &[String], hosts: &[String], allow: &[String], p
         }
     }
 
-    // One thing can be found in two ways, as a socket is that is a mount and a Docker API.
+    // A socket can be found as a mount and as a Docker API; one thing that breaks two rules is told twice.
     let mut seen = BTreeSet::new();
-    found.retain(|(_, id, _)| seen.insert(id.clone()));
+    found.retain(|(rule, id, _)| seen.insert((*rule, id.clone())));
     let used: BTreeSet<&String> = found.iter().map(|(_, id, _)| id).collect();
     for a in allow.iter().filter(|a| !used.contains(a)) {
         notes.push(format!("--allow {a} matched nothing"));
@@ -157,6 +157,13 @@ pub fn holds_secret(name: &str, value: &str) -> bool {
     if let Some((_, rest)) = value.split_once("://") {
         let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
         return authority.rsplit_once('@').and_then(|(user, _)| user.split_once(':')).is_some_and(|(_, password)| !password.is_empty());
+    }
+    // Connection strings: `user:password@tcp(db:3306)/app`, `host=db password=...`.
+    let before_host = ["@tcp(", "@unix(", "@("].iter().find_map(|at| value.split_once(at)).map(|(login, _)| login);
+    let in_string = before_host.and_then(|l| l.split_once(':')).is_some_and(|(_, p)| !p.is_empty())
+        || value.split([' ', ';']).filter_map(|p| p.split_once('=')).any(|(k, v)| matches!(k.trim().to_ascii_lowercase().as_str(), "password" | "pwd") && !v.is_empty());
+    if in_string {
+        return true;
     }
     let name = name.to_ascii_uppercase();
     let last = name.rsplit('_').next().unwrap_or_default();

@@ -326,23 +326,33 @@ connect to fails until it is allowed. Linux only.
 
 | Rule | Also fails when | ID for `--allow` |
 |---|---|---|
-| `program` | A shell can be started (each one found is run once, told to exit), or a program put in the home folder, the working folder, `/tmp`, `/var/tmp` or `/dev/shm` could be | the shell's path, or `write:/FOLDER` |
-| `network` | The internet can be reached; the service is on more than one network; a system on its own networks, or one that its settings name, accepts a connection | `internet`, `networks` or `ADDRESS:PORT` |
+| `program` | A shell can be started (each one found is run once, told to exit); any other program is in the usual folders or on `PATH`; or a program put in the home folder, the working folder, `/tmp`, `/var/tmp` or `/dev/shm` could be | the program's path, `programs` where there are more than 20, or `write:/FOLDER` |
+| `network` | A route leads beyond the service's own network, wherever it goes; the internet can be reached; the service is on more than one network; a system on its own networks, or one that its settings name, accepts a connection | `route`, `internet`, `networks` or `ADDRESS:PORT` |
 | `mount` | A volume can be read | the path |
+
+The route is what covers systems that nobody thought to name: a service without one can reach only
+its own network, whatever else exists. Allow `route` only where something else, such as a firewall, is
+known to stop it, and name what it must not reach with `--deny`.
 
 Most images hold a shell and fail. A demo passes from an image that holds only its program, with a
 read-only file system, on an internal network of its own, behind a proxy that is allowed by its
 address.
 
-It connects to 21 common ports on up to 256 addresses of each network the service is on, and to a few
+It connects to 21 common ports on every address of a network of up to 256, or on 512 of a larger one, and to a few
 well-known internet addresses, and sends nothing. Run it only where you may do that; an intrusion
 detection system may report it.
 
 ### Limits
 
-- `--public` tries IPv4 only, and not every port or address. A system on another network that the
-  service can be routed to is tried only when named with `--deny` or in the service's settings.
-- A service can start any program its image holds, not only a shell. Their number is noted, not failed.
+- `--public` does not try every port, or every address of a large network, which most IPv6 networks
+  are. Give the service a network of its own.
+- A system that the settings name is found where a value holds `HOST:PORT` or a URL, or where a name
+  ends in `HOST`, `SERVER`, `ADDR`, `ADDRESS` or `ENDPOINT` (with its `PORT`, if set). Settings kept in
+  files are not read. A name that does not resolve here is not reported.
+- Where a service has an address on its own, as Kubernetes networks often give a pod, the 256 addresses
+  around it are tried and a note says so. Such a service has a route, which fails by itself.
+- Programs outside the usual folders and `PATH` are not listed, and neither is what the service's own
+  program can do. Routes in other tables than the main one are not read.
 - It reports only what it tried. Name the systems that matter with `--deny`: it does not search the
   network for others.
 - Volumes are noted, not failed, because most hold the service's own data. A backup in one must be named

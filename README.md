@@ -29,7 +29,7 @@ for example `--allow env:DB_PASSWORD`.
 
 For a service that strangers can log in to, such as a demo with a published administrator login, use
 `glassbox workload --public`. It treats every user as an intruder, so nothing has to be named: it also
-fails on a shell, internet access, a second network, and any system beside the service that accepts a
+fails on any program it could start, any route beyond its own network, a second network, and any system beside the service that accepts a
 connection. See
 [docs/commands.md](https://github.com/jacob-adm/glassbox/blob/main/docs/commands.md#glassbox-workload)
 for what it cannot see.

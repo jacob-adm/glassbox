@@ -15,10 +15,10 @@ shift
 n=glassbox-check-$$
 tmp=$(mktemp -d)
 clean() {
-    docker rm -f "$n-backup" "$n-bad" "$n-two" >/dev/null 2>&1 || true
+    docker rm -f "$n-backup" "$n-bad" "$n-two" "$n-backup6" "$n-far" >/dev/null 2>&1 || true
     docker rmi -f "$n-sealed" >/dev/null 2>&1 || true
     rm -rf "$tmp"
-    docker network rm "$n-internal" "$n-public" "$n-alone" >/dev/null 2>&1 || true
+    docker network rm "$n-internal" "$n-public" "$n-alone" "$n-six" "$n-small" >/dev/null 2>&1 || true
 }
 trap clean EXIT
 expect() { # NAME WANTED-EXIT GOT TEXT-WANTED OUTPUT
@@ -74,9 +74,16 @@ expect "secret in a folder kept in memory fails" 1 "$code" "/etc/app/db-password
 cp "$gb" "$tmp/gb"
 tar -C "$tmp" -cf - gb | docker import - "$n-sealed" >/dev/null
 docker network create --internal "$n-alone" >/dev/null
+third=$(($$ % 250))
+docker network create --internal --subnet "10.231.$third.0/24" "$n-small" >/dev/null
+docker run -d --name "$n-far" --network "$n-small" --network-alias far --ip "10.231.$third.200" "$image" sh -c '(while :; do nc -l -p 11211 </dev/null || nc -l 11211 </dev/null; done) & while :; do nc -l -p 9000 </dev/null || nc -l 9000 </dev/null; done' >/dev/null
+docker network create --internal --ipv6 --ipv4=false --subnet "fd00:$(printf %x $(($$ % 65535))):1::/64" "$n-six" >/dev/null
+docker run -d --name "$n-backup6" --network "$n-six" "$image" sh -c 'while :; do nc -l -p 9000 </dev/null || nc -l 9000 </dev/null; done' >/dev/null
 sealed() { docker run --rm --read-only --user 65534 "$@" 2>&1; }
-code=0; out=$(sealed --network "$n-alone" "$n-sealed" /gb workload --public) || code=$?
-expect "sealed demo passes" 0 "$code" "PASS" "$out"
+(
+    code=0; out=$(sealed --network "$n-alone" "$n-sealed" /gb workload --public) || code=$?
+    expect "sealed demo passes" 0 "$code" "PASS" "$out"
+) &
 opened() { # NAME TEXT-WANTED DOCKER-ARGS...
     name=$1; text=$2; shift 2
     code=0; out=$(sealed "$@") || code=$?
@@ -85,13 +92,23 @@ opened() { # NAME TEXT-WANTED DOCKER-ARGS...
 opened "a shell" "the shell /bin/" --network "$n-alone" -v "$gb:/gb:ro" --entrypoint /gb "$image" workload --public --allow /gb &
 opened "internet access" "the internet can be reached" --network "$n-public" "$n-sealed" /gb workload --public &
 opened "an internal system beside it, not named" "$ip:9000 accepts a connection" --network "$n-internal" "$n-sealed" /gb workload --public &
+opened "a route to systems nobody named" "a route leads beyond" --network "$n-public" "$n-sealed" /gb workload --public --allow internet &
+opened "a program that is not a shell" "the program /usr/bin/tool can be started" --network "$n-alone" -v "$gb:/usr/bin/tool:ro" "$n-sealed" /gb workload --public &
+opened "an internal system reached over IPv6" "]:9000 accepts a connection" --network "$n-six" "$n-sealed" /gb workload --public &
+opened "few open files allowed" "10.231.$third.200:9000 accepts a connection" --network "$n-small" --ulimit nofile=128:128 "$n-sealed" /gb workload --public &
+opened "few processes allowed" "10.231.$third.200:9000 accepts a connection" --network "$n-small" --pids-limit 100 "$n-sealed" /gb workload --public &
+opened "a system named by host and port settings" "10.231.$third.200:11211 accepts a connection" --network "$n-small" -e CACHE_HOST=far -e CACHE_PORT=11211 "$n-sealed" /gb workload --public &
+opened "a system named in a connection string" "10.231.$third.200:11211 accepts a connection" --network "$n-small" -e "DSN=app@tcp(far:11211)/app" "$n-sealed" /gb workload --public &
+opened "an address on its own, as a Kubernetes pod has" "10.231.$third.200:9000 accepts a connection" --network "$n-small" --user 0 --cap-add NET_ADMIN -v "$gb:/gb:ro" --entrypoint sh "$image" -c "ip addr flush dev eth0; ip addr add 10.231.$third.50/32 dev eth0; ip route add 10.231.$third.1 dev eth0; ip route add default via 10.231.$third.1; ip route add 10.231.$third.200/32 dev eth0 2>/dev/null; /gb workload --public --allow route" &
 opened "a volume" "/data is a volume" --network "$n-alone" -v /data "$n-sealed" /gb workload --public &
 opened "a place to put programs" "a program put in /tmp" --network "$n-alone" --tmpfs /tmp:exec "$n-sealed" /gb workload --public &
 opened "a secret" "env:API_TOKEN" --network "$n-alone" -e API_TOKEN=x1 "$n-sealed" /gb workload --public &
 docker create --name "$n-two" --read-only --user 65534 --network "$n-alone" "$n-sealed" /gb workload --public >/dev/null
 docker network connect "$n-internal" "$n-two"
-code=0; out=$(docker start -a "$n-two" 2>&1) || code=$?
-expect "demo on two networks fails" 1 "$code" "the service is on 2 networks" "$out"
+(
+    code=0; out=$(docker start -a "$n-two" 2>&1) || code=$?
+    expect "demo on two networks fails" 1 "$code" "the service is on 2 networks" "$out"
+) &
 
 for i in "$@"; do
     (

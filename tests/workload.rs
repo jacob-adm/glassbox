@@ -109,13 +109,14 @@ fn settings_that_only_sound_secret_are_left_alone() {
         ("DB_PASSWORD", "x1"), ("SECRET_KEY_BASE", "x1"), ("GITHUB_TOKEN", "x1"), ("AWS_SECRET_ACCESS_KEY", "x1"),
         ("STRIPE_API_KEY", "x1"), ("DATABASE_URL", "postgres://app:x1@db:5432/app"),
         ("DB_PASSWORD", "12345678"), ("AWS_SECRET_ACCESS_KEY", "/abcDEF/xyz123"), ("PGPASSWORD", "x1"), ("MYSQL_PWD", "x1"), ("AUTHTOKEN", "x1"),
+        ("DSN", "app:x1@tcp(db:3306)/app"), ("CONNECTION", "host=db user=app password=x1"), ("ConnectionStrings__Main", "Server=db;User=app;Password=x1;"),
     ] {
         assert!(holds_secret(name, value), "{name}");
     }
     for (name, value) in [
         ("TOKEN_LIMIT", "4096"), ("DB_PASSWORD_FILE", "/run/secrets/db"), ("REQUIRE_PASSWORD", "true"), ("DB_PASSWORD", ""),
         ("GPG_KEY", "7169605F62C751356D054A26A821E680E5FA6305"), ("DATABASE_URL", "postgres://app@db/app"),
-        ("TOKENIZER", "fast"), ("PWD", "/srv/app"), ("OLDPWD", "/"), ("SSH_ASKPASS", "/usr/bin/true"), ("KEYBOARD", "us"), ("TOKEN_URL", "https://login.example.com/token"),
+        ("TOKENIZER", "fast"), ("DSN", "app@tcp(db:3306)/app"), ("CONNECTION", "host=db user=app"), ("PWD", "/srv/app"), ("OLDPWD", "/"), ("SSH_ASKPASS", "/usr/bin/true"), ("KEYBOARD", "us"), ("TOKEN_URL", "https://login.example.com/token"),
     ] {
         assert!(!holds_secret(name, value), "{name}={value}");
     }

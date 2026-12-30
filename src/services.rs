@@ -184,6 +184,43 @@ fn exchange(mut s: impl Read + Write, request: &[u8], enough: usize) -> std::io:
     Ok(got)
 }
 
+/// Whether something at `to` accepts a connection. Running out of files or memory here is not a
+/// no: it is tried again, and then is an error.
+pub fn accepts(to: SocketAddr, wait: Duration) -> Result<bool, String> {
+    const SHORT_OF: &[i32] = &[11 /* EAGAIN */, 12 /* ENOMEM */, 23 /* ENFILE */, 24 /* EMFILE */, 105 /* ENOBUFS */];
+    for _ in 0..100 {
+        match TcpStream::connect_timeout(&to, wait) {
+            Ok(_) => return Ok(true),
+            Err(e) if e.raw_os_error().is_some_and(|n| SHORT_OF.contains(&n)) => std::thread::sleep(Duration::from_millis(100)),
+            Err(_) => return Ok(false),
+        }
+    }
+    Err(format!("{to} could not be tried: out of open files, memory or network buffers"))
+}
+
+/// Run `job` for each of 0..count on up to `workers` threads: fewer where the system allows no
+/// more, and always this one.
+pub fn each(count: usize, workers: usize, job: impl Fn(usize) + Sync) {
+    let next = AtomicUsize::new(0);
+    let work = || {
+        loop {
+            let i = next.fetch_add(1, Ordering::Relaxed);
+            if i >= count {
+                break;
+            }
+            job(i);
+        }
+    };
+    std::thread::scope(|scope| {
+        for _ in 1..workers.min(count) {
+            if std::thread::Builder::new().spawn_scoped(scope, work).is_err() {
+                break;
+            }
+        }
+        work();
+    });
+}
+
 fn connect(to: SocketAddr) -> std::io::Result<TcpStream> {
     let s = TcpStream::connect_timeout(&to, CONNECT)?;
     s.set_read_timeout(Some(REPLY))?;
@@ -382,17 +419,10 @@ pub fn audit(home: &Path, hosts: &[String]) -> Result<Report, String> {
     }
     targets.retain(|(to, _, _)| to.port() != NEVER);
 
-    let next = AtomicUsize::new(0);
     let found = Mutex::new(Vec::new());
-    std::thread::scope(|scope| {
-        for _ in 0..WORKERS.min(targets.len()) {
-            scope.spawn(|| {
-                while let Some((i, (to, _, _))) = Some(next.fetch_add(1, Ordering::Relaxed)).and_then(|i| Some((i, targets.get(i)?))) {
-                    let result = identify(*to);
-                    found.lock().unwrap_or_else(|e| e.into_inner()).push((i, result));
-                }
-            });
-        }
+    each(targets.len(), WORKERS, |i| {
+        let result = identify(targets[i].0);
+        found.lock().unwrap_or_else(|e| e.into_inner()).push((i, result));
     });
     let mut found = found.into_inner().unwrap_or_else(|e| e.into_inner());
     found.sort_by_key(|(i, _)| *i);

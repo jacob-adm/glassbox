@@ -65,9 +65,10 @@ persist Lists persistence points (launch agents, systemd units, cron, shell
   --deny X   workload: fail if HOST:PORT accepts a connection or /PATH can be
              read; name your backups, databases and internal systems
   --public   workload: for a service strangers can log in to, such as a demo.
-             Everything counts as off limits: fail also on a shell it can
-             start, any system on its networks or the internet it can connect
-             to, more than one network, and any volume. Linux only
+             Everything counts as off limits: fail also on a shell or other
+             program it can start, any route beyond its own network, any
+             system on that network it can connect to, more than one network,
+             and any volume. Linux only
   --allow ID workload: accept one finding by the ID it is listed with
   --service-host HOST
              workload, or reach with --services: also try HOST, on the known services' default

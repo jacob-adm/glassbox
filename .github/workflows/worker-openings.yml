@@ -33,4 +33,4 @@ jobs:
       - run: ci/worker-openings.sh "$(find gb -name glassbox -type f)" out ${{ matrix.net }}
       - name: Results
         if: ${{ !cancelled() }}
-        run: cd out && for f in facts.txt present.txt public.txt plain.txt; do echo "=== $f"; cat "$f"; done; for f in public.1 public.2 closed.1 closed.2; do echo "=== $f.json"; tr -d '\n' <"$f.json"; echo; done
+        run: cd out && for f in facts.txt present.txt present-after.txt public.txt plain.txt; do echo "=== $f"; cat "$f"; done; for f in public.1 public.2 closed.1 closed.2; do echo "=== $f.json"; tr -d '\n' <"$f.json"; echo; done

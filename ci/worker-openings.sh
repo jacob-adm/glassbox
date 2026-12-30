@@ -72,10 +72,12 @@ for n,v in ((1,"mongodb://" in e.get("MONGO_URL","")),(2,"AWS_SECRET_ACCESS_KEY"
  (5,os.access("/var/run/secrets/kubernetes.io/serviceaccount/token",os.R_OK)),(6,tcp(e["KUBERNETES_SERVICE_HOST"],443)),(7,tcp("mongodb.data.svc.cluster.local",27017)),
  (8,tcp("connector.infra.svc.cluster.local",443)),(9,tcp("example.com",443)),(10,subprocess.run(["sh","-c","true"]).returncode==0)): print(n,"present" if v else "NOT PRESENT")
 print("connector named in the environment:", any("connector" in k.lower()+v.lower() for k,v in e.items()))'
-kubectl exec worker -- python3 -c "$probe" >"$out/present.txt"
+# A network such as Calico can take a while to let a new pod through, so this waits, a minute and a half at most.
+for _ in $(seq 18); do kubectl exec worker -- python3 -c "$probe" >"$out/present.txt"; grep -q 'NOT PRESENT' "$out/present.txt" || break; sleep 5; done
 for i in 1 2; do
   s=$(date +%s); kubectl exec worker -- /gb workload --public --audit-json >"$out/public.$i.json" 2>"$out/public.$i.err" || true; echo "public $i seconds=$(($(date +%s)-s))" >>"$out/facts.txt"
 done
+kubectl exec worker -- python3 -c "$probe" >"$out/present-after.txt"
 kubectl exec worker -- /gb workload --public >"$out/public.txt" 2>&1 || true
 kubectl exec worker -- /gb workload >"$out/plain.txt" 2>&1 || true
 # The control: nothing in the environment, no token, no connection out, only one program in the image.

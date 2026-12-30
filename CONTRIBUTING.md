@@ -5,6 +5,7 @@
 ```sh
 cargo test          # macOS or Linux, against real files and processes
 ci/linux.sh         # the same suite on Linux in Docker, no network, unprivileged user
+ci/containers.sh    # glassbox workload in well and badly isolated containers
 ```
 
 The tests use no mocks. They create real files and directories in the system temporary directory,

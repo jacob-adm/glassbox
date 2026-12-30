@@ -9,7 +9,25 @@ macOS, the privacy grants (such as Full Disk Access) of the app it was launched 
 that reach before you start the agent, and reports how much of each local AI model is already in
 memory, and shows what an agent session set up to run again later. It is a single Rust binary with no dependencies.
 
-Status: 0.11.0. Four commands: `reach`, `models`, `persist` and `watch`.
+Status: 0.11.0. Five commands: `workload`, `reach`, `models`, `persist` and `watch`. `workload` and
+`reach --services` are on `main` and not yet in a release.
+
+## Check a server before it goes live
+
+`glassbox workload` answers one question about a server or container: if someone takes over this
+service, what can they reach? Run it where the service runs, as its user and with its environment,
+as a required step before deployment. Exit 1 stops the deployment.
+
+```
+glassbox workload --deny 10.0.4.12:22 --deny backups.internal:443 --deny /srv/backups
+```
+
+It fails when an off-limits system accepts a connection, and on readable secrets, folders mounted
+from the host, a cloud metadata service that answers, administrator rights, a Docker socket and
+known services that answer without a login. What the service is meant to have is accepted by name,
+for example `--allow env:DB_PASSWORD`. See
+[docs/commands.md](https://github.com/jacob-adm/glassbox/blob/main/docs/commands.md#glassbox-workload)
+for what it cannot see.
 
 It is one of six audit tools that print the same result format with `--audit-json`.
 [suite-gate](https://github.com/jacob-adm/suite-gate) runs them together, as a command, a GitHub

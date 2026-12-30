@@ -283,6 +283,56 @@ compare services.
 - On Linux, confinement by AppArmor, SELinux or Landlock shows up only as a refused open; glassbox
   does not read the policy.
 
+## `glassbox workload`
+
+```
+glassbox workload [--deny HOST:PORT | --deny /PATH]... [--allow ID]... [--service-host HOST]...
+                  [--json | --audit-json] [--home DIR]
+```
+
+If someone takes over this service, what can they reach? Whoever can run a command in a service has
+what the service has, so run this in the same container or on the same server, as the same user and
+with the same environment, before it goes live. In a container image, for example:
+
+```
+docker run --rm --network PRODUCTION-NETWORK --env-file app.env -v "$PWD/glassbox:/glassbox:ro" \
+  --entrypoint /glassbox YOUR-IMAGE workload --allow /glassbox --deny 10.0.4.12:22
+```
+
+Give it the networks, volumes, user and variables the service will really have. A check in a different
+setting says nothing about the real one.
+
+| Rule | Fails when | ID for `--allow` |
+|---|---|---|
+| `denied` | A `HOST:PORT` given with `--deny` accepts a connection, or a `/PATH` can be read | the target |
+| `metadata` | Something answers HTTP at 169.254.169.254, where cloud providers hand out a machine's credentials | `metadata` |
+| `secret` | A variable looks like a secret by its name and value, or holds a URL with a password; a file under `/run/secrets`, `/etc/secrets` or the Kubernetes service account can be read; a credentials location of `reach` can be read | `env:NAME` or the path |
+| `mount` | In a container, a folder or file that comes from the host can be read | the path |
+| `control` | The process has `CAP_SYS_ADMIN` (root on a server, a privileged container), or a Docker API answers | `admin` or the address |
+| `service` | A service known to `reach --services` answers without a login: on this machine, on the container's host (its default gateway) or on a `--service-host` | the address |
+
+Exit status: 0 nothing found that is not allowed, 1 something is, 2 the check could not be made.
+A `--deny` name that does not resolve is status 2, as it may be a typing mistake; give the IP address
+where the service is not meant to resolve it. An `--allow` that matches nothing is noted.
+
+Only connections are opened to a `--deny` address; nothing is sent. No value of a secret is printed,
+files are opened and not read, and nothing is written.
+
+### Limits
+
+- It reports only what it tried. Name the systems that matter with `--deny`: it does not search the
+  network for others.
+- Volumes are noted, not failed, because most hold the service's own data. A backup in one must be named
+  with `--deny /PATH`. Outside a container no folder is judged unless named.
+- It judges what is behind the service, not its front door: a public administrator login, a default
+  password or a flaw in the service itself is not found.
+- A cloud server that needs its metadata service fails until `--allow metadata` is given. Whether
+  credentials are attached is not asked.
+- It is a check at one moment. A network or setting changed later needs a new run.
+- On macOS only `--deny`, variables, credential files and services are checked.
+
+`ci/containers.sh` checks this against real containers.
+
 ## `glassbox models`
 
 ```

@@ -27,7 +27,10 @@ jobs:
           version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
           test "v$version" = "$GITHUB_REF_NAME"
       - run: cargo test --locked
+      # On Linux the C library is built in, so one binary runs on any distribution and in small images.
       - run: cargo build --release --locked
+        env:
+          RUSTFLAGS: ${{ runner.os == 'Linux' && '-C target-feature=+crt-static' || '' }}
       - run: cargo package --locked
       - uses: actions/upload-artifact@v4
         with:

@@ -7,3 +7,4 @@ pub mod safe;
 pub mod services;
 pub mod sha256;
 pub mod watch;
+pub mod workload;

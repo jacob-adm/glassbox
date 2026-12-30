@@ -124,6 +124,18 @@ pub fn service_finding(name: &str, path: &str, access: &str, record: String) -> 
     }
 }
 
+/// `workload`: something the service can reach is high, or info once it is allowed.
+pub fn workload_finding(rule: &str, id: &str, message: &str, allowed: bool, record: String) -> Finding {
+    Finding {
+        rule: format!("glassbox.workload.{rule}"),
+        severity: if allowed { "info" } else { "high" },
+        message: message.to_string(),
+        path: id.to_string(),
+        line: None,
+        record,
+    }
+}
+
 /// `persist --since`: an added or changed persistence point is high; a removed one is info.
 pub fn persist_finding(change: &str, category: &str, path: &str, record: String) -> Finding {
     let verb = match change {

@@ -200,6 +200,11 @@ fn get(to: SocketAddr, path: &str) -> Option<Reply> {
     Reply::parse(&exchange(connect(to).ok()?, &request(path), CAP).ok()?)
 }
 
+/// Whether something at `to` answers HTTP. The reply is dropped.
+pub fn answers_http(to: SocketAddr) -> bool {
+    get(to, "/").is_some()
+}
+
 /// `None`: nothing accepted a connection. `Some(None)`: something did, and was not recognised.
 fn identify(to: SocketAddr) -> Option<Option<(&'static str, Access)>> {
     let stream = connect(to).ok()?;

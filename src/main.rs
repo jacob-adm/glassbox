@@ -4,11 +4,14 @@ use glassbox::persist::{self, Change};
 use glassbox::reach::{self, Finding, Reach, Write};
 use glassbox::safe::visible;
 use glassbox::services::{self, Access, Service};
+use glassbox::workload;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 const USAGE: &str = "usage: glassbox reach  [--json | --audit-json] [--strict] [--since FILE] [--home DIR]
                       [--services [--service-host HOST]...]
+       glassbox workload [--deny HOST:PORT | --deny /PATH]... [--allow ID]... [--service-host HOST]...
+                      [--json | --audit-json] [--home DIR]
        glassbox models [--json] [--home DIR] [--dir DIR]...
        glassbox persist [--save FILE | --since FILE [--strict]] [--json | --audit-json] [--home DIR] [--repo DIR]...
        glassbox watch [TRANSCRIPT] [--once [--audit-json]] [--out DIR] [--loop N] [--spike TOKENS] [--failures N]
@@ -30,6 +33,14 @@ reach   Reports what a process started like this one (for example an agent
         file write-only and closes it at once; asks whether a missing one's
         directory can be written; never reads contents, never prints what a
         directory holds, never writes.
+workload
+        Answers, for a server or container: if someone takes over this service,
+        what can they reach? Run it there as the service's user, with its
+        environment, before it goes live. Fails (exit 1) on an off-limits system
+        that accepts a connection, a cloud metadata service that answers, a
+        secret in the environment or in files, a folder mounted from the host,
+        administrator rights, a Docker socket, or a known service that answers
+        without a login. Never prints a secret's value.
 models  Lists local model weight files (Ollama, LM Studio, Hugging Face cache,
         --dir) and how many bytes of each are in the page cache. Measuring
         does not load the files.
@@ -50,8 +61,11 @@ persist Lists persistence points (launch agents, systemd units, cron, shell
              and sends each one read-only request, and a known service one or
              two more; sends no credential and prints nothing a service
              returned. With --strict, exit 1 if any is open
+  --deny X   workload: fail if HOST:PORT accepts a connection or /PATH can be
+             read; name your backups, databases and internal systems
+  --allow ID workload: accept one finding by the ID it is listed with
   --service-host HOST
-             with --services: also try HOST, on the known services' default
+             workload, or reach with --services: also try HOST, on the known services' default
              ports
   --home DIR use DIR instead of $HOME
   --dir DIR  models: also search DIR for .gguf and .safetensors files
@@ -77,6 +91,8 @@ struct Args {
     pause: bool,
     services: bool,
     hosts: Vec<String>,
+    deny: Vec<String>,
+    allow: Vec<String>,
 }
 
 fn main() -> ExitCode {
@@ -86,12 +102,12 @@ fn main() -> ExitCode {
         println!("glassbox {}", env!("CARGO_PKG_VERSION"));
         return ExitCode::SUCCESS;
     }
-    if !matches!(command, Some("reach" | "models" | "persist" | "watch")) {
+    if !matches!(command, Some("reach" | "workload" | "models" | "persist" | "watch")) {
         eprintln!("{USAGE}");
         return ExitCode::from(2);
     }
     // Asked for before parsing, so that a usage error is still written as one object.
-    let audit_asked = matches!(command, Some("reach" | "persist" | "watch")) && args.iter().any(|x| x == "--audit-json");
+    let audit_asked = matches!(command, Some("reach" | "workload" | "persist" | "watch")) && args.iter().any(|x| x == "--audit-json");
     let a = match parse_args(command.unwrap_or_default(), &args[1..]) {
         Ok(a) => a,
         Err(msg) => {
@@ -108,6 +124,9 @@ fn main() -> ExitCode {
     }
     if command == Some("persist") {
         return run_persist(&home, &a);
+    }
+    if command == Some("workload") {
+        return run_workload(&home, &a);
     }
     if command == Some("models") {
         return run_models(&home, &a);
@@ -180,6 +199,8 @@ fn parse_args(command: &str, args: &[String]) -> Result<Args, String> {
         pause: false,
         services: false,
         hosts: Vec::new(),
+        deny: Vec::new(),
+        allow: Vec::new(),
     };
     let mut it = args.iter();
     let mut seen = std::collections::BTreeSet::new();
@@ -191,14 +212,16 @@ fn parse_args(command: &str, args: &[String]) -> Result<Args, String> {
         let once = |slot: &Option<PathBuf>| if slot.is_some() { Err(format!("{arg} given twice")) } else { Ok(()) };
         match (arg.as_str(), command) {
             ("--json", _) => a.json = true,
-            ("--audit-json", "reach" | "persist" | "watch") => a.audit = true,
+            ("--audit-json", "reach" | "workload" | "persist" | "watch") => a.audit = true,
             ("--strict", "reach" | "persist") => a.strict = true,
             ("--home", _) => {
                 once(&a.home)?;
                 a.home = Some(value()?);
             }
             ("--services", "reach") => a.services = true,
-            ("--service-host", "reach") => a.hosts.push(value()?.to_string_lossy().into_owned()),
+            ("--deny", "workload") => a.deny.push(value()?.to_string_lossy().into_owned()),
+            ("--allow", "workload") => a.allow.push(value()?.to_string_lossy().into_owned()),
+            ("--service-host", "reach" | "workload") => a.hosts.push(value()?.to_string_lossy().into_owned()),
             ("--dir", "models") => a.dirs.push(value()?),
             ("--repo", "persist" | "watch") => a.repos.push(value()?),
             ("--once", "watch") => a.once_scan = true,
@@ -243,7 +266,7 @@ fn parse_args(command: &str, args: &[String]) -> Result<Args, String> {
     if command == "persist" && a.strict && a.since.is_none() {
         return Err("--strict needs --since".into());
     }
-    if !a.hosts.is_empty() && !a.services {
+    if command == "reach" && !a.hosts.is_empty() && !a.services {
         return Err("--service-host needs --services".into());
     }
     if a.audit && a.json {
@@ -395,6 +418,44 @@ fn print_json(findings: &[Finding], chain: &[(u32, String)], earlier: Option<&Ea
         format!(",\"services\":[{}],\"unidentified_ports\":{}", items.join(","), r.unidentified)
     });
     println!("{{\"chain\":[{}],\"responsible_app\":{app},\"findings\":[{}]{services}}}", chain.join(","), items.join(","));
+}
+
+fn run_workload(home: &Path, a: &Args) -> ExitCode {
+    let report = match workload::audit(home, &a.deny, &a.hosts, &a.allow) {
+        Ok(report) => report,
+        Err(msg) => {
+            eprintln!("{msg}");
+            return audit_error(a.audit, &home.display().to_string(), msg);
+        }
+    };
+    let record = |f: &workload::Finding| {
+        format!("{{\"rule\":\"{}\",\"path\":\"{}\",\"allowed\":{},\"message\":\"{}\"}}", f.rule, esc(&f.id), f.allowed, esc(&f.message))
+    };
+    if a.audit {
+        let out: Vec<audit::Finding> = report.findings.iter()
+            .map(|f| audit::workload_finding(f.rule, &f.id, &f.message, f.allowed, record(f))).collect();
+        return print_audit(&home.display().to_string(), &out, &[]);
+    }
+    let failed = report.findings.iter().filter(|f| !f.allowed).count();
+    if a.json {
+        let items: Vec<String> = report.findings.iter().map(record).collect();
+        let notes: Vec<String> = report.notes.iter().map(|n| format!("\"{}\"", esc(n))).collect();
+        println!("{{\"pass\":{},\"findings\":[{}],\"notes\":[{}]}}", failed == 0, items.join(","), notes.join(","));
+    } else {
+        println!("If someone takes over this service, they can reach:\n");
+        for f in &report.findings {
+            println!("{} {:<9} {}\n            allow with: --allow '{}'", if f.allowed { " " } else { "!" }, f.rule, visible(&f.message), visible(&f.id));
+        }
+        if report.findings.is_empty() {
+            println!("  nothing that was checked");
+        }
+        println!("\nNotes:");
+        for n in &report.notes {
+            println!("  - {}", visible(n));
+        }
+        println!("\n{}: {failed} finding(s) not allowed, {} allowed.", if failed == 0 { "PASS" } else { "FAIL" }, report.findings.len() - failed);
+    }
+    if report.failed() { ExitCode::from(1) } else { ExitCode::SUCCESS }
 }
 
 fn run_models(home: &Path, a: &Args) -> ExitCode {

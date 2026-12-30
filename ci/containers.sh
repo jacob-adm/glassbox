@@ -41,7 +41,17 @@ code=0; out=$(docker start -a "$n-bad" 2>&1) || code=$?
 expect "server on the internal network fails" 1 "$code" "$ip:9000 accepts a connection" "$out"
 
 run() { docker run --rm --network "$n-public" -v "$gb:/gb:ro" --entrypoint /gb "$@" 2>&1; }
-code=0; out=$(run "$image" workload --allow /gb --deny "$ip:9000") || code=$?
+# On a cloud server an ordinary container can reach the address that hands out the server's
+# credentials, unless something blocks it. That is a true finding, so it is accepted by name below.
+cloud=
+said=$(docker run --rm --network "$n-public" "$image" wget -T 3 -O /dev/null http://169.254.169.254/ 2>&1) && answered=yes || answered=
+case $said in *HTTP/*) answered=yes ;; esac
+if [ "$answered" ]; then
+    cloud="--allow metadata"
+    code=0; out=$(run "$image" workload --allow /gb) || code=$?
+    expect "ordinary container on a cloud server fails" 1 "$code" "credentials answers (169.254.169.254)" "$out"
+fi
+code=0; out=$(run "$image" workload --allow /gb $cloud --deny "$ip:9000") || code=$?
 expect "the same server, isolated, passes" 0 "$code" "$ip:9000 accepts no connection" "$out"
 code=0; out=$(run --privileged "$image" workload --allow /gb) || code=$?
 expect "privileged fails" 1 "$code" "administrator rights" "$out"
@@ -66,7 +76,7 @@ case_fails "off-limits folder with one refused file" "/srv/backups can be reache
 case_fails "password that is a number" "env:DB_PASSWORD" -e DB_PASSWORD=12345678 "$image" workload --allow /gb &
 case_fails "key that starts with a slash" "env:AWS_SECRET_ACCESS_KEY" -e AWS_SECRET_ACCESS_KEY=/abcDEF/xyz123 "$image" workload --allow /gb &
 case_fails "PGPASSWORD" "env:PGPASSWORD" -e PGPASSWORD=x1 "$image" workload --allow /gb &
-case_fails "AWS container role" "hands out this machine's credentials" -e AWS_CONTAINER_CREDENTIALS_RELATIVE_URI=/v2/x "$image" workload --allow /gb &
+case_fails "AWS container role" "credentials" -e AWS_CONTAINER_CREDENTIALS_RELATIVE_URI=/v2/x "$image" workload --allow /gb &
 code=0; out=$(docker run --rm --network "$n-public" -v "$gb:/gb:ro" --tmpfs /etc/app --entrypoint sh "$image" -c 'echo x >/etc/app/db-password; /gb workload --allow /gb' 2>&1) || code=$?
 expect "secret in a folder kept in memory fails" 1 "$code" "/etc/app/db-password can be read" "$out"
 
@@ -156,7 +166,7 @@ docker network connect "$n-six" "$n-two"
 
 for i in "$@"; do
     (
-        code=0; out=$(run "$i" workload --allow /gb) || code=$?
+        code=0; out=$(run "$i" workload --allow /gb $cloud) || code=$?
         expect "$i with its default settings passes" 0 "$code" "PASS" "$out"
     ) &
 done

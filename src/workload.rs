@@ -92,8 +92,10 @@ pub fn audit(home: &Path, deny: &[String], hosts: &[String], allow: &[String], p
 
     let answers = METADATA.iter().filter_map(|m| m.parse().ok()).find(|m| services::answers_http(*m)).map(|m: SocketAddr| m.ip().to_string());
     let named = METADATA_VARIABLES.iter().find(|v| std::env::var_os(v).is_some()).map(|v| v.to_string());
-    if let Some(at) = answers.or(named) {
-        found.push(("metadata", "metadata".into(), format!("the cloud provider hands out this machine's credentials ({at})")));
+    if let Some(at) = answers {
+        found.push(("metadata", "metadata".into(), format!("the address where a cloud provider hands out this machine's credentials answers ({at})")));
+    } else if let Some(variable) = named {
+        found.push(("metadata", "metadata".into(), format!("the settings lead to a cloud role's credentials ({variable})")));
     }
 
     for (name, value) in std::env::vars_os() {

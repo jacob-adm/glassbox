@@ -12,7 +12,7 @@ answers() { [ "$(curl -s -m 3 -o /dev/null -w '%{http_code}' "http://$at/")" != 
 found() {
     out=$("$1" workload 2>&1) || true
     printf '%s' "$out" | grep -qE '^(PASS|FAIL): ' || { printf 'WRONG no result from glassbox:\n%s\n' "$out"; exit 1; }
-    printf '%s' "$out" | grep -F "hands out this machine's credentials ($at)"
+    printf '%s' "$out" | grep -F "hands out this machine's credentials answers ($at)"
 }
 
 if ! answers; then

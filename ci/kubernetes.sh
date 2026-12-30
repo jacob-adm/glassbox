@@ -102,7 +102,14 @@ spec:
 YAML
 
 # pod NAME NETWORK IMAGE ARGS POD-SETTINGS CONTAINER-SETTINGS: settings are YAML in braces' form.
+# A network can begin to enforce its policies some time after the pod starts, as kindnet does. So a pod
+# with a policy waits, a minute at most, until nc has failed three times to reach the cluster's API.
 pod() {
+    case $2 in
+        open) settle="sleep 10" ;;
+        *) settle='n=0; for i in $(seq 30); do if nc -z -w 1 $KUBERNETES_SERVICE_HOST 443; then n=0; else n=$((n+1)); fi; [ $n -lt 3 ] || exit 0; sleep 1; done' ;;
+    esac
+    [ "${host:-false}" = false ] || settle="sleep 10"
     kubectl apply -f - >/dev/null <<YAML
 apiVersion: v1
 kind: Pod
@@ -110,8 +117,7 @@ metadata: {name: $1, labels: {network: $2}}
 spec:
   restartPolicy: Never
   enableServiceLinks: false
-  # A network can begin to enforce its policies a moment after the pod starts, as kindnet does.
-  initContainers: [{name: settle, image: "$name-shell:1", command: [sleep, "10"]}]
+  initContainers: [{name: settle, image: "$name-shell:1", command: [sh, -c, "$settle"]}]
   automountServiceAccountToken: ${token:-false}
   hostNetwork: ${host:-false}
   volumes: [{name: shm, emptyDir: {medium: Memory}}, ${volumes:-}]
@@ -126,7 +132,7 @@ YAML
 }
 expect() { # NAME POD WANTED-CODE WANTED-TEXT
     code=
-    for _ in $(seq 90); do
+    for _ in $(seq 150); do
         code=$(kubectl get pod "$2" -o jsonpath='{.status.containerStatuses[0].state.terminated.exitCode}')
         [ -z "$code" ] || break
         sleep 1

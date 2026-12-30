@@ -323,9 +323,13 @@ fn resolve(hosts: BTreeSet<String>) -> BTreeMap<String, Vec<IpAddr>> {
         }
         let (send, name) = (send.clone(), host.clone());
         let started = std::thread::Builder::new().spawn(move || drop(send.send((name.clone(), look(&name)))));
-        if started.is_err() {
-            let ips = look(&host);
-            out.insert(host, ips);
+        match started {
+            // Neither joined, as a lookup can outlast this check, nor dropped: see `services::each`.
+            Ok(thread) => std::mem::forget(thread),
+            Err(_) => {
+                let ips = look(&host);
+                out.insert(host, ips);
+            }
         }
     }
     drop(send);

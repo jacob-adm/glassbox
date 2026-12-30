@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The Mac binary is tested and built on macOS 26. The oldest macOS it names is still 11.0.
+
 ## 0.12.2 - 2026-12-30
 
 `workload` passed in these cases and now fails. Run it again where 0.12.0 passed.

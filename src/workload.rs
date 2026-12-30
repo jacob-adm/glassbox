@@ -5,6 +5,7 @@
 //! has, so each check tries the thing itself: it connects, or opens a file without reading it.
 //! Nothing is sent to an address named with --deny, no secret's value is printed or kept, and
 //! nothing is written.
+use crate::cluster::Service;
 use crate::json::{self, Value};
 use crate::reach::{self, Reach, Write};
 use crate::services::{self, Access};
@@ -65,7 +66,7 @@ fn denied(text: &str) -> Result<Denied, String> {
 
 type Found = Vec<(&'static str, String, String)>;
 
-pub fn audit(home: &Path, deny: &[String], hosts: &[String], allow: &[String], public: bool) -> Result<Report, String> {
+pub fn audit(home: &Path, deny: &[String], hosts: &[String], allow: &[String], public: bool, cluster: &[Service]) -> Result<Report, String> {
     if public && !cfg!(target_os = "linux") {
         return Err("--public can be checked on Linux only: run it in the container or on the server".into());
     }
@@ -123,7 +124,7 @@ pub fn audit(home: &Path, deny: &[String], hosts: &[String], allow: &[String], p
         socket(Path::new(path), own_too, &mut found);
     }
     if public {
-        crate::public::audit(home, &mut found, &mut notes)?;
+        crate::public::audit(home, allow, cluster, &mut found, &mut notes)?;
     }
 
     let gateway = gateway().filter(|_| in_container());

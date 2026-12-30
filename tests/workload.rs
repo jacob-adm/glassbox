@@ -165,6 +165,24 @@ fn public_is_refused_where_it_cannot_be_checked() {
 }
 
 #[test]
+fn a_list_of_services_that_cannot_be_used_is_an_error() {
+    let home = scratch("services");
+    let list = home.join("list");
+    fs::write(&list, "NAMESPACE NAME\n").unwrap();
+    let list = list.to_str().unwrap();
+    for (args, wanted) in [
+        (vec!["--cluster-services", list], "needs --public"),
+        (vec!["--public", "--cluster-services", list], "line 1 is not"),
+        (vec!["--public", "--cluster-services", "/nowhere"], "/nowhere"),
+        (vec!["--public", "--cluster-services", "-"], "the list is empty"),
+    ] {
+        let (code, out, err) = workload(&home, &[], &args);
+        assert_eq!((code, out.as_str()), (2, ""), "{args:?}");
+        assert!(err.contains(wanted), "{args:?}: {err}");
+    }
+}
+
+#[test]
 fn a_folder_that_can_be_listed_is_not_called_unreadable() {
     let home = scratch("listed");
     let folder = home.join("backups");

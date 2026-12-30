@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `workload --public --cluster-services FILE` tries each service of a Kubernetes cluster that kubectl lists,
+  also on other nodes and in other namespaces, and names those that a pod can reach. Without the list a note in
+  a pod says that they were not looked for.
 - The Mac binary is tested and built on macOS 26. The oldest macOS it names is still 11.0.
 
 ## 0.12.2 - 2026-12-30

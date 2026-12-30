@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-26]
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-26]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -36,12 +36,16 @@ jobs:
       - run: git --version | grep -F 'git version 2.30.'
       - run: cargo test --locked
 
-  # The release build on an x86-64 cloud server: real containers, a real Kubernetes cluster and the
+  # The release build on x86-64 and ARM64 cloud servers: real containers, a real Kubernetes cluster and the
   # cloud provider's own credentials address.
   servers:
     if: github.event.repository.visibility == 'public'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - run: cargo build --release --locked

@@ -352,14 +352,19 @@ pass:
 - mount an `emptyDir` read-only at `/dev/shm`
 - set `automountServiceAccountToken: false`, `runAsNonRoot` and `readOnlyRootFilesystem: true`
 
-`ci/kubernetes.sh` holds a pod that passes.
+Some networks begin to enforce a policy a moment after the pod starts: on kindnet, which comes with kind,
+one of two runs still reached the API server then. An init container that waits closes that window for
+the service, and for this check.
+
+`ci/kubernetes.sh` holds a pod that passes, on Calico and on kindnet.
 
 ### Limits
 
 - `--public` does not try every address of a large network, which most IPv6 networks are. Give the service
   a network of its own.
-- A machine whose firewall drops connections without an answer is tried at 21 common ports, and a note
-  says how many were. So are machines behind a router that nothing names, if they are tried at all.
+- An address that gives no answer of any kind, or a machine whose firewall drops connections, is tried at
+  21 common ports. A note says how many there were. An uncommon port that is open there is missed: name
+  what matters with `--deny`.
 - Only TCP is tried. A firewall that lets other traffic out, such as UDP, is not noticed.
 - A system that the settings name is found where a value holds `HOST:PORT` or a URL, or where a name
   ends in `HOST`, `HOSTS`, `SERVER`, `ADDR`, `ADDRESS` or `ENDPOINT` (with its `PORT`, if set). Settings kept in

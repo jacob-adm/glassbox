@@ -29,14 +29,14 @@ glassbox workload --public
 | Step | What fails the check | Proved by |
 |---|---|---|
 | A visitor is an administrator | Nothing: that was intended, so every visitor counts as an intruder | |
-| They run commands on the server | A shell or any other program can be started, or a program can be put somewhere and started | `demo with a shell`, `a place to put programs`, `a folder in memory that takes programs` |
-| They reach internal systems | A machine beside the demo accepts a connection on any port, a route leads beyond the demo's own network, or it is on a second network. None of them has to be named | `an internal system beside it, not named`, `an internal system on an uncommon port`, `a route to systems nobody named`, `demo on two networks` |
-| They read backups | A volume or a folder of the host can be read | `demo with a volume`, `host folder` |
-| They read credentials | A secret can be read in the environment, a mounted file or the cloud provider's metadata service | `demo with a secret`, `secret in a subfolder`, `ci/cloud.sh` |
+| They run commands on the server | A shell or any other program can be started, or a program can be put somewhere and started | `demo with a shell`, `demo with a place to put programs`, `demo with a folder in memory that takes programs` |
+| They reach internal systems | A machine beside the demo accepts a connection on any port, a route leads beyond the demo's own network, or it is on a second network. None of them has to be named | `demo with an internal system beside it, not named`, `demo with an internal system on an uncommon port`, `demo with a route to systems nobody named`, `demo on two networks` |
+| They read backups | A volume or a folder of the host can be read | `demo with a volume`, `demo with a folder of the host` |
+| They read credentials | A secret can be read in the environment, a mounted file or the cloud provider's metadata service | `demo with a secret`, `demo with a secret in a folder`, `ci/cloud.sh` |
 
-The names are cases in `ci/containers.sh`. Each opens one hole in a sealed demo that otherwise passes,
-in real containers, and requires glassbox to fail and to name that hole. `ci/kubernetes.sh` does the
-same on a real cluster with network policies. Both run on every change.
+The names are cases in `ci/containers.sh`. Each takes a sealed demo that otherwise passes, opens the hole
+it is named for, in real containers, and requires glassbox to fail and to name that hole.
+`ci/kubernetes.sh` does the same on a real cluster with network policies. Both run on every change.
 
 ## What this does not show
 

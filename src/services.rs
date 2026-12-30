@@ -206,6 +206,8 @@ pub fn answer(to: SocketAddr, wait: Duration) -> Result<Answer, String> {
     for _ in 0..100 {
         let start = std::time::Instant::now();
         match TcpStream::connect_timeout(&to, wait) {
+            // A connection to a closed port of this machine can, by chance, meet itself.
+            Ok(s) if s.local_addr().is_ok_and(|a| a == to) => return Ok(Answer::Refused),
             Ok(_) => return Ok(Answer::Accepted),
             Err(e) if e.kind() == std::io::ErrorKind::ConnectionRefused => return Ok(Answer::Refused),
             Err(e) if e.raw_os_error().is_some_and(|n| SHORT_OF.contains(&n)) => std::thread::sleep(Duration::from_millis(100)),

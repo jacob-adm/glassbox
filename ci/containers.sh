@@ -15,10 +15,10 @@ shift
 n=glassbox-check-$$
 tmp=$(mktemp -d)
 clean() {
-    docker rm -f "$n-backup" "$n-bad" "$n-two" "$n-backup6" "$n-far" "$n-beside" "$n-tunnel" "$n-blocked" "$n-wide" >/dev/null 2>&1 || true
-    docker rmi -f "$n-sealed" >/dev/null 2>&1 || true
+    docker rm -f "$n-backup" "$n-bad" "$n-two" "$n-backup6" "$n-far" "$n-beside" "$n-tunnel" "$n-blocked" "$n-wide" "$n-own" >/dev/null 2>&1 || true
+    docker rmi -f "$n-sealed" "$n-shell" >/dev/null 2>&1 || true
     rm -rf "$tmp"
-    docker network rm "$n-internal" "$n-public" "$n-alone" "$n-six" "$n-small" "$n-beside" "$n-wide" "$n-tunnel" "$n-blocked" >/dev/null 2>&1 || true
+    docker network rm "$n-internal" "$n-public" "$n-alone" "$n-six" "$n-small" "$n-beside" "$n-wide" "$n-tunnel" "$n-blocked" "$n-own" >/dev/null 2>&1 || true
 }
 trap clean EXIT
 expect() { # NAME WANTED-EXIT GOT TEXT-WANTED OUTPUT
@@ -73,6 +73,11 @@ expect "secret in a folder kept in memory fails" 1 "$code" "/etc/app/db-password
 # A demo that strangers can log in to: an image that holds one program and nothing else.
 cp "$gb" "$tmp/gb"
 tar -C "$tmp" -cf - gb | docker import - "$n-sealed" >/dev/null
+# The same with a shell added, and nothing else.
+mkdir -p "$tmp/shell/bin" "$tmp/shell/lib"
+cp "$gb" "$tmp/shell/gb"
+docker run --rm -v "$tmp/shell:/out" "$image" sh -c 'cp /bin/busybox /out/bin/sh && cp -L /lib/ld-musl-* /out/lib/'
+tar -C "$tmp/shell" -cf - . | docker import - "$n-shell" >/dev/null
 # `isolated` keeps the host itself off the network too: without it, the host's own services, such as
 # SSH, answer at the gateway address.
 docker network create --internal -o com.docker.network.bridge.gateway_mode_ipv4=isolated "$n-alone" >/dev/null
@@ -85,6 +90,7 @@ holder() { # NAME COMMAND: a container whose network another one shares
 }
 holder beside "nc -lk -s 127.0.0.1 -p 5432 -e true &"
 holder wide "ip route add 172.0.0.0/8 dev eth0; ip route add 10.0.0.0/8 dev eth0;"
+holder own "nc -lk -s \$(hostname -i) -p 8080 -e true &"
 holder tunnel "ip route add 192.168.50.0/24 dev eth0;"
 holder blocked "ip route add blackhole 10.88.0.0/16;"
 docker network create --internal --ipv6 --ipv4=false --subnet "fd00:$(printf %x $(($$ % 65535))):1::/64" "$n-six" >/dev/null
@@ -100,7 +106,7 @@ opened() { # NAME TEXT-WANTED DOCKER-ARGS...
     code=0; out=$(sealed "$@") || code=$?
     expect "demo with $name fails" 1 "$code" "$text" "$out"
 }
-opened "a shell" "the shell /bin/" --network none -v "$gb:/gb:ro" --entrypoint /gb "$image" workload --public --allow /gb &
+opened "a shell" "the shell /bin/sh can be started" --network none "$n-shell" /gb workload --public &
 opened "internet access" "the internet can be reached" --network "$n-public" "$n-sealed" /gb workload --public &
 opened "an internal system beside it, not named" "$ip:9000 accepts a connection" --network "$n-internal" "$n-sealed" /gb workload --public &
 opened "a route to systems nobody named" "a route leads beyond" --network "$n-public" "$n-sealed" /gb workload --public --allow internet &
@@ -125,6 +131,19 @@ opened "a direct route to another network" "192.168.50.0/24 on eth0" --network "
     expect "demo with a route that refuses its traffic passes" 0 "$code" "PASS" "$out"
 ) &
 opened "an internal system on an uncommon port" "10.231.$third.200:11211 accepts a connection" --network "$n-small" "$n-sealed" /gb workload --public &
+opened "a folder of the host" "/backups comes from the host" --network none -v "$tmp/host:/backups:ro" "$n-sealed" /gb workload --public &
+opened "a secret in a folder" "/run/secrets/cloud/account/token can be read" --network none -v "$tmp/secrets:/run/secrets:ro" "$n-sealed" /gb workload --public &
+(
+    # As a server hardened with RestrictAddressFamilies has it: no way to read its own addresses.
+    echo '{"defaultAction":"SCMP_ACT_ALLOW","syscalls":[{"names":["socket"],"action":"SCMP_ACT_ERRNO","errnoRet":97,"args":[{"index":0,"value":16,"op":"SCMP_CMP_EQ"}]}]}' >"$tmp/seccomp.json"
+    code=0; out=$(sealed --network none --security-opt "seccomp=$tmp/seccomp.json" "$n-sealed" /gb workload --public) || code=$?
+    expect "demo whose addresses cannot be read is an error, not a pass" 2 "$code" "addresses could not be read" "$out"
+) &
+(
+    own=$(docker inspect "$n-own" --format "{{(index .NetworkSettings.Networks \"$n-own\").IPAddress}}")
+    code=0; out=$(sealed --network "container:$n-own" "$n-sealed" /gb workload --public --allow "$own:8080") || code=$?
+    expect "demo that already runs on its own address passes when that is allowed" 0 "$code" "PASS" "$out"
+) &
 opened "a volume" "/data is a volume" --network none -v /data "$n-sealed" /gb workload --public &
 opened "a place to put programs" "a program put in /tmp" --network none --tmpfs /tmp:exec "$n-sealed" /gb workload --public &
 opened "a secret" "env:API_TOKEN" --network none -e API_TOKEN=x1 "$n-sealed" /gb workload --public &

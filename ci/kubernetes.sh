@@ -1,8 +1,8 @@
 #!/bin/sh
-# Prove `glassbox workload --public` on a real Kubernetes cluster with Calico, which enforces network
-# policies. A sealed pod must pass, and the same pod with any one opening must fail.
+# Prove `glassbox workload --public` on a real Kubernetes cluster whose network enforces policies:
+# Calico, or kindnet, which comes with kind. A sealed pod must pass, and the same pod with any one opening must fail.
 #
-#   ci/kubernetes.sh PATH-TO-LINUX-GLASSBOX
+#   ci/kubernetes.sh PATH-TO-LINUX-GLASSBOX [calico|kindnet]
 #
 # Needs Docker, kind and kubectl. The binary must be static. It creates a cluster of its own, with
 # its own configuration file, and removes both. Downloads Kubernetes, Calico and Alpine images.
@@ -11,9 +11,11 @@ CALICO=v3.33.1
 CALICO_SHA256=3368e62807b949438842e31f46c9b6df741731b4c755d0a622dd062b2cb20495
 NODE=kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
 
-[ $# -ge 1 ] || { sed -n '2,8p' "$0"; exit 2; }
+[ $# -ge 1 ] || { sed -n '2,9p' "$0"; exit 2; }
 gb=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 [ -x "$gb" ] || { echo "$gb is not a program"; exit 2; }
+network=${2:-calico}
+case $network in calico) own=true ;; kindnet) own=false ;; *) echo "unknown network $network"; exit 2 ;; esac
 tmp=$(mktemp -d)
 name=glassbox-check-$$
 export KUBECONFIG="$tmp/kubeconfig"
@@ -31,20 +33,22 @@ tar -C "$tmp" -cf - gb | docker import - "$name-sealed:1" >/dev/null
 printf 'FROM alpine:latest\nCOPY gb /gb\n' >"$tmp/Dockerfile"
 docker build -q -t "$name-shell:1" "$tmp" >/dev/null &
 
-cat >"$tmp/cluster.yaml" <<'YAML'
+cat >"$tmp/cluster.yaml" <<YAML
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 networking:
-  disableDefaultCNI: true
+  disableDefaultCNI: $own
   podSubnet: 192.168.0.0/16
 YAML
-curl -fsSL -o "$tmp/calico.yaml" "https://raw.githubusercontent.com/projectcalico/calico/$CALICO/manifests/calico.yaml"
-echo "$CALICO_SHA256  $tmp/calico.yaml" | shasum -a 256 -c - >/dev/null
+if [ "$network" = calico ]; then
+    curl -fsSL -o "$tmp/calico.yaml" "https://raw.githubusercontent.com/projectcalico/calico/$CALICO/manifests/calico.yaml"
+    echo "$CALICO_SHA256  $tmp/calico.yaml" | shasum -a 256 -c - >/dev/null
+fi
 kind create cluster -q --name "$name" --image "$NODE" --config "$tmp/cluster.yaml"
 wait
 kind load docker-image -q --name "$name" "$name-sealed:1" "$name-shell:1" &
-kubectl apply -f "$tmp/calico.yaml" >/dev/null
-kubectl -n kube-system rollout status daemonset/calico-node --timeout=240s >/dev/null
+if [ "$network" = calico ]; then kubectl apply -f "$tmp/calico.yaml" >/dev/null; daemon=calico-node; else daemon=kindnet; fi
+kubectl -n kube-system rollout status "daemonset/$daemon" --timeout=240s >/dev/null
 kubectl wait --for=condition=Ready nodes --all --timeout=60s >/dev/null
 wait
 
@@ -106,6 +110,8 @@ metadata: {name: $1, labels: {network: $2}}
 spec:
   restartPolicy: Never
   enableServiceLinks: false
+  # A network can begin to enforce its policies a moment after the pod starts, as kindnet does.
+  initContainers: [{name: settle, image: "$name-shell:1", command: [sleep, "10"]}]
   automountServiceAccountToken: ${token:-false}
   hostNetwork: ${host:-false}
   volumes: [{name: shm, emptyDir: {medium: Memory}}, ${volumes:-}]
@@ -165,5 +171,5 @@ expect "a program copied to /dev/shm starts, seen without glassbox" witness 0 "s
 expect "pod with that /dev/shm fails" memory 1 "a program put in /dev/shm can be started"
 expect "privileged pod fails" privileged 1 "rights beyond a container's usual ones"
 expect "pod with the node's container socket fails" socket 1 "/srv/engine.sock"
-kubectl version -o yaml | grep -A8 serverVersion | grep gitVersion
+kubectl version -o yaml | grep -A8 serverVersion | sed -n "s/.*gitVersion:/Kubernetes with $network,/p"
 [ ! -e "$tmp/wrong" ]

@@ -66,9 +66,9 @@ intruder can reach once they are in, not how they got in.
 
 ## What the testing corrected
 
-Seven reviews were done by separate AI agents that had not written the code. Six of them found 33
-problems. The seventh found none. All 33 are fixed, and most were false passes: the check said PASS where
-it should not have. These say the most about how such a check goes wrong:
+Before the feature was merged, seven reviews were done by separate AI agents that had not written the
+code. Six of them found 33 problems. The seventh found none. All 33 are fixed, and most were false passes:
+the check said PASS where it should not have. These say the most about how such a check goes wrong:
 
 | It passed because | Now |
 |---|---|
@@ -85,11 +85,17 @@ Real systems showed what stand-ins had not:
   pod I had taken for sealed. A program copied there without glassbox did start.
 - **Where DNS is blocked, as it should be in a sealed pod, the check hung.** It now gives up on names
   after 6 seconds.
-- **A network policy can start late.** On kindnet, one of two runs still reached the cluster's API server
-  just after the pod started. My first explanation, that kindnet always allows it, was wrong: a check
-  without glassbox showed it blocked 15 seconds later.
+- **A network policy can let connections through.** On kindnet a pod's first connections passed until the
+  policy took effect, and later ones now and then while many pods connected at once. My first two
+  explanations, that kindnet always allows them and that its policy only starts late, were wrong. nc, in
+  the same pods and without glassbox, saw blocked addresses let connections through again.
 - **On GitHub's server, ordinary containers reached the cloud's credentials address.** My test expected
   them to pass. The finding was right and the test was wrong.
+- **The check itself could crash.** This came out only after the feature was merged, when 2 of the 51
+  container cases on GitHub's server ended in a segmentation fault. It let go of threads that had already
+  ended, which [glibc does not always survive](https://sourceware.org/bugzilla/show_bug.cgi?id=19951). Under
+  stress on x86-64 the old code crashed in 4 of 720 runs, and the corrected code in none. It no longer
+  makes the call that crashed.
 
 ## What this does not show
 

@@ -57,13 +57,6 @@ jobs:
       - name: Containers
         if: ${{ !cancelled() }}
         run: ci/containers.sh target/release/glassbox alpine:latest node:22-alpine python:3.12-slim grafana/grafana:12.0.0 prom/prometheus:v3.4.0
-      - name: kind, where the machine does not have it
-        if: ${{ !cancelled() && runner.arch == 'ARM64' }}
-        run: |
-          command -v kind && exit 0
-          curl -fsSLo kind https://github.com/kubernetes-sigs/kind/releases/download/v0.33.0/kind-linux-arm64
-          echo "20022bee6cfcd5086cb7234d218e3454e6090022f2a8f55d1fa7fcf42c3867a2  kind" | sha256sum -c -
-          sudo install kind /usr/local/bin/kind
       - name: Kubernetes
         if: ${{ !cancelled() }}
         run: ci/kubernetes.sh target/release/glassbox calico

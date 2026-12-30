@@ -4,11 +4,12 @@
 
 `workload` passed in these cases and now fails. Run it again where 0.12.0 passed.
 
-- A disk that can be read or written directly, as with `docker run --device /dev/sda`.
+- A disk that can be read or written directly, as with `docker run --device /dev/sda`. In a privileged
+  container this fails beside `admin`.
 - A container that sees processes outside it, as with `--pid host`. `--allow processes` accepts it, also
   for a pod whose containers share their processes.
-- A host folder mounted under `/dev`, and with `--public` a volume there.
-- More secrets: names that end in `PASS`, `MASTER_KEY` or `SIGNING_KEY`, also with a weak value; a `*_KEY` with a random value; tokens of known services, private
+- A host folder mounted under `/dev`, and with `--public` a volume there; a host socket there; and the host's own `/dev/shm`, as with `--ipc host`.
+- More secrets: names whose last word is `PASS`, or that end in `MASTER_KEY` or `SIGNING_KEY`, also with a weak value; a `*_KEY` with a random value; tokens of known services, private
   keys and webhook addresses under any name; Azure and Redis connection strings; tokens in a URL; passwords
   in JSON.
 - A second server of the same kind on the same port at another address. It was hidden behind the first, so

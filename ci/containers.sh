@@ -82,6 +82,11 @@ disk=$(docker run --rm --privileged "$image" sh -c 'for d in /dev/vda /dev/sda /
 [ "$disk" ] || { echo "no disk to test with"; exit 1; }
 case_fails "disk of the host" "the disk $disk can be read" --device "$disk" "$image" workload --allow /gb &
 case_fails "disk of the host under another name" "the disk /data can be read" --device "$disk:/data" "$image" workload --allow /gb &
+case_fails "disk of the host in a folder" "the disk /dev/mapper/root can be read" --device "$disk:/dev/mapper/root" "$image" workload --allow /gb &
+case_fails "disk of the host beside an accepted right" "the disk $disk can be read" --cap-add SYS_ADMIN --device "$disk" "$image" workload --allow /gb --allow admin &
+case_fails "Docker socket under /dev" "/dev/docker.sock accepts" -v /var/run/docker.sock:/dev/docker.sock "$image" workload --allow /gb &
+case_fails "shared memory of the host" "/dev/shm comes from the host" -v /dev/shm:/dev/shm "$image" workload --allow /gb &
+case_fails "shared memory of the host through --ipc" "/dev/shm comes from the host" --ipc host "$image" workload --allow /gb &
 case_fails "process list of the host" "processes outside this container" --pid host "$image" workload --allow /gb &
 case_fails "process list of the host, not as root" "processes outside this container" --user 65534 --pid host "$image" workload --allow /gb &
 case_fails "process list of another container" "processes outside this container" --pid "container:$n-backup" "$image" workload --allow /gb &

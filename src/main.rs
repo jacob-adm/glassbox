@@ -3,10 +3,16 @@ use glassbox::models::{self, Model};
 use glassbox::persist::{self, Change};
 use glassbox::reach::{self, Finding, Reach, Write};
 use glassbox::safe::visible;
+use glassbox::services::{self, Access, Service};
+use glassbox::workload;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 const USAGE: &str = "usage: glassbox reach  [--json | --audit-json] [--strict] [--since FILE] [--home DIR]
+                      [--services [--service-host HOST]...]
+       glassbox workload [--public] [--deny HOST:PORT | --deny /PATH]... [--allow ID]...
+                      [--service-host HOST]...
+                      [--json | --audit-json] [--home DIR]
        glassbox models [--json] [--home DIR] [--dir DIR]...
        glassbox persist [--save FILE | --since FILE [--strict]] [--json | --audit-json] [--home DIR] [--repo DIR]...
        glassbox watch [TRANSCRIPT] [--once [--audit-json]] [--out DIR] [--loop N] [--spike TOKENS] [--failures N]
@@ -28,6 +34,14 @@ reach   Reports what a process started like this one (for example an agent
         file write-only and closes it at once; asks whether a missing one's
         directory can be written; never reads contents, never prints what a
         directory holds, never writes.
+workload
+        Answers, for a server or container: if someone takes over this service,
+        what can they reach? Run it there as the service's user, with its
+        environment, before it goes live. Fails (exit 1) on an off-limits system
+        that accepts a connection, a cloud metadata service that answers, a
+        secret in the environment or in files, a folder mounted from the host,
+        administrator rights, a Docker socket, or a known service that answers
+        without a login. Never prints a secret's value.
 models  Lists local model weight files (Ollama, LM Studio, Hugging Face cache,
         --dir) and how many bytes of each are in the page cache. Measuring
         does not load the files.
@@ -43,6 +57,22 @@ persist Lists persistence points (launch agents, systemd units, cron, shell
   --strict   reach: exit 1 if any sensitive location is readable or any
              persistence point is writable or creatable
              persist --since: exit 1 if anything was added or changed
+  --services reach: also list known services and Docker sockets that answer
+             without a login. Connects to this machine's listening TCP ports
+             and sends each one read-only request, and a known service one or
+             two more; sends no credential and prints nothing a service
+             returned. With --strict, exit 1 if any is open
+  --deny X   workload: fail if HOST:PORT accepts a connection or /PATH can be
+             read; name your backups, databases and internal systems
+  --public   workload: for a service strangers can log in to, such as a demo.
+             Everything counts as off limits: fail also on a shell or other
+             program it can start, any route beyond its own network, any
+             system on that network it can connect to, more than one network,
+             and any volume. Linux only
+  --allow ID workload: accept one finding by the ID it is listed with
+  --service-host HOST
+             workload, or reach with --services: also try HOST, on the known services' default
+             ports
   --home DIR use DIR instead of $HOME
   --dir DIR  models: also search DIR for .gguf and .safetensors files
   --repo DIR persist: also watch DIR's git hooks, git config and agent configs
@@ -65,6 +95,11 @@ struct Args {
     thresholds: glassbox::watch::Thresholds,
     pid: Option<i32>,
     pause: bool,
+    services: bool,
+    hosts: Vec<String>,
+    deny: Vec<String>,
+    allow: Vec<String>,
+    public: bool,
 }
 
 fn main() -> ExitCode {
@@ -74,12 +109,12 @@ fn main() -> ExitCode {
         println!("glassbox {}", env!("CARGO_PKG_VERSION"));
         return ExitCode::SUCCESS;
     }
-    if !matches!(command, Some("reach" | "models" | "persist" | "watch")) {
+    if !matches!(command, Some("reach" | "workload" | "models" | "persist" | "watch")) {
         eprintln!("{USAGE}");
         return ExitCode::from(2);
     }
     // Asked for before parsing, so that a usage error is still written as one object.
-    let audit_asked = matches!(command, Some("reach" | "persist" | "watch")) && args.iter().any(|x| x == "--audit-json");
+    let audit_asked = matches!(command, Some("reach" | "workload" | "persist" | "watch")) && args.iter().any(|x| x == "--audit-json");
     let a = match parse_args(command.unwrap_or_default(), &args[1..]) {
         Ok(a) => a,
         Err(msg) => {
@@ -97,6 +132,9 @@ fn main() -> ExitCode {
     if command == Some("persist") {
         return run_persist(&home, &a);
     }
+    if command == Some("workload") {
+        return run_workload(&home, &a);
+    }
     if command == Some("models") {
         return run_models(&home, &a);
     }
@@ -109,6 +147,13 @@ fn main() -> ExitCode {
         }
         Some(Some(map)) => Some(map),
         None => None,
+    };
+    let services = match a.services.then(|| services::audit(&home, &a.hosts)).transpose() {
+        Ok(report) => report,
+        Err(msg) => {
+            eprintln!("{msg}");
+            return audit_error(a.audit, &home.display().to_string(), msg);
+        }
     };
     let findings = reach::audit(&home);
     let chain = reach::parent_chain(std::process::id());
@@ -123,14 +168,21 @@ fn main() -> ExitCode {
                 out.push(audit::reach_write_finding(f.location.category, &display(f), &w.as_str(), record));
             }
         }
+        for s in services.iter().flat_map(|r| &r.services) {
+            out.push(audit::service_finding(s.name, &s.path, s.access.as_str(), service_record(s)));
+        }
         return print_audit(&home.display().to_string(), &out, &[]);
     }
     if json {
-        print_json(&findings, &chain, earlier.as_ref());
+        print_json(&findings, &chain, earlier.as_ref(), services.as_ref());
     } else {
         print_text(&findings, &chain, earlier.as_ref());
+        if let Some(report) = &services {
+            print_services(report);
+        }
     }
-    let exposed = findings.iter().any(Finding::exposed);
+    let open = services.iter().flat_map(|r| &r.services).any(|s| s.access == Access::Open);
+    let exposed = open || findings.iter().any(Finding::exposed);
     if strict && exposed { ExitCode::from(1) } else { ExitCode::SUCCESS }
 }
 
@@ -152,6 +204,11 @@ fn parse_args(command: &str, args: &[String]) -> Result<Args, String> {
         thresholds: glassbox::watch::DEFAULTS,
         pid: None,
         pause: false,
+        services: false,
+        hosts: Vec::new(),
+        deny: Vec::new(),
+        allow: Vec::new(),
+        public: false,
     };
     let mut it = args.iter();
     let mut seen = std::collections::BTreeSet::new();
@@ -163,12 +220,17 @@ fn parse_args(command: &str, args: &[String]) -> Result<Args, String> {
         let once = |slot: &Option<PathBuf>| if slot.is_some() { Err(format!("{arg} given twice")) } else { Ok(()) };
         match (arg.as_str(), command) {
             ("--json", _) => a.json = true,
-            ("--audit-json", "reach" | "persist" | "watch") => a.audit = true,
+            ("--audit-json", "reach" | "workload" | "persist" | "watch") => a.audit = true,
             ("--strict", "reach" | "persist") => a.strict = true,
             ("--home", _) => {
                 once(&a.home)?;
                 a.home = Some(value()?);
             }
+            ("--services", "reach") => a.services = true,
+            ("--deny", "workload") => a.deny.push(value()?.to_string_lossy().into_owned()),
+            ("--public", "workload") => a.public = true,
+            ("--allow", "workload") => a.allow.push(value()?.to_string_lossy().into_owned()),
+            ("--service-host", "reach" | "workload") => a.hosts.push(value()?.to_string_lossy().into_owned()),
             ("--dir", "models") => a.dirs.push(value()?),
             ("--repo", "persist" | "watch") => a.repos.push(value()?),
             ("--once", "watch") => a.once_scan = true,
@@ -212,6 +274,9 @@ fn parse_args(command: &str, args: &[String]) -> Result<Args, String> {
     }
     if command == "persist" && a.strict && a.since.is_none() {
         return Err("--strict needs --since".into());
+    }
+    if command == "reach" && !a.hosts.is_empty() && !a.services {
+        return Err("--service-host needs --services".into());
     }
     if a.audit && a.json {
         return Err("--json and --audit-json cannot be used together".into());
@@ -299,6 +364,31 @@ fn print_text(findings: &[Finding], chain: &[(u32, String)], earlier: Option<&Ea
     }
 }
 
+fn print_services(report: &services::Report) {
+    println!("\n  {:<20} {:<18} {:<21} ADDRESS", "LOGIN", "LISTENS ON", "SERVICE");
+    for s in &report.services {
+        let flag = if s.access == Access::Open { "!" } else { " " };
+        let on = match s.network {
+            Some(true) => "network",
+            Some(false) => "this machine",
+            None => "-",
+        };
+        println!("{flag} {:<20} {on:<18} {:<21} {}", s.access.as_str(), s.name, visible(&s.path));
+    }
+    let open = report.services.iter().filter(|s| s.access == Access::Open).count();
+    println!(
+        "\n{open} of {} known service(s) open without a login (marked !); {} other listening port(s) not recognised, so nothing is said about them.\n\
+         Asked from this machine. A service that listens on the network can answer other machines differently.",
+        report.services.len(), report.unidentified
+    );
+}
+
+/// One service of `reach --services --json`, as printed.
+fn service_record(s: &Service) -> String {
+    let network = s.network.map_or("null".to_string(), |n| n.to_string());
+    format!("{{\"service\":\"{}\",\"path\":\"{}\",\"access\":\"{}\",\"network\":{network}}}", esc(s.name), esc(&s.path), s.access.as_str())
+}
+
 fn esc(s: &str) -> String {
     glassbox::safe::json_escape(s)
 }
@@ -328,11 +418,53 @@ fn audit_error(audit: bool, home: &str, msg: String) -> ExitCode {
     ExitCode::from(2)
 }
 
-fn print_json(findings: &[Finding], chain: &[(u32, String)], earlier: Option<&Earlier>) {
+fn print_json(findings: &[Finding], chain: &[(u32, String)], earlier: Option<&Earlier>, services: Option<&services::Report>) {
     let app = reach::responsible_app(chain).map_or("null".into(), |a| format!("\"{}\"", esc(&a)));
     let chain: Vec<String> = chain.iter().map(|(p, c)| format!("{{\"pid\":{p},\"command\":\"{}\"}}", esc(c))).collect();
     let items: Vec<String> = findings.iter().map(|f| reach_record(f, earlier)).collect();
-    println!("{{\"chain\":[{}],\"responsible_app\":{app},\"findings\":[{}]}}", chain.join(","), items.join(","));
+    let services = services.map_or(String::new(), |r| {
+        let items: Vec<String> = r.services.iter().map(service_record).collect();
+        format!(",\"services\":[{}],\"unidentified_ports\":{}", items.join(","), r.unidentified)
+    });
+    println!("{{\"chain\":[{}],\"responsible_app\":{app},\"findings\":[{}]{services}}}", chain.join(","), items.join(","));
+}
+
+fn run_workload(home: &Path, a: &Args) -> ExitCode {
+    let report = match workload::audit(home, &a.deny, &a.hosts, &a.allow, a.public) {
+        Ok(report) => report,
+        Err(msg) => {
+            eprintln!("{msg}");
+            return audit_error(a.audit, &home.display().to_string(), msg);
+        }
+    };
+    let record = |f: &workload::Finding| {
+        format!("{{\"rule\":\"{}\",\"path\":\"{}\",\"allowed\":{},\"message\":\"{}\"}}", f.rule, esc(&f.id), f.allowed, esc(&f.message))
+    };
+    if a.audit {
+        let out: Vec<audit::Finding> = report.findings.iter()
+            .map(|f| audit::workload_finding(f.rule, &f.id, &f.message, f.allowed, record(f))).collect();
+        return print_audit(&home.display().to_string(), &out, &[]);
+    }
+    let failed = report.findings.iter().filter(|f| !f.allowed).count();
+    if a.json {
+        let items: Vec<String> = report.findings.iter().map(record).collect();
+        let notes: Vec<String> = report.notes.iter().map(|n| format!("\"{}\"", esc(n))).collect();
+        println!("{{\"pass\":{},\"findings\":[{}],\"notes\":[{}]}}", failed == 0, items.join(","), notes.join(","));
+    } else {
+        println!("If someone takes over this service, they can reach:\n");
+        for f in &report.findings {
+            println!("{} {:<9} {}\n            allow with: --allow '{}'", if f.allowed { " " } else { "!" }, f.rule, visible(&f.message), visible(&f.id));
+        }
+        if report.findings.is_empty() {
+            println!("  nothing that was checked");
+        }
+        println!("\nNotes:");
+        for n in &report.notes {
+            println!("  - {}", visible(n));
+        }
+        println!("\n{}: {failed} finding(s) not allowed, {} allowed.", if failed == 0 { "PASS" } else { "FAIL" }, report.findings.len() - failed);
+    }
+    if report.failed() { ExitCode::from(1) } else { ExitCode::SUCCESS }
 }
 
 fn run_models(home: &Path, a: &Args) -> ExitCode {

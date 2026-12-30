@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- `workload` answers, for a server or container, what someone who takes over the service can reach. It
+  fails on off-limits systems named with `--deny` that accept a connection, readable secrets, folders
+  mounted from the host, a cloud metadata service, administrator rights, Docker sockets and known
+  services without a login. `--allow ID` accepts one finding. `--public`, for a service strangers can
+  log in to, also fails on any program it could start, any route beyond its own network, more than one network,
+  volumes and any system
+  beside the service that accepts a connection, without their being named.
+- The Linux builds hold their C library, so one binary runs on any distribution, also Alpine.
+- `reach --services` lists known local services (Phoenix, InfluxDB, RabbitMQ, Ollama, Grafana,
+  Prometheus, Loki, Redis, MQTT) and Docker sockets that answer without a login. The result comes
+  from one read-only request, not from an open port or a page that loads. `--service-host HOST` tries
+  another machine. Without the option, `reach` opens no connection and reports as before.
+
 ## 0.11.0 - 2026-12-24
 
 - Security: `watch` runs no command that a watched repository names. `git status` ran the

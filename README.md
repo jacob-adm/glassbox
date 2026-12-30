@@ -9,7 +9,32 @@ macOS, the privacy grants (such as Full Disk Access) of the app it was launched 
 that reach before you start the agent, and reports how much of each local AI model is already in
 memory, and shows what an agent session set up to run again later. It is a single Rust binary with no dependencies.
 
-Status: 0.11.0. Four commands: `reach`, `models`, `persist` and `watch`.
+Status: 0.11.0. Five commands: `workload`, `reach`, `models`, `persist` and `watch`. `workload` and
+`reach --services` are on `main` and not yet in a release.
+
+## Check a server before it goes live
+
+`glassbox workload` answers one question about a server or container: if someone takes over this
+service, what can they reach? Run it where the service runs, as its user and with its environment,
+as a required step before deployment. Exit 1 stops the deployment.
+
+```
+glassbox workload --deny 10.0.4.12:22 --deny backups.internal:443 --deny /srv/backups
+```
+
+It fails when an off-limits system accepts a connection, and on readable secrets, folders mounted
+from the host, a cloud metadata service that answers, administrator rights, a Docker socket and
+known services that answer without a login. What the service is meant to have is accepted by name,
+for example `--allow env:DB_PASSWORD`.
+
+For a service that strangers can log in to, such as a demo with a published administrator login, use
+`glassbox workload --public`. It treats every user as an intruder, so nothing has to be named: it also
+fails on any program it could start, any route beyond its own network, a second network, and any
+system beside the service that accepts a connection.
+[Before you put a demo online](https://github.com/jacob-adm/glassbox/blob/main/docs/public-demos.md)
+takes a real breach step by step, with the test behind each check. See
+[docs/commands.md](https://github.com/jacob-adm/glassbox/blob/main/docs/commands.md#glassbox-workload)
+for what it cannot see.
 
 It is one of six audit tools that print the same result format with `--audit-json`.
 [suite-gate](https://github.com/jacob-adm/suite-gate) runs them together, as a command, a GitHub
@@ -96,6 +121,7 @@ before it continues. Transcripts are read for structure only; their content is n
 | `glassbox reach --strict` | Exit 1 if any sensitive location is readable or any persistence point is writable or creatable |
 | `glassbox reach --audit-json` | One object in the audit result format shared with other audit tools: each location with a rule, severity, message and evidence; exits as `--strict` |
 | `glassbox reach --since FILE` | Compare with an earlier `reach --json` report, for example one taken outside a sandbox |
+| `glassbox reach --services` | Also list known local services and Docker sockets that answer without a login |
 | `glassbox reach --home DIR` | Audit `DIR` instead of `$HOME` |
 | `glassbox models` | List local models and how much of each is in the page cache |
 | `glassbox models --dir DIR` | Also search `DIR` for `.gguf` and `.safetensors` files |

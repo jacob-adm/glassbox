@@ -35,3 +35,27 @@ jobs:
       - uses: actions/checkout@v4
       - run: git --version | grep -F 'git version 2.30.'
       - run: cargo test --locked
+
+  # The release build on an x86-64 cloud server: real containers, a real Kubernetes cluster and the
+  # cloud provider's own credentials address.
+  servers:
+    if: github.event.repository.visibility == 'public'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build --release --locked
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+      - run: uname -m && file target/release/glassbox
+      - name: Cloud server
+        run: ci/cloud.sh target/release/glassbox
+      - name: Containers
+        if: ${{ !cancelled() }}
+        run: ci/containers.sh target/release/glassbox alpine:latest node:22-alpine python:3.12-slim grafana/grafana:12.0.0 prom/prometheus:v3.4.0
+      - name: Kubernetes
+        if: ${{ !cancelled() }}
+        run: ci/kubernetes.sh target/release/glassbox calico
+      - name: Kubernetes, the network that comes with kind
+        if: ${{ !cancelled() }}
+        run: ci/kubernetes.sh target/release/glassbox kindnet

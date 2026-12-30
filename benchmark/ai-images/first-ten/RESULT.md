@@ -46,6 +46,7 @@ than four. The second half is the useful part, and the [study of thirty images](
 
 These were not saved by the scripts at the time and were written down afterwards from the session. The waiting times
 were not kept. The scripts now save the options.
+Docker's error output at the start was empty for every image, so those files are left out.
 The answers of the protected runs were not saved either. For Qdrant, Chroma and marimo they are from the session. T stands for `noexec,nosuid,mode=1777`.
 
 | Image | Port, user | More options |

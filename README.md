@@ -195,6 +195,7 @@ glassbox models
 - [Commands](https://github.com/jacob-adm/glassbox/blob/main/docs/commands.md): each command's options, output, exit status and limits.
 - [Before you put a demo online](https://github.com/jacob-adm/glassbox/blob/main/docs/public-demos.md): what to check, and a demo that passes.
 - [A breach that began at a public demo](https://github.com/jacob-adm/glassbox/blob/main/docs/public-demo-study.md): what the tools missed, what was added, how it was tested.
+- [What AI images leave open](https://github.com/jacob-adm/glassbox/blob/main/docs/ai-images-study.md): 30 images tested with `workload --public`, and the Docker settings that help.
 - [Suite study](https://github.com/jacob-adm/glassbox/blob/main/docs/suite-study.md): every Sysinternals tool assessed for a macOS/Linux port and for
   its value to agent tooling and inference.
 - [Using glassbox with other tools](https://github.com/jacob-adm/glassbox/blob/main/docs/integration.md): real runs with git-overlap, pr-merge-audit,

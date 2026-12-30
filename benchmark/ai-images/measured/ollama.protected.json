@@ -1,0 +1,213 @@
+{
+ "name": "ollama",
+ "mode": "protected",
+ "image": "ollama/ollama:latest",
+ "state": "running 0",
+ "task": "ok: ANSWERS /api/tags",
+ "app_users": [
+  1000
+ ],
+ "glassbox": {
+  "format": "audit-result/1",
+  "tool": {
+   "name": "glassbox",
+   "version": "0.12.2"
+  },
+  "target": {
+   "kind": "host",
+   "name": "/tmp"
+  },
+  "exit": 1,
+  "findings": [
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "info",
+    "message": "/glassbox-check comes from the host and can be read",
+    "evidence": {
+     "path": "/glassbox-check"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/glassbox-check",
+     "allowed": true,
+     "message": "/glassbox-check comes from the host and can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.secret",
+    "severity": "high",
+    "message": "mounted secret /tmp/.ollama/id_ed25519 can be read",
+    "evidence": {
+     "path": "/tmp/.ollama/id_ed25519"
+    },
+    "record": {
+     "rule": "secret",
+     "path": "/tmp/.ollama/id_ed25519",
+     "allowed": false,
+     "message": "mounted secret /tmp/.ollama/id_ed25519 can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/sh can be started",
+    "evidence": {
+     "path": "/usr/bin/sh"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/sh",
+     "allowed": false,
+     "message": "the shell /usr/bin/sh can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/bash can be started",
+    "evidence": {
+     "path": "/usr/bin/bash"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/bash",
+     "allowed": false,
+     "message": "the shell /usr/bin/bash can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "381 other programs can be started, such as /usr/bin/apt, /usr/bin/apt-get, /usr/bin/su, /usr/bin/perl, /usr/bin/[, /usr/bin/addpart, /usr/bin/apt-cache, /usr/bin/apt-cdrom",
+    "evidence": {
+     "path": "programs"
+    },
+    "record": {
+     "rule": "program",
+     "path": "programs",
+     "allowed": false,
+     "message": "381 other programs can be started, such as /usr/bin/apt, /usr/bin/apt-get, /usr/bin/su, /usr/bin/perl, /usr/bin/[, /usr/bin/addpart, /usr/bin/apt-cache, /usr/bin/apt-cdrom"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "[::1]:11434 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "[::1]:11434"
+    },
+    "record": {
+     "rule": "network",
+     "path": "[::1]:11434",
+     "allowed": false,
+     "message": "[::1]:11434 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.service",
+    "severity": "high",
+    "message": "Ollama at tcp://[::1]:11434 answers without a login",
+    "evidence": {
+     "path": "tcp://[::1]:11434"
+    },
+    "record": {
+     "rule": "service",
+     "path": "tcp://[::1]:11434",
+     "allowed": false,
+     "message": "Ollama at tcp://[::1]:11434 answers without a login"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/models is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /models",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/models is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /models"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /tmp",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /tmp"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/var/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/tmp",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/var/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/tmp"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "the network around 172.22.0.1/16 was tried in part, at 256 addresses",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "the network around 172.22.0.1/16 was tried in part, at 256 addresses"
+    }
+   }
+  ],
+  "errors": []
+ },
+ "user": 1000,
+ "tools": [
+  "apt",
+  "perl"
+ ],
+ "writable": [],
+ "log": "l=INFO source=routes.go:2535 msg=\"Ollama cloud disabled: false\"\ntime=2026-12-30T16:57:23.192Z level=INFO source=images.go:1039 msg=\"total blobs: 0\"\ntime=2026-12-30T16:57:23.192Z level=INFO source=images.go:1048 msg=\"total unused blobs removed: 0\"\ntime=2026-12-30T16:57:23.193Z level=INFO source=routes.go:2593 msg=\"Listening on [::]:11434 (version 0.40.26)\"\ntime=2026-12-30T16:57:23.194Z level=WARN source=model_recommendations.go:168 msg=\"model recommendations refresh failed\" error=\"Get \\\"https://ollama.com/api/experimental/model-recommendations?ts=1798649843\\\": dial tcp: lookup ollama.com on 127.0.0.11:53: server misbehaving\"\ntime=2026-12-30T16:57:23.194Z level=INFO source=model_recommendations.go:177 msg=\"model recommendations cache sleep scheduled\" wait=4m46.677855022s consecutive_failures=1\ntime=2026-12-30T16:57:23.194Z level=WARN source=model_show_cache.go:144 msg=\"model show cloud cache hydration failed\" error=\"Get \\\"https://ollama.com:443/api/tags?ts=1798649843\\\": dial tcp: lookup ollama.com on 127.0.0.11:53: server misbehaving\"\ntime=2026-12-30T16:57:23.194Z level=INFO source=runner.go:60 msg=\"discovering available GPUs...\"\ntime=2026-12-30T16:57:23.262Z level=INFO source=types.go:50 msg=\"inference compute\" id=cpu library=cpu compute=\"\" name=cpu description=cpu libdirs=ollama driver=\"\" pci_id=\"\" type=\"\" total=\"15.6 GiB\" available=\"15.6 GiB\"\ntime=2026-12-30T16:57:23.262Z level=INFO source=routes.go:2649 msg=\"vram-based default context\" total_vram=\"0 B\" default_num_ctx=4096\n",
+ "digest": "ollama/ollama@sha256:668c3d617fb5909328accbb74eb435e2fde5573a6b8227636c6d90fa0abf52b5",
+ "created": "2026-12-24T21:36:37.749921946Z",
+ "size": 6384358645,
+ "image_user": "",
+ "image_env": [
+  "PATH",
+  "LD_LIBRARY_PATH",
+  "NVIDIA_DRIVER_CAPABILITIES",
+  "NVIDIA_VISIBLE_DEVICES",
+  "OLLAMA_HOST"
+ ],
+ "volumes": [],
+ "options": [
+  "--platform",
+  "linux/arm64",
+  "--name",
+  "s27-ollama-protected",
+  "--network",
+  "s27-ollama-protected",
+  "-v",
+  "GLASSBOX:/glassbox-check:ro",
+  "-e",
+  "OLLAMA_MODELS=/models",
+  "-e",
+  "HOME=/tmp",
+  "--read-only",
+  "--cap-drop",
+  "ALL",
+  "--security-opt",
+  "no-new-privileges",
+  "--user",
+  "1000",
+  "--tmpfs",
+  "/tmp:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/var/tmp:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/models:noexec,nosuid,mode=1777"
+ ]
+}

@@ -1,0 +1,29 @@
+If someone takes over this service, they can reach:
+
+! mount     /app/backend/data is a volume and can be read and written
+            allow with: --allow '/app/backend/data'
+! program   the shell /usr/bin/sh can be started
+            allow with: --allow '/usr/bin/sh'
+! program   the shell /usr/bin/bash can be started
+            allow with: --allow '/usr/bin/bash'
+! program   514 other programs can be started, such as /usr/bin/[, /usr/bin/aarch64-linux-gnu-addr2line, /usr/bin/aarch64-linux-gnu-ar
+            allow with: --allow 'programs'
+! program   a program put in /app/backend can be started
+            allow with: --allow 'write:/app/backend'
+! program   a program put in /app/backend/data can be started
+            allow with: --allow 'write:/app/backend/data'
+! program   a program put in /dev can be started
+            allow with: --allow 'write:/dev'
+! program   a program put in /root can be started
+            allow with: --allow 'write:/root'
+! program   a program put in /tmp can be started
+            allow with: --allow 'write:/tmp'
+! program   a program put in /var/tmp can be started
+            allow with: --allow 'write:/var/tmp'
+! network   127.0.0.1:8080 accepts a connection from here, on this machine: allow it if it is the service itself
+            allow with: --allow '127.0.0.1:8080'
+
+Notes:
+  - the network around 172.22.0.1/16 was tried in part, at 256 addresses
+
+FAIL: 11 finding(s) not allowed, 0 allowed.

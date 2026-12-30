@@ -1,0 +1,12 @@
+━━ 📡 Tracing — send traces here ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  ▶ OTLP over gRPC    http://localhost:4317
+  ▶ OTLP over HTTP    http://localhost:6006/v1/traces
+
+🚀 Phoenix is up and running — open http://localhost:6006 to get started.
+2026-12-30 14:24:20,909 INFO uvicorn.error: Application startup complete.
+2026-12-30 14:24:20,912 INFO uvicorn.error: Uvicorn running on http://0.0.0.0:6006 (Press CTRL+C to quit)
+2026-12-30 14:24:25,514 INFO uvicorn.access: 127.0.0.1:59350 - "GET / HTTP/1.1" 200
+2026-12-30 14:24:42,023 INFO uvicorn.access: ::1:50706 - "GET / HTTP/1.0" 200
+2026-12-30 14:24:42,023 INFO uvicorn.access: 127.0.0.1:46780 - "GET / HTTP/1.0" 200
+2026-12-30 14:24:42,027 INFO uvicorn.access: 127.0.0.1:46796 - "GET /v1/projects?limit=1 HTTP/1.0" 401
+2026-12-30 14:24:42,027 INFO uvicorn.access: ::1:50710 - "GET /v1/projects?limit=1 HTTP/1.0" 401

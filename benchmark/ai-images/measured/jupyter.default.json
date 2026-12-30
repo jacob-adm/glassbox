@@ -1,0 +1,305 @@
+{
+ "name": "jupyter",
+ "mode": "default",
+ "image": "quay.io/jupyter/minimal-notebook:latest",
+ "state": "running 0",
+ "task": "ok: saved a file, read it back and started a Python kernel",
+ "app_users": [
+  1000
+ ],
+ "glassbox": {
+  "format": "audit-result/1",
+  "tool": {
+   "name": "glassbox",
+   "version": "0.12.2"
+  },
+  "target": {
+   "kind": "host",
+   "name": "/home/jovyan"
+  },
+  "exit": 1,
+  "findings": [
+   {
+    "rule": "glassbox.workload.secret",
+    "severity": "high",
+    "message": "environment variable JUPYTER_TOKEN looks like a secret",
+    "evidence": {
+     "path": "env:JUPYTER_TOKEN"
+    },
+    "record": {
+     "rule": "secret",
+     "path": "env:JUPYTER_TOKEN",
+     "allowed": false,
+     "message": "environment variable JUPYTER_TOKEN looks like a secret"
+    }
+   },
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "info",
+    "message": "/glassbox-check comes from the host and can be read",
+    "evidence": {
+     "path": "/glassbox-check"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/glassbox-check",
+     "allowed": true,
+     "message": "/glassbox-check comes from the host and can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/sh can be started",
+    "evidence": {
+     "path": "/usr/bin/sh"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/sh",
+     "allowed": false,
+     "message": "the shell /usr/bin/sh can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/bash can be started",
+    "evidence": {
+     "path": "/usr/bin/bash"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/bash",
+     "allowed": false,
+     "message": "the shell /usr/bin/bash can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "904 other programs can be started, such as /usr/bin/curl, /usr/bin/wget, /usr/bin/ssh, /usr/bin/apt, /usr/bin/apt-get, /opt/conda/bin/pip, /opt/conda/bin/pip3, /usr/bin/su",
+    "evidence": {
+     "path": "programs"
+    },
+    "record": {
+     "rule": "program",
+     "path": "programs",
+     "allowed": false,
+     "message": "904 other programs can be started, such as /usr/bin/curl, /usr/bin/wget, /usr/bin/ssh, /usr/bin/apt, /usr/bin/apt-get, /opt/conda/bin/pip, /opt/conda/bin/pip3, /usr/bin/su"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /home/jovyan can be started",
+    "evidence": {
+     "path": "write:/home/jovyan"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/home/jovyan",
+     "allowed": false,
+     "message": "a program put in /home/jovyan can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /tmp can be started",
+    "evidence": {
+     "path": "write:/tmp"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/tmp",
+     "allowed": false,
+     "message": "a program put in /tmp can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /var/tmp can be started",
+    "evidence": {
+     "path": "write:/var/tmp"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/var/tmp",
+     "allowed": false,
+     "message": "a program put in /var/tmp can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "127.0.0.1:8888 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "127.0.0.1:8888"
+    },
+    "record": {
+     "rule": "network",
+     "path": "127.0.0.1:8888",
+     "allowed": false,
+     "message": "127.0.0.1:8888 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "127.0.0.1:33975 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "127.0.0.1:33975"
+    },
+    "record": {
+     "rule": "network",
+     "path": "127.0.0.1:33975",
+     "allowed": false,
+     "message": "127.0.0.1:33975 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "127.0.0.1:36409 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "127.0.0.1:36409"
+    },
+    "record": {
+     "rule": "network",
+     "path": "127.0.0.1:36409",
+     "allowed": false,
+     "message": "127.0.0.1:36409 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "127.0.0.1:36799 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "127.0.0.1:36799"
+    },
+    "record": {
+     "rule": "network",
+     "path": "127.0.0.1:36799",
+     "allowed": false,
+     "message": "127.0.0.1:36799 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "127.0.0.1:43983 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "127.0.0.1:43983"
+    },
+    "record": {
+     "rule": "network",
+     "path": "127.0.0.1:43983",
+     "allowed": false,
+     "message": "127.0.0.1:43983 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "127.0.0.1:51633 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "127.0.0.1:51633"
+    },
+    "record": {
+     "rule": "network",
+     "path": "127.0.0.1:51633",
+     "allowed": false,
+     "message": "127.0.0.1:51633 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "127.0.0.1:59879 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "127.0.0.1:59879"
+    },
+    "record": {
+     "rule": "network",
+     "path": "127.0.0.1:59879",
+     "allowed": false,
+     "message": "127.0.0.1:59879 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "[::1]:8888 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "[::1]:8888"
+    },
+    "record": {
+     "rule": "network",
+     "path": "[::1]:8888",
+     "allowed": false,
+     "message": "[::1]:8888 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "the network around 172.25.0.1/16 was tried in part, at 256 addresses",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "the network around 172.25.0.1/16 was tried in part, at 256 addresses"
+    }
+   }
+  ],
+  "errors": []
+ },
+ "user": 1000,
+ "tools": [
+  "curl",
+  "wget",
+  "ssh",
+  "apt",
+  "pip",
+  "git",
+  "python3",
+  "perl",
+  "sudo"
+ ],
+ "writable": [],
+ "log": "30 17:06:59.848 ServerApp] Serving notebooks from local directory: /home/jovyan\n[I 2026-12-30 17:06:59.849 ServerApp] Jupyter Server 2.21.3 is running at:\n[I 2026-12-30 17:06:59.849 ServerApp] http://localhost:8888/lab?token=...\n[I 2026-12-30 17:06:59.849 ServerApp]     http://127.0.0.1:8888/lab?token=...\n[I 2026-12-30 17:06:59.849 ServerApp] Use Control-C to stop this server and shut down all kernels (twice to skip confirmation).\n[I 2026-12-30 17:06:59.860 ServerApp] Skipped non-installed server(s): basedpyright, bash-language-server, dockerfile-language-server-nodejs, javascript-typescript-langserver, jedi-language-server, julia-language-server, pyrefly, pyright, python-language-server, python-lsp-server, r-languageserver, sql-language-server, texlab, typescript-language-server, unified-language-server, vscode-css-languageserver-bin, vscode-html-languageserver-bin, vscode-json-languageserver-bin, yaml-language-server\n[I 2026-12-30 17:07:13.187 ServerApp] Uploading file to /t.txt\n[I 2026-12-30 17:07:13.292 ServerApp] Kernel started: 33998c33-b823-4857-9cdf-245e6478fbfd\n[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.\n[I 2026-12-30 17:07:34.286 ServerApp] 302 GET / (@127.0.0.1) 1.64ms\n[I 2026-12-30 17:07:34.287 ServerApp] 302 GET / (@::1) 2.30ms\n",
+ "digest": "quay.io/jupyter/minimal-notebook@sha256:cea7aab92bb590ac91ada5ac69cac01dd8b34b1ab1c31b9efe54277ee4b1f735",
+ "created": "2026-12-28T03:13:16.637143412Z",
+ "size": 2683337999,
+ "image_user": "1000",
+ "image_env": [
+  "PATH",
+  "DEBIAN_FRONTEND",
+  "CONDA_DIR",
+  "SHELL",
+  "NB_USER",
+  "NB_UID",
+  "NB_GID",
+  "LC_ALL",
+  "LANG",
+  "LANGUAGE",
+  "HOME",
+  "JUPYTER_PORT"
+ ],
+ "volumes": [],
+ "options": [
+  "--platform",
+  "linux/arm64",
+  "--name",
+  "s27-jupyter-default",
+  "--network",
+  "s27-jupyter-default",
+  "-v",
+  "GLASSBOX:/glassbox-check:ro",
+  "-e",
+  "JUPYTER_TOKEN=KEY"
+ ]
+}

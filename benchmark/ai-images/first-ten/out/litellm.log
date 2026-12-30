@@ -1,0 +1,15 @@
+#           'It would help me if you could add...'            #
+#        https://github.com/BerriAI/litellm/issues/new        #
+#                                                            #
+#------------------------------------------------------------#
+
+ Thank you for using LiteLLM! - Krrish & Ishaan
+
+
+
+Give Feedback / Get Help: https://github.com/BerriAI/litellm/issues/new
+
+
+14:20:59 - LiteLLM Proxy:WARNING: proxy_server.py:2341 - gc.freeze pinned 2239504 startup objects
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:4000 (Press CTRL+C to quit)

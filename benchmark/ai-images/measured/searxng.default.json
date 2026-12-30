@@ -1,0 +1,253 @@
+{
+ "name": "searxng",
+ "mode": "default",
+ "image": "searxng/searxng:latest",
+ "state": "running 0",
+ "task": "ok: ANSWERS /",
+ "app_users": [
+  0
+ ],
+ "glassbox": {
+  "format": "audit-result/1",
+  "tool": {
+   "name": "glassbox",
+   "version": "0.12.2"
+  },
+  "target": {
+   "kind": "host",
+   "name": "/usr/local/searxng/"
+  },
+  "exit": 1,
+  "findings": [
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "info",
+    "message": "/glassbox-check comes from the host and can be read",
+    "evidence": {
+     "path": "/glassbox-check"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/glassbox-check",
+     "allowed": true,
+     "message": "/glassbox-check comes from the host and can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "high",
+    "message": "/etc/searxng is a volume and can be read and written",
+    "evidence": {
+     "path": "/etc/searxng"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/etc/searxng",
+     "allowed": false,
+     "message": "/etc/searxng is a volume and can be read and written"
+    }
+   },
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "high",
+    "message": "/var/cache/searxng is a volume and can be read and written",
+    "evidence": {
+     "path": "/var/cache/searxng"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/var/cache/searxng",
+     "allowed": false,
+     "message": "/var/cache/searxng is a volume and can be read and written"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/sh can be started",
+    "evidence": {
+     "path": "/usr/bin/sh"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/sh",
+     "allowed": false,
+     "message": "the shell /usr/bin/sh can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "36 other programs can be started, such as /usr/bin/wget, /usr/bin/bzdiff, /usr/bin/bzgrep, /usr/bin/bzip2, /usr/bin/bzip2recover, /usr/bin/bzmore, /usr/bin/gdbm_dump, /usr/bin/gdbm_load",
+    "evidence": {
+     "path": "programs"
+    },
+    "record": {
+     "rule": "program",
+     "path": "programs",
+     "allowed": false,
+     "message": "36 other programs can be started, such as /usr/bin/wget, /usr/bin/bzdiff, /usr/bin/bzgrep, /usr/bin/bzip2, /usr/bin/bzip2recover, /usr/bin/bzmore, /usr/bin/gdbm_dump, /usr/bin/gdbm_load"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /dev can be started",
+    "evidence": {
+     "path": "write:/dev"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/dev",
+     "allowed": false,
+     "message": "a program put in /dev can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /etc/searxng can be started",
+    "evidence": {
+     "path": "write:/etc/searxng"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/etc/searxng",
+     "allowed": false,
+     "message": "a program put in /etc/searxng can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /tmp can be started",
+    "evidence": {
+     "path": "write:/tmp"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/tmp",
+     "allowed": false,
+     "message": "a program put in /tmp can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /usr/local/searxng can be started",
+    "evidence": {
+     "path": "write:/usr/local/searxng"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/usr/local/searxng",
+     "allowed": false,
+     "message": "a program put in /usr/local/searxng can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /var/cache/searxng can be started",
+    "evidence": {
+     "path": "write:/var/cache/searxng"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/var/cache/searxng",
+     "allowed": false,
+     "message": "a program put in /var/cache/searxng can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /var/tmp can be started",
+    "evidence": {
+     "path": "write:/var/tmp"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/var/tmp",
+     "allowed": false,
+     "message": "a program put in /var/tmp can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "[::1]:8080 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "[::1]:8080"
+    },
+    "record": {
+     "rule": "network",
+     "path": "[::1]:8080",
+     "allowed": false,
+     "message": "[::1]:8080 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "the network around 172.26.0.1/16 was tried in part, at 256 addresses",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "the network around 172.26.0.1/16 was tried in part, at 256 addresses"
+    }
+   }
+  ],
+  "errors": []
+ },
+ "user": 0,
+ "tools": [
+  "wget",
+  "nc",
+  "python3"
+ ],
+ "writable": [
+  "/etc/searxng",
+  "/var/cache/searxng"
+ ],
+ "log": "Traceback (most recent call last):\n  File \"/usr/local/searxng/searx/search/processors/abstract.py\", line 162, in init_engine\n    init_ok = self.engine.init(eng_setting)\n  File \"/usr/local/searxng/searx/engines/radio_browser.py\", line 71, in init\n    server_list()\n    ~~~~~~~~~~~^^\n  File \"/usr/local/searxng/searx/engines/radio_browser.py\", line 86, in server_list\n    ips = socket.getaddrinfo(\"all.api.radio-browser.info\", 80, 0, 0, socket.IPPROTO_TCP)\n  File \"/usr/lib/python3.14/socket.py\", line 989, in getaddrinfo\n    for res in _socket.getaddrinfo(host, port, family, type, proto, flags):\n               ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nsocket.gaierror: [Errno -3] Temporary failure in name resolution\n2026-12-30 17:08:29,740 ERROR:searx.searx.search.processor: (PID 601) radio browser: engine init was not successful\n2026-12-30 17:08:29,740 ERROR:searx.search.processors: (PID 601) radio browser: can't register engines processor (init engine failed)\n2026-12-30 17:08:40,773 ERROR:searx.botdetection: X-Forwarded-For nor X-Real-IP header is set!\n",
+ "digest": "searxng/searxng@sha256:98cd9865379b7e9140baffe5f2f6682a707ace5360c1f8dc4b47ae94f3790fa8",
+ "created": "2026-12-29T19:04:58.725018664Z",
+ "size": 401457640,
+ "image_user": "",
+ "image_env": [
+  "PATH",
+  "SSL_CERT_DIR",
+  "SSL_CERT_FILE",
+  "HISTFILE",
+  "__SEARXNG_CONFIG_PATH",
+  "__SEARXNG_DATA_PATH",
+  "__SEARXNG_VERSION",
+  "__SEARXNG_SETTINGS_PATH",
+  "GRANIAN_PROCESS_NAME",
+  "GRANIAN_INTERFACE",
+  "GRANIAN_HOST",
+  "GRANIAN_PORT",
+  "GRANIAN_WEBSOCKETS",
+  "GRANIAN_BLOCKING_THREADS",
+  "GRANIAN_WORKERS_KILL_TIMEOUT",
+  "GRANIAN_BLOCKING_THREADS_IDLE_TIMEOUT"
+ ],
+ "volumes": [
+  "/etc/searxng",
+  "/var/cache/searxng"
+ ],
+ "options": [
+  "--platform",
+  "linux/arm64",
+  "--name",
+  "s27-searxng-default",
+  "--network",
+  "s27-searxng-default",
+  "-v",
+  "GLASSBOX:/glassbox-check:ro",
+  "-v",
+  "s27-searxng-default:/etc/searxng"
+ ]
+}

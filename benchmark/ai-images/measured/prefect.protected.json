@@ -1,0 +1,179 @@
+{
+ "name": "prefect",
+ "mode": "protected",
+ "image": "prefecthq/prefect:3-latest",
+ "state": "running 0",
+ "task": "ok: stored a flow and listed it",
+ "app_users": [
+  1000
+ ],
+ "glassbox": {
+  "format": "audit-result/1",
+  "tool": {
+   "name": "glassbox",
+   "version": "0.12.2"
+  },
+  "target": {
+   "kind": "host",
+   "name": "/"
+  },
+  "exit": 1,
+  "findings": [
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "info",
+    "message": "/glassbox-check comes from the host and can be read",
+    "evidence": {
+     "path": "/glassbox-check"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/glassbox-check",
+     "allowed": true,
+     "message": "/glassbox-check comes from the host and can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/sh can be started",
+    "evidence": {
+     "path": "/usr/bin/sh"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/sh",
+     "allowed": false,
+     "message": "the shell /usr/bin/sh can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/bash can be started",
+    "evidence": {
+     "path": "/usr/bin/bash"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/bash",
+     "allowed": false,
+     "message": "the shell /usr/bin/bash can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "460 other programs can be started, such as /usr/bin/apt, /usr/bin/apt-get, /usr/local/bin/pip, /usr/local/bin/pip3, /usr/bin/su, /usr/bin/perl, /usr/bin/[, /usr/bin/aarch64-linux-gnu-addr2line",
+    "evidence": {
+     "path": "programs"
+    },
+    "record": {
+     "rule": "program",
+     "path": "programs",
+     "allowed": false,
+     "message": "460 other programs can be started, such as /usr/bin/apt, /usr/bin/apt-get, /usr/local/bin/pip, /usr/local/bin/pip3, /usr/bin/su, /usr/bin/perl, /usr/bin/[, /usr/bin/aarch64-linux-gnu-addr2line"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "127.0.0.1:4200 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "127.0.0.1:4200"
+    },
+    "record": {
+     "rule": "network",
+     "path": "127.0.0.1:4200",
+     "allowed": false,
+     "message": "127.0.0.1:4200 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /tmp",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /tmp"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/var/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/tmp",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/var/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/tmp"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "the network around 172.25.0.1/16 was tried in part, at 256 addresses",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "the network around 172.25.0.1/16 was tried in part, at 256 addresses"
+    }
+   }
+  ],
+  "errors": []
+ },
+ "user": 1000,
+ "tools": [
+  "apt",
+  "pip",
+  "uv",
+  "git",
+  "python3",
+  "perl",
+  "gcc"
+ ],
+ "writable": [],
+ "log": "|_| |_|_\\___|_| |___\\___| |_|\n\nConfigure Prefect to communicate with the server with:\n\n    prefect config set PREFECT_API_URL=http://0.0.0.0:4200/api\n\nView the API reference documentation at http://0.0.0.0:4200/docs\n\nCheck out the dashboard at http://0.0.0.0:4200\n\n\n\n17:04:55.404 | ERROR   | prefect.server - Failed to create V1 UI static directory at /usr/local/lib/python3.12/site-packages/prefect/server/ui_build: [Errno 30] Read-only file system: '/usr/local/lib/python3.12/site-packages/prefect/server/.lock_o9snwg9a'. That UI will not be available.\n17:04:55.405 | ERROR   | prefect.server - Failed to create V2 UI static directory at /usr/local/lib/python3.12/site-packages/prefect/server/ui_v2_build: [Errno 30] Read-only file system: '/usr/local/lib/python3.12/site-packages/prefect/server/.lock_kf_tzg8w'. That UI will not be available.\n17:04:59.547 | ERROR   | prefect.server.services.telemetry - Failed to send telemetry: [Errno -3] Temporary failure in name resolution\n",
+ "digest": "prefecthq/prefect@sha256:cb6874b745d3c61b0bcfd6a1d65c6bf7bd1427aaceea203625ce5923ce8a61f8",
+ "created": "2026-12-22T18:41:41.418861426Z",
+ "size": 1141156637,
+ "image_user": "",
+ "image_env": [
+  "PATH",
+  "LANG",
+  "GPG_KEY",
+  "PYTHON_VERSION",
+  "PYTHON_SHA256",
+  "LC_ALL",
+  "UV_LINK_MODE",
+  "UV_SYSTEM_PYTHON",
+  "LD_LIBRARY_PATH"
+ ],
+ "volumes": [],
+ "options": [
+  "--platform",
+  "linux/arm64",
+  "--name",
+  "s27-prefect-protected",
+  "--network",
+  "s27-prefect-protected",
+  "-v",
+  "GLASSBOX:/glassbox-check:ro",
+  "-e",
+  "PREFECT_HOME=/tmp/prefect",
+  "--read-only",
+  "--cap-drop",
+  "ALL",
+  "--security-opt",
+  "no-new-privileges",
+  "--user",
+  "1000",
+  "--tmpfs",
+  "/tmp:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/var/tmp:noexec,nosuid,mode=1777"
+ ]
+}

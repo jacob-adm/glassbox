@@ -1,0 +1,12 @@
+  File "/app/.venv/lib64/python3.14/site-packages/langflow/main.py", line 327, in lifespan
+    await initialize_services(fix_migration=fix_migration)
+  File "/app/.venv/lib64/python3.14/site-packages/langflow/services/utils.py", line 887, in initialize_services
+    await initialize_database(fix_migration=fix_migration)
+  File "/app/.venv/lib64/python3.14/site-packages/langflow/services/database/utils.py", line 41, in initialize_database
+    raise RuntimeError(msg) from exc
+RuntimeError: Error creating DB and tables
+[0m [[0m[1m[34muvicorn.error[0m][0m [36mservice[0m=[35mlangflow[0m
+[2m2026-12-30T14:24:12.193731Z[0m [[31m[1merror    [0m] [1mApplication startup failed. Exiting.[0m [[0m[1m[34muvicorn.error[0m][0m [36mservice[0m=[35mlangflow[0m
+[2m2026-12-30T14:24:12.204634Z[0m [[31m[1merror    [0m] [1mWorker (pid:36) exited with code 3.[0m [[0m[1m[34mgunicorn.error[0m][0m [36mservice[0m=[35mlangflow[0m
+[2m2026-12-30T14:24:12.205890Z[0m [[31m[1merror    [0m] [1mShutting down: Master         [0m [[0m[1m[34mgunicorn.error[0m][0m [36mservice[0m=[35mlangflow[0m
+[2m2026-12-30T14:24:12.206014Z[0m [[31m[1merror    [0m] [1mReason: Worker failed to boot.[0m [[0m[1m[34mgunicorn.error[0m][0m [36mservice[0m=[35mlangflow[0m

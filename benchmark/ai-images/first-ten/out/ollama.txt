@@ -1,0 +1,31 @@
+If someone takes over this service, they can reach:
+
+! mount     /root/.ollama is a volume and can be read and written
+            allow with: --allow '/root/.ollama'
+! program   the shell /usr/bin/sh can be started
+            allow with: --allow '/usr/bin/sh'
+! program   the shell /usr/bin/bash can be started
+            allow with: --allow '/usr/bin/bash'
+! program   381 other programs can be started, such as /usr/bin/[, /usr/bin/addpart, /usr/bin/apt
+            allow with: --allow 'programs'
+! program   a program put in / can be started
+            allow with: --allow 'write:/'
+! program   a program put in /dev can be started
+            allow with: --allow 'write:/dev'
+! program   a program put in /root can be started
+            allow with: --allow 'write:/root'
+! program   a program put in /root/.ollama can be started
+            allow with: --allow 'write:/root/.ollama'
+! program   a program put in /tmp can be started
+            allow with: --allow 'write:/tmp'
+! program   a program put in /var/tmp can be started
+            allow with: --allow 'write:/var/tmp'
+! network   [::1]:11434 accepts a connection from here, on this machine: allow it if it is the service itself
+            allow with: --allow '[::1]:11434'
+! service   Ollama at tcp://[::1]:11434 answers without a login
+            allow with: --allow 'tcp://[::1]:11434'
+
+Notes:
+  - the network around 172.26.0.1/16 was tried in part, at 256 addresses
+
+FAIL: 12 finding(s) not allowed, 0 allowed.

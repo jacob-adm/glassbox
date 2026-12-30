@@ -1,0 +1,15 @@
+2026/12/30 14:16:22 INFO:     Waiting for application startup.
+2026/12/30 14:16:22 INFO:     Started server process [30]
+2026/12/30 14:16:22 INFO:     Waiting for application startup.
+2026/12/30 14:16:22 INFO:     Started server process [27]
+2026/12/30 14:16:22 INFO:     Waiting for application startup.
+2026/12/30 14:16:22 INFO:     Started server process [28]
+2026/12/30 14:16:22 INFO:     Waiting for application startup.
+2026/12/30 14:16:22 INFO:     Application startup complete.
+2026/12/30 14:16:22 INFO:     Application startup complete.
+2026/12/30 14:16:22 INFO:     Application startup complete.
+2026/12/30 14:16:22 INFO:     Application startup complete.
+2026/12/30 14:16:24 INFO mlflow.server.jobs.utils: Registered online_scoring_scheduler periodic task (runs every 1 minute)
+2026/12/30 14:16:24 INFO mlflow.server.jobs.utils: Registered trace_archival_scheduler periodic task (polls every 1 minute and no-ops when trace archival is disabled or unconfigured)
+2026/12/30 14:16:24 INFO mlflow.server.jobs.utils: Registered issue_detection_scheduler periodic task (polls every 15 minutes and no-ops when no experiment has a detection schedule)
+2026/12/30 14:16:24 INFO mlflow.server.jobs.utils: SQL trace rollup scheduler was not registered because rollups are disabled

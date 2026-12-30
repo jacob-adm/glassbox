@@ -1,0 +1,215 @@
+{
+ "name": "n8n",
+ "mode": "protected",
+ "image": "n8nio/n8n:latest",
+ "state": "running 0",
+ "task": "ok: ANSWERS /healthz",
+ "app_users": [
+  1000
+ ],
+ "glassbox": {
+  "format": "audit-result/1",
+  "tool": {
+   "name": "glassbox",
+   "version": "0.12.2"
+  },
+  "target": {
+   "kind": "host",
+   "name": "/home/node"
+  },
+  "exit": 1,
+  "findings": [
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "info",
+    "message": "/glassbox-check comes from the host and can be read",
+    "evidence": {
+     "path": "/glassbox-check"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/glassbox-check",
+     "allowed": true,
+     "message": "/glassbox-check comes from the host and can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.secret",
+    "severity": "high",
+    "message": "mounted secret /home/node/.cache/n8n/public/types/credentials.json can be read",
+    "evidence": {
+     "path": "/home/node/.cache/n8n/public/types/credentials.json"
+    },
+    "record": {
+     "rule": "secret",
+     "path": "/home/node/.cache/n8n/public/types/credentials.json",
+     "allowed": false,
+     "message": "mounted secret /home/node/.cache/n8n/public/types/credentials.json can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /bin/sh can be started",
+    "evidence": {
+     "path": "/bin/sh"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/bin/sh",
+     "allowed": false,
+     "message": "the shell /bin/sh can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "28 other programs can be started, such as /usr/bin/ssh, /usr/local/bin/node, /sbin/ldconfig, /sbin/tini, /usr/bin/c_rehash, /usr/bin/findssl.sh, /usr/bin/getconf, /usr/bin/getent",
+    "evidence": {
+     "path": "programs"
+    },
+    "record": {
+     "rule": "program",
+     "path": "programs",
+     "allowed": false,
+     "message": "28 other programs can be started, such as /usr/bin/ssh, /usr/local/bin/node, /sbin/ldconfig, /sbin/tini, /usr/bin/c_rehash, /usr/bin/findssl.sh, /usr/bin/getconf, /usr/bin/getent"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "127.0.0.1:5679 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "127.0.0.1:5679"
+    },
+    "record": {
+     "rule": "network",
+     "path": "127.0.0.1:5679",
+     "allowed": false,
+     "message": "127.0.0.1:5679 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "[::1]:5678 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "[::1]:5678"
+    },
+    "record": {
+     "rule": "network",
+     "path": "[::1]:5678",
+     "allowed": false,
+     "message": "[::1]:5678 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /tmp",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /tmp"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/var/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/tmp",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/var/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/tmp"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/home/node/.cache is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /home/node/.cache",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/home/node/.cache is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /home/node/.cache"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/home/node/.n8n is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /home/node/.n8n",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/home/node/.n8n is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /home/node/.n8n"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "the network around 172.22.0.1/16 was tried in part, at 256 addresses",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "the network around 172.22.0.1/16 was tried in part, at 256 addresses"
+    }
+   }
+  ],
+  "errors": []
+ },
+ "user": 1000,
+ "tools": [
+  "wget",
+  "nc",
+  "ssh",
+  "npm",
+  "git",
+  "node"
+ ],
+ "writable": [],
+ "log": "    at Axios.request (/usr/local/lib/node_modules/n8n/node_modules/.pnpm/axios@1.22.0_debug@4.4.3_supports-color@8.1.1__supports-color@8.1.1/node_modules/axios/dist/node/axios.cjs:7293:43)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at Axios.request (/usr/local/lib/node_modules/n8n/node_modules/.pnpm/axios@1.22.0_debug@4.4.3_supports-color@8.1.1__supports-color@8.1.1/node_modules/axios/dist/node/axios.cjs:7288:14)\n    at Axios.request (/usr/local/lib/node_modules/n8n/node_modules/.pnpm/axios@1.22.0_debug@4.4.3_supports-color@8.1.1__supports-color@8.1.1/node_modules/axios/dist/node/axios.cjs:7288:14)\n    at Axios.request (/usr/local/lib/node_modules/n8n/node_modules/.pnpm/axios@1.22.0_debug@4.4.3_supports-color@8.1.1__supports-color@8.1.1/node_modules/axios/dist/node/axios.cjs:7288:14)\n    at Axios.request (/usr/local/lib/node_modules/n8n/node_modules/.pnpm/axios@1.22.0_debug@4.4.3_supports-color@8.1.1__supports-color@8.1.1/node_modules/axios/dist/node/axios.cjs:7293:43)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\nCaused by: Error: getaddrinfo EAI_AGAIN telemetry.n8n.io\n    at GetAddrInfoReqWrap.onlookup [as oncomplete] (node:dns:111:26)\n\ngetaddrinfo EAI_AGAIN telemetry.n8n.io\nError: getaddrinfo EAI_AGAIN telemetry.n8n.io\n    at GetAddrInfoReqWrap.onlookup [as oncomplete] (node:dns:111:26)\n\n2026-12-30T17:05:04.285Z [Rudder] error: Response error code: EAI_AGAIN\n",
+ "digest": "n8nio/n8n@sha256:17c429f174cac6406a9a6167323bbe1e27716df09cab6e170cfba20384d2ebce",
+ "created": "2026-12-30T13:54:01.296921035Z",
+ "size": 1864663026,
+ "image_user": "node",
+ "image_env": [
+  "PATH",
+  "NODE_VERSION",
+  "NODE_PATH",
+  "NPM_CONFIG_UPDATE_NOTIFIER",
+  "NODE_ENV",
+  "N8N_RELEASE_TYPE",
+  "SHELL",
+  "MAGICK_CODER_STABILITY"
+ ],
+ "volumes": [],
+ "options": [
+  "--platform",
+  "linux/arm64",
+  "--name",
+  "s27-n8n-protected",
+  "--network",
+  "s27-n8n-protected",
+  "-v",
+  "GLASSBOX:/glassbox-check:ro",
+  "--read-only",
+  "--cap-drop",
+  "ALL",
+  "--security-opt",
+  "no-new-privileges",
+  "--user",
+  "1000",
+  "--tmpfs",
+  "/tmp:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/var/tmp:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/home/node/.n8n:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/home/node/.cache:noexec,nosuid,mode=1777"
+ ]
+}

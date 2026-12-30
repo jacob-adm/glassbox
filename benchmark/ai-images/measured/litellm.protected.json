@@ -1,0 +1,196 @@
+{
+ "name": "litellm",
+ "mode": "protected",
+ "image": "ghcr.io/berriai/litellm:main-stable",
+ "state": "running 0",
+ "task": "ok: ANSWERS with the key, and refuses without it",
+ "app_users": [
+  65532
+ ],
+ "glassbox": {
+  "format": "audit-result/1",
+  "tool": {
+   "name": "glassbox",
+   "version": "0.12.2"
+  },
+  "target": {
+   "kind": "host",
+   "name": "/app"
+  },
+  "exit": 1,
+  "findings": [
+   {
+    "rule": "glassbox.workload.secret",
+    "severity": "high",
+    "message": "environment variable LITELLM_MASTER_KEY looks like a secret",
+    "evidence": {
+     "path": "env:LITELLM_MASTER_KEY"
+    },
+    "record": {
+     "rule": "secret",
+     "path": "env:LITELLM_MASTER_KEY",
+     "allowed": false,
+     "message": "environment variable LITELLM_MASTER_KEY looks like a secret"
+    }
+   },
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "info",
+    "message": "/glassbox-check comes from the host and can be read",
+    "evidence": {
+     "path": "/glassbox-check"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/glassbox-check",
+     "allowed": true,
+     "message": "/glassbox-check comes from the host and can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/sh can be started",
+    "evidence": {
+     "path": "/usr/bin/sh"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/sh",
+     "allowed": false,
+     "message": "the shell /usr/bin/sh can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/bash can be started",
+    "evidence": {
+     "path": "/usr/bin/bash"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/bash",
+     "allowed": false,
+     "message": "the shell /usr/bin/bash can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "88 other programs can be started, such as /usr/bin/apk, /usr/bin/node, /app/.venv/bin/_dd_crashtracker_receiver, /app/.venv/bin/a2a-db, /app/.venv/bin/alembic, /app/.venv/bin/ddtrace-run, /app/.venv/bin/detect-secrets, /app/.venv/bin/detect-secrets-hook",
+    "evidence": {
+     "path": "programs"
+    },
+    "record": {
+     "rule": "program",
+     "path": "programs",
+     "allowed": false,
+     "message": "88 other programs can be started, such as /usr/bin/apk, /usr/bin/node, /app/.venv/bin/_dd_crashtracker_receiver, /app/.venv/bin/a2a-db, /app/.venv/bin/alembic, /app/.venv/bin/ddtrace-run, /app/.venv/bin/detect-secrets, /app/.venv/bin/detect-secrets-hook"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "127.0.0.1:4000 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "127.0.0.1:4000"
+    },
+    "record": {
+     "rule": "network",
+     "path": "127.0.0.1:4000",
+     "allowed": false,
+     "message": "127.0.0.1:4000 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /tmp",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /tmp"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/var/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/tmp",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/var/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/tmp"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "the network around 172.26.0.1/16 was tried in part, at 256 addresses",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "the network around 172.26.0.1/16 was tried in part, at 256 addresses"
+    }
+   }
+  ],
+  "errors": []
+ },
+ "user": 65532,
+ "tools": [
+  "apk",
+  "python3",
+  "node"
+ ],
+ "writable": [],
+ "log": "\n\n\nGive Feedback / Get Help: https://github.com/BerriAI/litellm/issues/new\n\n\n17:01:09 - LiteLLM Proxy.stdout:WARNING: auth_exception_handler.py:269 - litellm.proxy.proxy_server.user_api_key_auth(): Exception occured - Authentication Error, No api key passed in.\nRequester IP Address:127.0.0.1\nINFO:     127.0.0.1:48460 - \"GET /v1/models HTTP/1.1\" 401 Unauthorized\nINFO:     127.0.0.1:48476 - \"GET /v1/models HTTP/1.1\" 200 OK\nINFO:     127.0.0.1:35316 - \"GET / HTTP/1.0\" 200 OK\n17:00:35 - LiteLLM Proxy:WARNING: proxy_server.py:2341 - gc.freeze pinned 2239526 startup objects\nINFO:     Application startup complete.\nINFO:     Uvicorn running on http://0.0.0.0:4000 (Press CTRL+C to quit)\n17:00:36 - LiteLLM:WARNING: get_model_cost_map.py:427 - LiteLLM: Remote model cost map was not installed (error fetching https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json: could not reach the provider: error sending request: client error (Connect): dns error: error resolving DNS: failed to lookup address information: Temporary failure in name resolution (after 3 attempts)). Keeping the local backup.\n",
+ "digest": "ghcr.io/berriai/litellm@sha256:3da50b8ad7c69c7188b1da1bde3c42f0b60d87abdf4d931a374e916dfc041c31",
+ "created": "2026-12-29T23:47:40.209757285Z",
+ "size": 2477297510,
+ "image_user": "65532:65532",
+ "image_env": [
+  "PATH",
+  "SSL_CERT_FILE",
+  "LITELLM_RELEASE_TAG",
+  "PYTHONPATH",
+  "PYTHONDONTWRITEBYTECODE",
+  "PYTHONUNBUFFERED",
+  "HOME",
+  "LITELLM_NON_ROOT",
+  "PRISMA_BINARY_CACHE_DIR",
+  "PRISMA_CLI_PATH",
+  "PRISMA_CLI_QUERY_ENGINE_TYPE",
+  "PRISMA_SKIP_POSTINSTALL_GENERATE",
+  "PRISMA_HIDE_UPDATE_MESSAGE",
+  "CHECKPOINT_DISABLE",
+  "PRISMA_ENGINES_CHECKSUM_IGNORE_MISSING",
+  "PRISMA_OFFLINE_MODE"
+ ],
+ "volumes": [],
+ "options": [
+  "--platform",
+  "linux/arm64",
+  "--name",
+  "s27-litellm-protected",
+  "--network",
+  "s27-litellm-protected",
+  "-v",
+  "GLASSBOX:/glassbox-check:ro",
+  "-e",
+  "LITELLM_MASTER_KEY=KEY",
+  "--read-only",
+  "--cap-drop",
+  "ALL",
+  "--security-opt",
+  "no-new-privileges",
+  "--user",
+  "65532",
+  "--tmpfs",
+  "/tmp:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/var/tmp:noexec,nosuid,mode=1777"
+ ]
+}

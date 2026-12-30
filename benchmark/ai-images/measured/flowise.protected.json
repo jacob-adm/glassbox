@@ -1,0 +1,41 @@
+{
+ "name": "flowise",
+ "mode": "protected",
+ "image": "flowiseai/flowise:latest",
+ "state": "exited 1",
+ "log": "    at require (node:internal/modules/helpers:182:18)\n    at Object.<anonymous> (/usr/local/lib/node_modules/flowise/dist/utils/index.js:37:34)\n    at Module._compile (node:internal/modules/cjs/loader:1521:14)\n    at Module._extensions..js (node:internal/modules/cjs/loader:1623:10)\n    at Module.load (node:internal/modules/cjs/loader:1266:32)\n    at Module._load (node:internal/modules/cjs/loader:1091:12)\n    at Module.require (node:internal/modules/cjs/loader:1289:19)\n    at require (node:internal/modules/helpers:182:18) {\n  errno: -2,\n  code: 'ENOENT',\n  syscall: 'mkdir',\n  path: '/usr/local/lib/node_modules/flowise/logs'\n}\n\nNode.js v20.20.2\n",
+ "digest": "flowiseai/flowise@sha256:cf880b17b1290fbaebebc76c33954bde67b3775aff95feec72a1d060cc81e43d",
+ "created": "2026-07-29T16:24:00.341005095Z",
+ "size": 9136219654,
+ "image_user": "node",
+ "image_env": [
+  "PATH",
+  "NODE_VERSION",
+  "YARN_VERSION",
+  "PUPPETEER_EXECUTABLE_PATH"
+ ],
+ "volumes": [],
+ "options": [
+  "--platform",
+  "linux/arm64",
+  "--name",
+  "s27-flowise-protected",
+  "--network",
+  "s27-flowise-protected",
+  "-v",
+  "GLASSBOX:/glassbox-check:ro",
+  "--read-only",
+  "--cap-drop",
+  "ALL",
+  "--security-opt",
+  "no-new-privileges",
+  "--user",
+  "1000",
+  "--tmpfs",
+  "/tmp:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/var/tmp:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/home/node/.flowise:noexec,nosuid,mode=1777"
+ ]
+}

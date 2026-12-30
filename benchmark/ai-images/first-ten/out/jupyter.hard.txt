@@ -1,0 +1,19 @@
+If someone takes over this service, they can reach:
+
+  mount     /glassbox-check comes from the host and can be read
+            allow with: --allow '/glassbox-check'
+! program   the shell /usr/bin/sh can be started
+            allow with: --allow '/usr/bin/sh'
+! program   the shell /usr/bin/bash can be started
+            allow with: --allow '/usr/bin/bash'
+! program   904 other programs can be started, such as /opt/conda/bin/aarch64-conda-linux-gnu-ld, /opt/conda/bin/adig, /opt/conda/bin/ahost
+            allow with: --allow 'programs'
+! network   127.0.0.1:8888 accepts a connection from here, on this machine: allow it if it is the service itself
+            allow with: --allow '127.0.0.1:8888'
+! network   [::1]:8888 accepts a connection from here, on this machine: allow it if it is the service itself
+            allow with: --allow '[::1]:8888'
+
+Notes:
+  - the network around 172.22.0.1/16 was tried in part, at 256 addresses
+
+FAIL: 5 finding(s) not allowed, 1 allowed.

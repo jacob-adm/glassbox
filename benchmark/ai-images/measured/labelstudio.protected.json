@@ -1,0 +1,205 @@
+{
+ "name": "labelstudio",
+ "mode": "protected",
+ "image": "heartexlabs/label-studio:latest",
+ "state": "running 0",
+ "task": "ok: ANSWERS /health",
+ "app_users": [
+  1000
+ ],
+ "glassbox": {
+  "format": "audit-result/1",
+  "tool": {
+   "name": "glassbox",
+   "version": "0.12.2"
+  },
+  "target": {
+   "kind": "host",
+   "name": "/label-studio"
+  },
+  "exit": 1,
+  "findings": [
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "info",
+    "message": "/glassbox-check comes from the host and can be read",
+    "evidence": {
+     "path": "/glassbox-check"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/glassbox-check",
+     "allowed": true,
+     "message": "/glassbox-check comes from the host and can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.secret",
+    "severity": "high",
+    "message": "mounted secret /label-studio/data/.env can be read",
+    "evidence": {
+     "path": "/label-studio/data/.env"
+    },
+    "record": {
+     "rule": "secret",
+     "path": "/label-studio/data/.env",
+     "allowed": false,
+     "message": "mounted secret /label-studio/data/.env can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /bin/sh can be started",
+    "evidence": {
+     "path": "/bin/sh"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/bin/sh",
+     "allowed": false,
+     "message": "the shell /bin/sh can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /bin/bash can be started",
+    "evidence": {
+     "path": "/bin/bash"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/bin/bash",
+     "allowed": false,
+     "message": "the shell /bin/bash can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "124 other programs can be started, such as /usr/bin/curl, /sbin/apk, /label-studio/.venv/bin/pip, /label-studio/.venv/bin/pip3, /usr/local/bin/pip3, /bin/hugetop, /bin/pidof, /bin/pidwait",
+    "evidence": {
+     "path": "programs"
+    },
+    "record": {
+     "rule": "program",
+     "path": "programs",
+     "allowed": false,
+     "message": "124 other programs can be started, such as /usr/bin/curl, /sbin/apk, /label-studio/.venv/bin/pip, /label-studio/.venv/bin/pip3, /usr/local/bin/pip3, /bin/hugetop, /bin/pidof, /bin/pidwait"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "127.0.0.1:8080 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "127.0.0.1:8080"
+    },
+    "record": {
+     "rule": "network",
+     "path": "127.0.0.1:8080",
+     "allowed": false,
+     "message": "127.0.0.1:8080 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /tmp",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /tmp"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/label-studio/data is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /label-studio/data",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/label-studio/data is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /label-studio/data"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/var/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/tmp",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/var/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/tmp"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "the network around 172.22.0.1/16 was tried in part, at 256 addresses",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "the network around 172.22.0.1/16 was tried in part, at 256 addresses"
+    }
+   }
+  ],
+  "errors": []
+ },
+ "user": 1000,
+ "tools": [
+  "curl",
+  "wget",
+  "nc",
+  "apk",
+  "pip",
+  "python3"
+ ],
+ "writable": [],
+ "log": "Initializing database..\nNormalized 0/0 LocalFilesImportStorage paths\nNormalized 0/0 LocalFilesExportStorage paths\nDecember 30, 2026 - 17:08:15\nDjango version 5.2.17, using settings 'core.settings.label_studio'\nStarting development server at http://0.0.0.0:8080/\nQuit the server with CONTROL-C.\n\nWARNING: This is a development server. Do not use it in a production setting. Use a production WSGI or ASGI server instead.\nFor more information on production servers see: https://docs.djangoproject.com/en/5.2/howto/deployment/\n  warnings.warn(self.APPS_NOT_READY_WARNING_MSG, category=RuntimeWarning)\n[2026-12-30 17:08:23,491] [django.server::log_message::213] [INFO] \"GET /health HTTP/1.1\" 200 16\n[2026-12-30 17:08:23,491] [django.server::log_message::213] [INFO] \"GET /health HTTP/1.1\" 200 16\n[2026-12-30 17:08:40,674] [django.server::log_message::213] [INFO] \"GET / HTTP/1.0\" 302 0\n[2026-12-30 17:08:40,674] [django.server::log_message::213] [INFO] \"GET / HTTP/1.0\" 302 0\n",
+ "digest": "heartexlabs/label-studio@sha256:afcc516a22775a39d0d66f4c2ddc95d01be3e3d3862b21fcf4f9de34b4ad4e12",
+ "created": "2026-09-29T14:48:04.115968553Z",
+ "size": 1425771024,
+ "image_user": "1001",
+ "image_env": [
+  "PATH",
+  "GPG_KEY",
+  "PYTHON_VERSION",
+  "PYTHON_SHA256",
+  "LS_DIR",
+  "HOME",
+  "LABEL_STUDIO_BASE_DATA_DIR",
+  "OPT_DIR",
+  "DJANGO_SETTINGS_MODULE",
+  "PYTHONUNBUFFERED",
+  "PYTHONDONTWRITEBYTECODE"
+ ],
+ "volumes": [],
+ "options": [
+  "--platform",
+  "linux/arm64",
+  "--name",
+  "s27-labelstudio-protected",
+  "--network",
+  "s27-labelstudio-protected",
+  "-v",
+  "GLASSBOX:/glassbox-check:ro",
+  "--read-only",
+  "--cap-drop",
+  "ALL",
+  "--security-opt",
+  "no-new-privileges",
+  "--user",
+  "1000",
+  "--tmpfs",
+  "/tmp:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/var/tmp:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/label-studio/data:noexec,nosuid,mode=1777"
+ ]
+}

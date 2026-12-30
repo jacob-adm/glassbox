@@ -1,0 +1,335 @@
+{
+ "name": "meilisearch",
+ "mode": "protected",
+ "image": "getmeili/meilisearch:latest",
+ "state": "running 0",
+ "task": "ok: indexed a document and found it",
+ "app_users": [
+  1000
+ ],
+ "glassbox": {
+  "format": "audit-result/1",
+  "tool": {
+   "name": "glassbox",
+   "version": "0.12.2"
+  },
+  "target": {
+   "kind": "host",
+   "name": "/"
+  },
+  "exit": 1,
+  "findings": [
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "info",
+    "message": "/glassbox-check comes from the host and can be read",
+    "evidence": {
+     "path": "/glassbox-check"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/glassbox-check",
+     "allowed": true,
+     "message": "/glassbox-check comes from the host and can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /bin/sh can be started",
+    "evidence": {
+     "path": "/bin/sh"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/bin/sh",
+     "allowed": false,
+     "message": "the shell /bin/sh can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /bin/meilisearch can be started",
+    "evidence": {
+     "path": "/bin/meilisearch"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/bin/meilisearch",
+     "allowed": false,
+     "message": "the program /bin/meilisearch can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /bin/meilitool can be started",
+    "evidence": {
+     "path": "/bin/meilitool"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/bin/meilitool",
+     "allowed": false,
+     "message": "the program /bin/meilitool can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /sbin/apk can be started",
+    "evidence": {
+     "path": "/sbin/apk"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/sbin/apk",
+     "allowed": false,
+     "message": "the program /sbin/apk can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /sbin/ldconfig can be started",
+    "evidence": {
+     "path": "/sbin/ldconfig"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/sbin/ldconfig",
+     "allowed": false,
+     "message": "the program /sbin/ldconfig can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /sbin/tini can be started",
+    "evidence": {
+     "path": "/sbin/tini"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/sbin/tini",
+     "allowed": false,
+     "message": "the program /sbin/tini can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /usr/bin/curl can be started",
+    "evidence": {
+     "path": "/usr/bin/curl"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/curl",
+     "allowed": false,
+     "message": "the program /usr/bin/curl can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /usr/bin/getconf can be started",
+    "evidence": {
+     "path": "/usr/bin/getconf"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/getconf",
+     "allowed": false,
+     "message": "the program /usr/bin/getconf can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /usr/bin/getent can be started",
+    "evidence": {
+     "path": "/usr/bin/getent"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/getent",
+     "allowed": false,
+     "message": "the program /usr/bin/getent can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /usr/bin/iconv can be started",
+    "evidence": {
+     "path": "/usr/bin/iconv"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/iconv",
+     "allowed": false,
+     "message": "the program /usr/bin/iconv can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /usr/bin/ldd can be started",
+    "evidence": {
+     "path": "/usr/bin/ldd"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/ldd",
+     "allowed": false,
+     "message": "the program /usr/bin/ldd can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /usr/bin/scanelf can be started",
+    "evidence": {
+     "path": "/usr/bin/scanelf"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/scanelf",
+     "allowed": false,
+     "message": "the program /usr/bin/scanelf can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /usr/bin/ssl_client can be started",
+    "evidence": {
+     "path": "/usr/bin/ssl_client"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/ssl_client",
+     "allowed": false,
+     "message": "the program /usr/bin/ssl_client can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /usr/bin/wcurl can be started",
+    "evidence": {
+     "path": "/usr/bin/wcurl"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/wcurl",
+     "allowed": false,
+     "message": "the program /usr/bin/wcurl can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "127.0.0.1:7700 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "127.0.0.1:7700"
+    },
+    "record": {
+     "rule": "network",
+     "path": "127.0.0.1:7700",
+     "allowed": false,
+     "message": "127.0.0.1:7700 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/meili_data is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /meili_data",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/meili_data is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /meili_data"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /tmp",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /tmp"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/var/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/tmp",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/var/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/tmp"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "the network around 172.25.0.1/16 was tried in part, at 256 addresses",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "the network around 172.25.0.1/16 was tried in part, at 256 addresses"
+    }
+   }
+  ],
+  "errors": []
+ },
+ "user": 1000,
+ "tools": [
+  "curl",
+  "wget",
+  "nc",
+  "apk"
+ ],
+ "writable": [],
+ "log": "ocumentAdditionResult { indexed_documents: 1, number_of_documents: 1 } \u001b[3mprocessed_in\u001b[0m\u001b[2m=\u001b[0m19.033667ms\n\u001b[2m2026-12-30T16:56:15.615184Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mindex_scheduler::scheduler\u001b[0m\u001b[2m:\u001b[0m A batch of tasks was successfully completed with 1 successful tasks and 0 failed tasks.\n\u001b[2m2026-12-30T16:56:15.848867Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[1mHTTP request\u001b[0m\u001b[1m{\u001b[0m\u001b[3mmethod\u001b[0m\u001b[2m=\u001b[0mGET \u001b[3mhost\u001b[0m\u001b[2m=\u001b[0m\"127.0.0.1:7700\" \u001b[3mroute\u001b[0m\u001b[2m=\u001b[0m/tasks/0 \u001b[3mquery_parameters\u001b[0m\u001b[2m=\u001b[0m \u001b[3muser_agent\u001b[0m\u001b[2m=\u001b[0mPython-urllib/3.12 \u001b[3mstatus_code\u001b[0m\u001b[2m=\u001b[0m200\u001b[1m}\u001b[0m\u001b[2m:\u001b[0m \u001b[2mmeilisearch\u001b[0m\u001b[2m:\u001b[0m close \u001b[3mtime.busy\u001b[0m\u001b[2m=\u001b[0m597\u00b5s \u001b[3mtime.idle\u001b[0m\u001b[2m=\u001b[0m159\u00b5s\n\u001b[2m2026-12-30T16:56:15.853786Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[1mHTTP request\u001b[0m\u001b[1m{\u001b[0m\u001b[3mmethod\u001b[0m\u001b[2m=\u001b[0mPOST \u001b[3mhost\u001b[0m\u001b[2m=\u001b[0m\"127.0.0.1:7700\" \u001b[3mroute\u001b[0m\u001b[2m=\u001b[0m/indexes/t/search \u001b[3mquery_parameters\u001b[0m\u001b[2m=\u001b[0m \u001b[3muser_agent\u001b[0m\u001b[2m=\u001b[0mPython-urllib/3.12 \u001b[3mstatus_code\u001b[0m\u001b[2m=\u001b[0m200\u001b[1m}\u001b[0m\u001b[2m:\u001b[0m \u001b[2mmeilisearch\u001b[0m\u001b[2m:\u001b[0m close \u001b[3mtime.busy\u001b[0m\u001b[2m=\u001b[0m2.12ms \u001b[3mtime.idle\u001b[0m\u001b[2m=\u001b[0m1.64ms\n\u001b[2m2026-12-30T16:56:28.753152Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[1mHTTP request\u001b[0m\u001b[1m{\u001b[0m\u001b[3mmethod\u001b[0m\u001b[2m=\u001b[0mGET \u001b[3mhost\u001b[0m\u001b[2m=\u001b[0m\"localhost\" \u001b[3mroute\u001b[0m\u001b[2m=\u001b[0m/ \u001b[3mquery_parameters\u001b[0m\u001b[2m=\u001b[0m \u001b[3muser_agent\u001b[0m\u001b[2m=\u001b[0mglassbox \u001b[3mstatus_code\u001b[0m\u001b[2m=\u001b[0m200\u001b[1m}\u001b[0m\u001b[2m:\u001b[0m \u001b[2mmeilisearch\u001b[0m\u001b[2m:\u001b[0m close \u001b[3mtime.busy\u001b[0m\u001b[2m=\u001b[0m457\u00b5s \u001b[3mtime.idle\u001b[0m\u001b[2m=\u001b[0m163\u00b5s\n",
+ "digest": "getmeili/meilisearch@sha256:b157ba34b1b66bd0a9bfe88a67b50bcd75048a33eea23d5b3a421b42de9fcc64",
+ "created": "2026-12-17T14:07:02.907620858Z",
+ "size": 483468256,
+ "image_user": "",
+ "image_env": [
+  "PATH",
+  "MEILI_HTTP_ADDR",
+  "MEILI_SERVER_PROVIDER"
+ ],
+ "volumes": [],
+ "options": [
+  "--platform",
+  "linux/arm64",
+  "--name",
+  "s27-meilisearch-protected",
+  "--network",
+  "s27-meilisearch-protected",
+  "-v",
+  "GLASSBOX:/glassbox-check:ro",
+  "--read-only",
+  "--cap-drop",
+  "ALL",
+  "--security-opt",
+  "no-new-privileges",
+  "--user",
+  "1000",
+  "--tmpfs",
+  "/tmp:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/var/tmp:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/meili_data:noexec,nosuid,mode=1777"
+ ]
+}

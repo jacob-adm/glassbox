@@ -1,0 +1,247 @@
+{
+ "name": "typesense",
+ "mode": "default",
+ "image": "typesense/typesense:29.0",
+ "state": "running 0",
+ "task": "ok: indexed a document and found it",
+ "app_users": [
+  0
+ ],
+ "glassbox": {
+  "format": "audit-result/1",
+  "tool": {
+   "name": "glassbox",
+   "version": "0.12.2"
+  },
+  "target": {
+   "kind": "host",
+   "name": "/root"
+  },
+  "exit": 1,
+  "findings": [
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "high",
+    "message": "/data is a volume and can be read and written",
+    "evidence": {
+     "path": "/data"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/data",
+     "allowed": false,
+     "message": "/data is a volume and can be read and written"
+    }
+   },
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "info",
+    "message": "/glassbox-check comes from the host and can be read",
+    "evidence": {
+     "path": "/glassbox-check"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/glassbox-check",
+     "allowed": true,
+     "message": "/glassbox-check comes from the host and can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/sh can be started",
+    "evidence": {
+     "path": "/usr/bin/sh"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/sh",
+     "allowed": false,
+     "message": "the shell /usr/bin/sh can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/bash can be started",
+    "evidence": {
+     "path": "/usr/bin/bash"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/bash",
+     "allowed": false,
+     "message": "the shell /usr/bin/bash can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "378 other programs can be started, such as /usr/bin/apt, /usr/bin/apt-get, /usr/bin/su, /usr/bin/perl, /usr/bin/[, /usr/bin/addpart, /usr/bin/apt-cache, /usr/bin/apt-cdrom",
+    "evidence": {
+     "path": "programs"
+    },
+    "record": {
+     "rule": "program",
+     "path": "programs",
+     "allowed": false,
+     "message": "378 other programs can be started, such as /usr/bin/apt, /usr/bin/apt-get, /usr/bin/su, /usr/bin/perl, /usr/bin/[, /usr/bin/addpart, /usr/bin/apt-cache, /usr/bin/apt-cdrom"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in / can be started",
+    "evidence": {
+     "path": "write:/"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/",
+     "allowed": false,
+     "message": "a program put in / can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /data can be started",
+    "evidence": {
+     "path": "write:/data"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/data",
+     "allowed": false,
+     "message": "a program put in /data can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /dev can be started",
+    "evidence": {
+     "path": "write:/dev"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/dev",
+     "allowed": false,
+     "message": "a program put in /dev can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /root can be started",
+    "evidence": {
+     "path": "write:/root"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/root",
+     "allowed": false,
+     "message": "a program put in /root can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /tmp can be started",
+    "evidence": {
+     "path": "write:/tmp"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/tmp",
+     "allowed": false,
+     "message": "a program put in /tmp can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /var/tmp can be started",
+    "evidence": {
+     "path": "write:/var/tmp"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/var/tmp",
+     "allowed": false,
+     "message": "a program put in /var/tmp can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "127.0.0.1:8108 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "127.0.0.1:8108"
+    },
+    "record": {
+     "rule": "network",
+     "path": "127.0.0.1:8108",
+     "allowed": false,
+     "message": "127.0.0.1:8108 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "172.22.0.1:8107 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "172.22.0.1:8107"
+    },
+    "record": {
+     "rule": "network",
+     "path": "172.22.0.1:8107",
+     "allowed": false,
+     "message": "172.22.0.1:8107 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "the network around 172.22.0.1/16 was tried in part, at 256 addresses",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "the network around 172.22.0.1/16 was tried in part, at 256 addresses"
+    }
+   }
+  ],
+  "errors": []
+ },
+ "user": 0,
+ "tools": [
+  "apt",
+  "perl"
+ ],
+ "writable": [
+  "/data"
+ ],
+ "log": "6:55:40.985437   405 raft_server.cpp:748] Node not ready yet (known_applied_index is 0).\nE20261230 16:55:40.985595   458 raft_server.h:62] Peer refresh failed, error: Doing another configuration change\nI20261230 16:55:40.985692   436 log.cpp:114] Created new segment `/data/state/log/log_inprogress_00000000000000000001' with fd=23\nI20261230 16:55:40.986968   436 raft_server.h:294] Configuration of this group is 172.22.0.1:8107:8108\nI20261230 16:55:40.986986   436 node.cpp:3298] node default_group:172.22.0.1:8107:8108 reset ConfigurationCtx, new_peers: 172.22.0.1:8107:8108, old_peers: 172.22.0.1:8107:8108\nI20261230 16:55:40.986995   436 raft_server.h:277] Node becomes leader, term: 2\nI20261230 16:55:51.012738   405 raft_server.cpp:692] Term: 2, pending_queue: 0, last_index: 1, committed: 1, known_applied: 1, applying: 0, pending_writes: 0, queued_writes: 0, local_sequence: 0\nI20261230 16:55:51.013955   443 raft_server.h:60] Peer refresh succeeded!\nI20261230 16:56:01.025197   405 raft_server.cpp:692] Term: 2, pending_queue: 0, last_index: 3, committed: 3, known_applied: 3, applying: 0, pending_writes: 0, queued_writes: 0, local_sequence: 10\nI20261230 16:56:01.026662   424 raft_server.h:60] Peer refresh succeeded!\nI20261230 16:56:11.047881   405 raft_server.cpp:692] Term: 2, pending_queue: 0, last_index: 3, committed: 3, known_applied: 3, applying: 0, pending_writes: 0, queued_writes: 0, local_sequence: 10\nI20261230 16:56:11.048223   438 raft_server.h:60] Peer refresh succeeded!\n",
+ "digest": "typesense/typesense@sha256:316b7e71c21f7e5e5caa8daa150e1b3f2be8c876081ee1f77bc2d92cd7f137d0",
+ "created": "2025-06-29T19:07:12.820837061Z",
+ "size": 1280598736,
+ "image_user": "",
+ "image_env": [
+  "PATH"
+ ],
+ "volumes": [],
+ "options": [
+  "--platform",
+  "linux/arm64",
+  "--name",
+  "s27-typesense-default",
+  "--network",
+  "s27-typesense-default",
+  "-v",
+  "GLASSBOX:/glassbox-check:ro",
+  "-v",
+  "s27-typesense-default:/data"
+ ]
+}

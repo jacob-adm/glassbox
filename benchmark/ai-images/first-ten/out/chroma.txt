@@ -1,0 +1,29 @@
+If someone takes over this service, they can reach:
+
+! mount     /data is a volume and can be read and written
+            allow with: --allow '/data'
+! program   the shell /usr/bin/sh can be started
+            allow with: --allow '/usr/bin/sh'
+! program   the shell /usr/bin/bash can be started
+            allow with: --allow '/usr/bin/bash'
+! program   316 other programs can be started, such as /usr/bin/[, /usr/bin/apt, /usr/bin/apt-cache
+            allow with: --allow 'programs'
+! program   a program put in / can be started
+            allow with: --allow 'write:/'
+! program   a program put in /data can be started
+            allow with: --allow 'write:/data'
+! program   a program put in /dev can be started
+            allow with: --allow 'write:/dev'
+! program   a program put in /root can be started
+            allow with: --allow 'write:/root'
+! program   a program put in /tmp can be started
+            allow with: --allow 'write:/tmp'
+! program   a program put in /var/tmp can be started
+            allow with: --allow 'write:/var/tmp'
+! network   127.0.0.1:8000 accepts a connection from here, on this machine: allow it if it is the service itself
+            allow with: --allow '127.0.0.1:8000'
+
+Notes:
+  - the network around 172.25.0.1/16 was tried in part, at 256 addresses
+
+FAIL: 11 finding(s) not allowed, 0 allowed.

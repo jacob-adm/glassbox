@@ -1,0 +1,255 @@
+{
+ "name": "phoenix",
+ "mode": "default",
+ "image": "arizephoenix/phoenix:latest",
+ "state": "running 0",
+ "task": "ok: stored a dataset with the key and listed it; refused without the key",
+ "app_users": [
+  0
+ ],
+ "glassbox": {
+  "format": "audit-result/1",
+  "tool": {
+   "name": "glassbox",
+   "version": "0.12.2"
+  },
+  "target": {
+   "kind": "host",
+   "name": "/root"
+  },
+  "exit": 1,
+  "findings": [
+   {
+    "rule": "glassbox.workload.secret",
+    "severity": "high",
+    "message": "environment variable PHOENIX_SECRET looks like a secret",
+    "evidence": {
+     "path": "env:PHOENIX_SECRET"
+    },
+    "record": {
+     "rule": "secret",
+     "path": "env:PHOENIX_SECRET",
+     "allowed": false,
+     "message": "environment variable PHOENIX_SECRET looks like a secret"
+    }
+   },
+   {
+    "rule": "glassbox.workload.secret",
+    "severity": "high",
+    "message": "environment variable PHOENIX_ADMIN_SECRET looks like a secret",
+    "evidence": {
+     "path": "env:PHOENIX_ADMIN_SECRET"
+    },
+    "record": {
+     "rule": "secret",
+     "path": "env:PHOENIX_ADMIN_SECRET",
+     "allowed": false,
+     "message": "environment variable PHOENIX_ADMIN_SECRET looks like a secret"
+    }
+   },
+   {
+    "rule": "glassbox.workload.secret",
+    "severity": "high",
+    "message": "environment variable PHOENIX_DEFAULT_ADMIN_INITIAL_PASSWORD looks like a secret",
+    "evidence": {
+     "path": "env:PHOENIX_DEFAULT_ADMIN_INITIAL_PASSWORD"
+    },
+    "record": {
+     "rule": "secret",
+     "path": "env:PHOENIX_DEFAULT_ADMIN_INITIAL_PASSWORD",
+     "allowed": false,
+     "message": "environment variable PHOENIX_DEFAULT_ADMIN_INITIAL_PASSWORD looks like a secret"
+    }
+   },
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "info",
+    "message": "/glassbox-check comes from the host and can be read",
+    "evidence": {
+     "path": "/glassbox-check"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/glassbox-check",
+     "allowed": true,
+     "message": "/glassbox-check comes from the host and can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "59 other programs can be started, such as /phoenix/.venv/bin/alembic, /phoenix/.venv/bin/arize-phoenix, /phoenix/.venv/bin/cbor2, /phoenix/.venv/bin/cffi-gen-src, /phoenix/.venv/bin/cyclopts, /phoenix/.venv/bin/distro, /phoenix/.venv/bin/dotenv, /phoenix/.venv/bin/email_validator",
+    "evidence": {
+     "path": "programs"
+    },
+    "record": {
+     "rule": "program",
+     "path": "programs",
+     "allowed": false,
+     "message": "59 other programs can be started, such as /phoenix/.venv/bin/alembic, /phoenix/.venv/bin/arize-phoenix, /phoenix/.venv/bin/cbor2, /phoenix/.venv/bin/cffi-gen-src, /phoenix/.venv/bin/cyclopts, /phoenix/.venv/bin/distro, /phoenix/.venv/bin/dotenv, /phoenix/.venv/bin/email_validator"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /dev can be started",
+    "evidence": {
+     "path": "write:/dev"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/dev",
+     "allowed": false,
+     "message": "a program put in /dev can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /phoenix can be started",
+    "evidence": {
+     "path": "write:/phoenix"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/phoenix",
+     "allowed": false,
+     "message": "a program put in /phoenix can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /root can be started",
+    "evidence": {
+     "path": "write:/root"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/root",
+     "allowed": false,
+     "message": "a program put in /root can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /tmp can be started",
+    "evidence": {
+     "path": "write:/tmp"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/tmp",
+     "allowed": false,
+     "message": "a program put in /tmp can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /var/tmp can be started",
+    "evidence": {
+     "path": "write:/var/tmp"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/var/tmp",
+     "allowed": false,
+     "message": "a program put in /var/tmp can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "127.0.0.1:6006 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "127.0.0.1:6006"
+    },
+    "record": {
+     "rule": "network",
+     "path": "127.0.0.1:6006",
+     "allowed": false,
+     "message": "127.0.0.1:6006 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "[::1]:4317 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "[::1]:4317"
+    },
+    "record": {
+     "rule": "network",
+     "path": "[::1]:4317",
+     "allowed": false,
+     "message": "[::1]:4317 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "[::1]:6006 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "[::1]:6006"
+    },
+    "record": {
+     "rule": "network",
+     "path": "[::1]:6006",
+     "allowed": false,
+     "message": "[::1]:6006 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "the network around 172.26.0.1/16 was tried in part, at 256 addresses",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "the network around 172.26.0.1/16 was tried in part, at 256 addresses"
+    }
+   }
+  ],
+  "errors": []
+ },
+ "user": 0,
+ "tools": [],
+ "writable": [],
+ "can_write": {},
+ "log": "  \u25b6 OTLP over gRPC    http://localhost:4317\n  \u25b6 OTLP over HTTP    http://localhost:6006/v1/traces\n\n\ud83d\ude80 Phoenix is up and running \u2014 open http://localhost:6006 to get started.\n2026-12-30 17:19:10,781 INFO uvicorn.error: Application startup complete.\n2026-12-30 17:19:10,782 INFO uvicorn.error: Uvicorn running on http://0.0.0.0:6006 (Press CTRL+C to quit)\n2026-12-30 17:19:15,360 INFO uvicorn.access: 127.0.0.1:54884 - \"POST /auth/login HTTP/1.1\" 401\n2026-12-30 17:19:15,371 INFO uvicorn.access: 127.0.0.1:54898 - \"POST /auth/login HTTP/1.1\" 204\n2026-12-30 17:19:15,374 INFO uvicorn.access: 127.0.0.1:54906 - \"GET /v1/datasets HTTP/1.1\" 401\n2026-12-30 17:19:15,390 INFO uvicorn.access: 127.0.0.1:54918 - \"POST /v1/datasets/upload?sync=true HTTP/1.1\" 200\n2026-12-30 17:19:15,397 INFO uvicorn.access: 127.0.0.1:54926 - \"GET /v1/datasets HTTP/1.1\" 200\n2026-12-30 17:19:28,256 INFO uvicorn.access: ::1:34662 - \"GET / HTTP/1.0\" 200\n2026-12-30 17:19:28,258 INFO uvicorn.access: 127.0.0.1:50184 - \"GET / HTTP/1.0\" 200\n2026-12-30 17:19:28,265 INFO uvicorn.access: ::1:34668 - \"GET /v1/projects?limit=1 HTTP/1.0\" 401\n2026-12-30 17:19:28,266 INFO uvicorn.access: 127.0.0.1:50198 - \"GET /v1/projects?limit=1 HTTP/1.0\" 401\n",
+ "digest": "arizephoenix/phoenix@sha256:f6dd7d4583448f26dd253f7a8612b1fe463149998940895620c91ed4b218d9a5",
+ "created": "2026-12-29T18:46:30.257880359Z",
+ "size": 1453858759,
+ "image_user": "0",
+ "image_env": [
+  "PATH",
+  "SSL_CERT_FILE",
+  "LANG",
+  "PHOENIX_WASM_BINARY_PATH",
+  "PYTHONPATH",
+  "PYTHONUNBUFFERED",
+  "PHOENIX_HOST"
+ ],
+ "volumes": [],
+ "options": [
+  "--platform",
+  "linux/arm64",
+  "--name",
+  "s27-phoenix-default",
+  "--network",
+  "s27-phoenix-default",
+  "-v",
+  "GLASSBOX:/glassbox-check:ro",
+  "-e",
+  "PHOENIX_ENABLE_AUTH=True",
+  "-e",
+  "PHOENIX_SECRET=sKEY",
+  "-e",
+  "PHOENIX_ADMIN_SECRET=KEY",
+  "-e",
+  "PHOENIX_DEFAULT_ADMIN_INITIAL_PASSWORD=KEY"
+ ]
+}

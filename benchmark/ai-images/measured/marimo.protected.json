@@ -1,0 +1,208 @@
+{
+ "name": "marimo",
+ "mode": "protected",
+ "image": "ghcr.io/marimo-team/marimo:latest",
+ "state": "running 0",
+ "task": "ok: ANSWERS /health",
+ "app_users": [
+  1000
+ ],
+ "glassbox": {
+  "format": "audit-result/1",
+  "tool": {
+   "name": "glassbox",
+   "version": "0.12.2"
+  },
+  "target": {
+   "kind": "host",
+   "name": "/home/appuser"
+  },
+  "exit": 1,
+  "findings": [
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "info",
+    "message": "/glassbox-check comes from the host and can be read",
+    "evidence": {
+     "path": "/glassbox-check"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/glassbox-check",
+     "allowed": true,
+     "message": "/glassbox-check comes from the host and can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/sh can be started",
+    "evidence": {
+     "path": "/usr/bin/sh"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/sh",
+     "allowed": false,
+     "message": "the shell /usr/bin/sh can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/bash can be started",
+    "evidence": {
+     "path": "/usr/bin/bash"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/bash",
+     "allowed": false,
+     "message": "the shell /usr/bin/bash can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "344 other programs can be started, such as /usr/bin/apt, /usr/bin/apt-get, /opt/venv/bin/pip, /opt/venv/bin/pip3, /usr/local/bin/pip3, /usr/bin/su, /usr/bin/perl, /opt/venv/bin/docutils",
+    "evidence": {
+     "path": "programs"
+    },
+    "record": {
+     "rule": "program",
+     "path": "programs",
+     "allowed": false,
+     "message": "344 other programs can be started, such as /usr/bin/apt, /usr/bin/apt-get, /opt/venv/bin/pip, /opt/venv/bin/pip3, /usr/local/bin/pip3, /usr/bin/su, /usr/bin/perl, /opt/venv/bin/docutils"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "127.0.0.1:8080 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "127.0.0.1:8080"
+    },
+    "record": {
+     "rule": "network",
+     "path": "127.0.0.1:8080",
+     "allowed": false,
+     "message": "127.0.0.1:8080 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /tmp",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /tmp"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/app/data is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /app/data",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/app/data is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /app/data"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/home/appuser is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /home/appuser",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/home/appuser is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /home/appuser"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/var/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/tmp",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/var/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/tmp"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "the network around 172.22.0.1/16 was tried in part, at 256 addresses",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "the network around 172.22.0.1/16 was tried in part, at 256 addresses"
+    }
+   }
+  ],
+  "errors": []
+ },
+ "user": 1000,
+ "tools": [
+  "apt",
+  "pip",
+  "uv",
+  "python3",
+  "perl"
+ ],
+ "writable": [],
+ "can_write": {
+  "/home/appuser": true,
+  "/app/data": true
+ },
+ "log": "\n        Create or edit notebooks in your browser \ud83d\udcdd\n\n        \u279c  URL: http://0.0.0.0:8080\n        \u279c  Network: http://172.22.0.1:8080\n\n\nWarning: Environment variable MARIMO_SKIP_UPDATE_CHECK is deprecated and will be removed in marimo 1.0. Use MARIMO_SERVER_SKIP_UPDATE_CHECK instead.\n\nWarning: Environment variable MARIMO_SKIP_UPDATE_CHECK is deprecated and will be removed in marimo 1.0. Use MARIMO_SERVER_SKIP_UPDATE_CHECK instead.\n\nWarning: Environment variable MARIMO_SKIP_UPDATE_CHECK is deprecated and will be removed in marimo 1.0. Use MARIMO_SERVER_SKIP_UPDATE_CHECK instead.\n\nWarning: Environment variable MARIMO_SKIP_UPDATE_CHECK is deprecated and will be removed in marimo 1.0. Use MARIMO_SERVER_SKIP_UPDATE_CHECK instead.\n\n",
+ "digest": "ghcr.io/marimo-team/marimo@sha256:1471203e5b721c265be7654456e73a5e032dd3130be1a148ad38a7e83b13f555",
+ "created": "2026-12-03T22:25:26.496766819Z",
+ "size": 572490639,
+ "image_user": "appuser",
+ "image_env": [
+  "PATH",
+  "LANG",
+  "GPG_KEY",
+  "PYTHON_VERSION",
+  "PYTHON_SHA256",
+  "MARIMO_SKIP_UPDATE_CHECK",
+  "MARIMO_SERVER_SKIP_UPDATE_CHECK",
+  "VIRTUAL_ENV",
+  "UV_COMPILE_BYTECODE",
+  "UV_LINK_MODE",
+  "PORT",
+  "HOST"
+ ],
+ "volumes": [],
+ "options": [
+  "--platform",
+  "linux/arm64",
+  "--name",
+  "s27-marimo-protected",
+  "--network",
+  "s27-marimo-protected",
+  "-v",
+  "GLASSBOX:/glassbox-check:ro",
+  "--read-only",
+  "--cap-drop",
+  "ALL",
+  "--security-opt",
+  "no-new-privileges",
+  "--user",
+  "1000",
+  "--tmpfs",
+  "/tmp:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/var/tmp:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/home/appuser:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/app/data:noexec,nosuid,mode=1777"
+ ]
+}

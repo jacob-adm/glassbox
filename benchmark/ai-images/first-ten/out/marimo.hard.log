@@ -1,0 +1,12 @@
+
+[W 261230 14:23:34 manager:713] Encountered error when searching for config: [Errno 30] Read-only file system: '/home/appuser/.config'
+Warning: Environment variable MARIMO_SKIP_UPDATE_CHECK is deprecated and will be removed in marimo 1.0. Use MARIMO_SERVER_SKIP_UPDATE_CHECK instead.
+
+[W 261230 14:23:34 lifespans:294] Failed to register server: [Errno 30] Read-only file system: '/home/appuser/.local'
+[W 261230 14:23:34 lifespan:103] Could not write the host record: [Errno 30] Read-only file system: '/home/appuser/.local'
+[W 261230 14:23:44 manager:713] Encountered error when searching for config: [Errno 30] Read-only file system: '/home/appuser/.config'
+Warning: Environment variable MARIMO_SKIP_UPDATE_CHECK is deprecated and will be removed in marimo 1.0. Use MARIMO_SERVER_SKIP_UPDATE_CHECK instead.
+
+[W 261230 14:23:56 manager:713] Encountered error when searching for config: [Errno 30] Read-only file system: '/home/appuser/.config'
+Warning: Environment variable MARIMO_SKIP_UPDATE_CHECK is deprecated and will be removed in marimo 1.0. Use MARIMO_SERVER_SKIP_UPDATE_CHECK instead.
+

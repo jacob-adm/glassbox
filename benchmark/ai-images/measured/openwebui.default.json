@@ -1,0 +1,274 @@
+{
+ "name": "openwebui",
+ "mode": "default",
+ "image": "ghcr.io/open-webui/open-webui:main",
+ "state": "running 0",
+ "task": "ok: created an account, saved a chat, read it back and indexed a text for search",
+ "app_users": [
+  0
+ ],
+ "glassbox": {
+  "format": "audit-result/1",
+  "tool": {
+   "name": "glassbox",
+   "version": "0.12.2"
+  },
+  "target": {
+   "kind": "host",
+   "name": "/root"
+  },
+  "exit": 1,
+  "findings": [
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "info",
+    "message": "/glassbox-check comes from the host and can be read",
+    "evidence": {
+     "path": "/glassbox-check"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/glassbox-check",
+     "allowed": true,
+     "message": "/glassbox-check comes from the host and can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "high",
+    "message": "/app/backend/data is a volume and can be read and written",
+    "evidence": {
+     "path": "/app/backend/data"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/app/backend/data",
+     "allowed": false,
+     "message": "/app/backend/data is a volume and can be read and written"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/sh can be started",
+    "evidence": {
+     "path": "/usr/bin/sh"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/sh",
+     "allowed": false,
+     "message": "the shell /usr/bin/sh can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/bash can be started",
+    "evidence": {
+     "path": "/usr/bin/bash"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/bash",
+     "allowed": false,
+     "message": "the shell /usr/bin/bash can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "514 other programs can be started, such as /usr/bin/curl, /usr/bin/apt, /usr/bin/apt-get, /usr/local/bin/pip3, /usr/bin/su, /usr/bin/perl, /usr/bin/[, /usr/bin/aarch64-linux-gnu-addr2line",
+    "evidence": {
+     "path": "programs"
+    },
+    "record": {
+     "rule": "program",
+     "path": "programs",
+     "allowed": false,
+     "message": "514 other programs can be started, such as /usr/bin/curl, /usr/bin/apt, /usr/bin/apt-get, /usr/local/bin/pip3, /usr/bin/su, /usr/bin/perl, /usr/bin/[, /usr/bin/aarch64-linux-gnu-addr2line"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /app/backend can be started",
+    "evidence": {
+     "path": "write:/app/backend"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/app/backend",
+     "allowed": false,
+     "message": "a program put in /app/backend can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /app/backend/data can be started",
+    "evidence": {
+     "path": "write:/app/backend/data"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/app/backend/data",
+     "allowed": false,
+     "message": "a program put in /app/backend/data can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /dev can be started",
+    "evidence": {
+     "path": "write:/dev"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/dev",
+     "allowed": false,
+     "message": "a program put in /dev can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /root can be started",
+    "evidence": {
+     "path": "write:/root"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/root",
+     "allowed": false,
+     "message": "a program put in /root can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /tmp can be started",
+    "evidence": {
+     "path": "write:/tmp"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/tmp",
+     "allowed": false,
+     "message": "a program put in /tmp can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /var/tmp can be started",
+    "evidence": {
+     "path": "write:/var/tmp"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/var/tmp",
+     "allowed": false,
+     "message": "a program put in /var/tmp can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "127.0.0.1:8080 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "127.0.0.1:8080"
+    },
+    "record": {
+     "rule": "network",
+     "path": "127.0.0.1:8080",
+     "allowed": false,
+     "message": "127.0.0.1:8080 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "the network around 172.22.0.1/16 was tried in part, at 256 addresses",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "the network around 172.22.0.1/16 was tried in part, at 256 addresses"
+    }
+   }
+  ],
+  "errors": []
+ },
+ "user": 0,
+ "tools": [
+  "curl",
+  "apt",
+  "pip",
+  "git",
+  "python3",
+  "perl",
+  "gcc"
+ ],
+ "writable": [
+  "/app/backend/data"
+ ],
+ "can_write": {},
+ "log": "ools...\n2026-12-30 17:21:50.676 | INFO     | open_webui.utils.plugin:install_frontmatter_requirements:561 - No requirements found in frontmatter.\n2026-12-30 17:21:50.680 | INFO     | open_webui.utils.automations:scheduler_worker_loop:124 - Scheduler worker started (timer poll interval: 1s, scheduler poll interval: 10s)\n2026-12-30 17:22:33.763 | INFO     | uvicorn.protocols.http.httptools_impl:send:482 - 127.0.0.1:57914 - \"POST /api/v1/auths/signup HTTP/1.1\" 200\n2026-12-30 17:22:33.779 | INFO     | uvicorn.protocols.http.httptools_impl:send:482 - 127.0.0.1:57924 - \"POST /api/v1/chats/new HTTP/1.1\" 200\n2026-12-30 17:22:33.789 | INFO     | uvicorn.protocols.http.httptools_impl:send:482 - 127.0.0.1:57940 - \"GET /api/v1/chats/38008312-c6e4-4f22-b91e-358a63a9c13d HTTP/1.1\" 200\n2026-12-30 17:22:33.926 | INFO     | open_webui.routers.retrieval:save_docs_to_vector_db:1655 - added 1 items to collection ttt\n2026-12-30 17:22:33.926 | INFO     | uvicorn.protocols.http.httptools_impl:send:482 - 127.0.0.1:57950 - \"POST /api/v1/retrieval/process/text HTTP/1.1\" 200\n2026-12-30 17:22:50.823 | INFO     | uvicorn.protocols.http.httptools_impl:send:482 - 127.0.0.1:53450 - \"GET / HTTP/1.0\" 200\n------------------------+------------+--+-\nembeddings.position_ids | UNEXPECTED |  | \n\nNotes:\n- UNEXPECTED:\tcan be ignored when loading from different task/architecture; not ok if you expect identical arch.\n\nBatches:   0%|          | 0/1 [00:00<?, ?it/s]\nBatches: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 1/1 [00:00<00:00, 12.19it/s]\n",
+ "digest": "ghcr.io/open-webui/open-webui@sha256:f910de1a833329094ae470cf4dafadebd11dbc597e18a40023e6dc1ae551edd6",
+ "created": "2026-12-19T01:41:19.684763302Z",
+ "size": 5562020482,
+ "image_user": "0:0",
+ "image_env": [
+  "PATH",
+  "LANG",
+  "GPG_KEY",
+  "PYTHON_VERSION",
+  "PYTHON_SHA256",
+  "PYTHONUNBUFFERED",
+  "ENV",
+  "PORT",
+  "USE_OLLAMA_DOCKER",
+  "USE_CUDA_DOCKER",
+  "USE_SLIM_DOCKER",
+  "USE_CUDA_DOCKER_VER",
+  "USE_EMBEDDING_MODEL_DOCKER",
+  "USE_RERANKING_MODEL_DOCKER",
+  "USE_AUXILIARY_EMBEDDING_MODEL_DOCKER",
+  "OLLAMA_BASE_URL",
+  "OPENAI_API_BASE_URL",
+  "OPENAI_API_KEY",
+  "WEBUI_SECRET_KEY",
+  "SCARF_NO_ANALYTICS",
+  "DO_NOT_TRACK",
+  "ANONYMIZED_TELEMETRY",
+  "WHISPER_MODEL",
+  "WHISPER_MODEL_DIR",
+  "RAG_EMBEDDING_MODEL",
+  "RAG_RERANKING_MODEL",
+  "AUXILIARY_EMBEDDING_MODEL",
+  "SENTENCE_TRANSFORMERS_HOME",
+  "TIKTOKEN_ENCODING_NAME",
+  "TIKTOKEN_CACHE_DIR",
+  "HF_HOME",
+  "HOME",
+  "UV_LINK_MODE",
+  "UV_COMPILE_BYTECODE",
+  "WEBUI_BUILD_HASH",
+  "DOCKER"
+ ],
+ "volumes": [],
+ "options": [
+  "--platform",
+  "linux/arm64",
+  "--name",
+  "s27-openwebui-default",
+  "--network",
+  "s27-openwebui-default",
+  "-v",
+  "GLASSBOX:/glassbox-check:ro",
+  "-v",
+  "s27-openwebui-default:/app/backend/data"
+ ]
+}

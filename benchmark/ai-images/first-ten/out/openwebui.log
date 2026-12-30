@@ -1,0 +1,15 @@
+INFO:     Waiting for application startup.
+2026-12-30 14:20:35.635 | INFO     | open_webui.utils.logger:start_logger:228 - GLOBAL_LOG_LEVEL: INFO
+2026-12-30 14:20:35.672 | INFO     | open_webui.models.config:seed_defaults:281 - Seeded 432 new config defaults
+2026-12-30 14:20:43.645 | INFO     | sentence_transformers.base.model:_load_modules:1022 - Loading SentenceTransformer model from /app/backend/data/cache/embedding/models/models--sentence-transformers--all-MiniLM-L6-v2/snapshots/1110a243fdf4706b3f48f1d95db1a4f5529b4d41.
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 48339.86it/s]
+[1mBertModel LOAD REPORT[0m from: /app/backend/data/cache/embedding/models/models--sentence-transformers--all-MiniLM-L6-v2/snapshots/1110a243fdf4706b3f48f1d95db1a4f5529b4d41
+Key                     | Status     |  | 
+------------------------+------------+--+-
+embeddings.position_ids | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+2026-12-30 14:20:44.196 | INFO     | open_webui.main:lifespan:476 - Installing external dependencies of functions and tools...
+2026-12-30 14:20:44.213 | INFO     | open_webui.utils.plugin:install_frontmatter_requirements:561 - No requirements found in frontmatter.
+2026-12-30 14:20:44.224 | INFO     | open_webui.utils.automations:scheduler_worker_loop:124 - Scheduler worker started (timer poll interval: 1s, scheduler poll interval: 10s)

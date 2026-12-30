@@ -1,0 +1,23 @@
+If someone takes over this service, they can reach:
+
+! program   the shell /usr/bin/sh can be started
+            allow with: --allow '/usr/bin/sh'
+! program   the shell /usr/bin/bash can be started
+            allow with: --allow '/usr/bin/bash'
+! program   904 other programs can be started, such as /opt/conda/bin/aarch64-conda-linux-gnu-ld, /opt/conda/bin/adig, /opt/conda/bin/ahost
+            allow with: --allow 'programs'
+! program   a program put in /home/jovyan can be started
+            allow with: --allow 'write:/home/jovyan'
+! program   a program put in /tmp can be started
+            allow with: --allow 'write:/tmp'
+! program   a program put in /var/tmp can be started
+            allow with: --allow 'write:/var/tmp'
+! network   127.0.0.1:8888 accepts a connection from here, on this machine: allow it if it is the service itself
+            allow with: --allow '127.0.0.1:8888'
+! network   [::1]:8888 accepts a connection from here, on this machine: allow it if it is the service itself
+            allow with: --allow '[::1]:8888'
+
+Notes:
+  - the network around 172.22.0.1/16 was tried in part, at 256 addresses
+
+FAIL: 8 finding(s) not allowed, 0 allowed.

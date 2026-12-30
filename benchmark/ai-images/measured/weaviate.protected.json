@@ -1,0 +1,432 @@
+{
+ "name": "weaviate",
+ "mode": "protected",
+ "image": "semitechnologies/weaviate:latest",
+ "state": "running 0",
+ "task": "ok: stored an object and read it back",
+ "app_users": [
+  1000
+ ],
+ "glassbox": {
+  "format": "audit-result/1",
+  "tool": {
+   "name": "glassbox",
+   "version": "0.12.2"
+  },
+  "target": {
+   "kind": "host",
+   "name": "/"
+  },
+  "exit": 1,
+  "findings": [
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "info",
+    "message": "/glassbox-check comes from the host and can be read",
+    "evidence": {
+     "path": "/glassbox-check"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/glassbox-check",
+     "allowed": true,
+     "message": "/glassbox-check comes from the host and can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /bin/sh can be started",
+    "evidence": {
+     "path": "/bin/sh"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/bin/sh",
+     "allowed": false,
+     "message": "the shell /bin/sh can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /bin/weaviate can be started",
+    "evidence": {
+     "path": "/bin/weaviate"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/bin/weaviate",
+     "allowed": false,
+     "message": "the program /bin/weaviate can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /sbin/apk can be started",
+    "evidence": {
+     "path": "/sbin/apk"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/sbin/apk",
+     "allowed": false,
+     "message": "the program /sbin/apk can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /sbin/ldconfig can be started",
+    "evidence": {
+     "path": "/sbin/ldconfig"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/sbin/ldconfig",
+     "allowed": false,
+     "message": "the program /sbin/ldconfig can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /usr/bin/bc can be started",
+    "evidence": {
+     "path": "/usr/bin/bc"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/bc",
+     "allowed": false,
+     "message": "the program /usr/bin/bc can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /usr/bin/c_rehash can be started",
+    "evidence": {
+     "path": "/usr/bin/c_rehash"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/c_rehash",
+     "allowed": false,
+     "message": "the program /usr/bin/c_rehash can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /usr/bin/dc can be started",
+    "evidence": {
+     "path": "/usr/bin/dc"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/dc",
+     "allowed": false,
+     "message": "the program /usr/bin/dc can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /usr/bin/getconf can be started",
+    "evidence": {
+     "path": "/usr/bin/getconf"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/getconf",
+     "allowed": false,
+     "message": "the program /usr/bin/getconf can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /usr/bin/getent can be started",
+    "evidence": {
+     "path": "/usr/bin/getent"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/getent",
+     "allowed": false,
+     "message": "the program /usr/bin/getent can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /usr/bin/iconv can be started",
+    "evidence": {
+     "path": "/usr/bin/iconv"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/iconv",
+     "allowed": false,
+     "message": "the program /usr/bin/iconv can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /usr/bin/ldd can be started",
+    "evidence": {
+     "path": "/usr/bin/ldd"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/ldd",
+     "allowed": false,
+     "message": "the program /usr/bin/ldd can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /usr/bin/openssl can be started",
+    "evidence": {
+     "path": "/usr/bin/openssl"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/openssl",
+     "allowed": false,
+     "message": "the program /usr/bin/openssl can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /usr/bin/scanelf can be started",
+    "evidence": {
+     "path": "/usr/bin/scanelf"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/scanelf",
+     "allowed": false,
+     "message": "the program /usr/bin/scanelf can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /usr/bin/ssl_client can be started",
+    "evidence": {
+     "path": "/usr/bin/ssl_client"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/ssl_client",
+     "allowed": false,
+     "message": "the program /usr/bin/ssl_client can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the program /usr/sbin/update-ca-certificates can be started",
+    "evidence": {
+     "path": "/usr/sbin/update-ca-certificates"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/sbin/update-ca-certificates",
+     "allowed": false,
+     "message": "the program /usr/sbin/update-ca-certificates can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "172.26.0.1:8300 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "172.26.0.1:8300"
+    },
+    "record": {
+     "rule": "network",
+     "path": "172.26.0.1:8300",
+     "allowed": false,
+     "message": "172.26.0.1:8300 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "172.26.0.1:8301 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "172.26.0.1:8301"
+    },
+    "record": {
+     "rule": "network",
+     "path": "172.26.0.1:8301",
+     "allowed": false,
+     "message": "172.26.0.1:8301 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "[::1]:6060 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "[::1]:6060"
+    },
+    "record": {
+     "rule": "network",
+     "path": "[::1]:6060",
+     "allowed": false,
+     "message": "[::1]:6060 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "[::1]:7946 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "[::1]:7946"
+    },
+    "record": {
+     "rule": "network",
+     "path": "[::1]:7946",
+     "allowed": false,
+     "message": "[::1]:7946 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "[::1]:7947 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "[::1]:7947"
+    },
+    "record": {
+     "rule": "network",
+     "path": "[::1]:7947",
+     "allowed": false,
+     "message": "[::1]:7947 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "[::1]:8080 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "[::1]:8080"
+    },
+    "record": {
+     "rule": "network",
+     "path": "[::1]:8080",
+     "allowed": false,
+     "message": "[::1]:8080 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "[::1]:50051 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "[::1]:50051"
+    },
+    "record": {
+     "rule": "network",
+     "path": "[::1]:50051",
+     "allowed": false,
+     "message": "[::1]:50051 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /tmp",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /tmp"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/weaviate-data is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /weaviate-data",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/weaviate-data is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /weaviate-data"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "/var/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/tmp",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "/var/tmp is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny /var/tmp"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "the network around 172.26.0.1/16 was tried in part, at 256 addresses",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "the network around 172.26.0.1/16 was tried in part, at 256 addresses"
+    }
+   }
+  ],
+  "errors": []
+ },
+ "user": 1000,
+ "tools": [
+  "wget",
+  "nc",
+  "apk"
+ ],
+ "writable": [],
+ "log": "\":\"2026-12-30T16:55:23Z\"}\n{\"action\":\"lazy_shard_auto_detection\",\"auto_detected\":true,\"background_warmup\":false,\"build_git_commit\":\"1f4003d\",\"build_go_version\":\"go1.27.5\",\"build_image_tag\":\"v1.41.3\",\"build_wv_version\":\"1.41.3\",\"class\":\"T\",\"count_threshold\":1000,\"enable_lazy_load_shards\":false,\"level\":\"warning\",\"local_shard_count\":0,\"msg\":\"lazy load shard auto-detection result\",\"size_threshold_gb\":100,\"time\":\"2026-12-30T16:55:23Z\",\"total_shard_size_bytes\":0,\"warmup_min_objects\":0}\n{\"action\":\"raft-net\",\"build_git_commit\":\"1f4003d\",\"build_go_version\":\"go1.27.5\",\"build_image_tag\":\"v1.41.3\",\"build_wv_version\":\"1.41.3\",\"error\":\"unknown rpc type 71\",\"level\":\"error\",\"msg\":\"failed to decode incoming command\",\"time\":\"2026-12-30T16:55:40Z\"}\n{\"action\":\"memberlist\",\"build_git_commit\":\"1f4003d\",\"build_go_version\":\"go1.27.5\",\"build_image_tag\":\"v1.41.3\",\"build_wv_version\":\"1.41.3\",\"level\":\"error\",\"msg\":\" memberlist: Received invalid msgType (71) from=[::1]:46262\",\"time\":\"2026-12-30T16:55:40Z\"}\n{\"action\":\"raft-net\",\"build_git_commit\":\"1f4003d\",\"build_go_version\":\"go1.27.5\",\"build_image_tag\":\"v1.41.3\",\"build_wv_version\":\"1.41.3\",\"error\":\"unknown rpc type 80\",\"level\":\"error\",\"msg\":\"failed to decode incoming command\",\"time\":\"2026-12-30T16:55:40Z\"}\n{\"action\":\"memberlist\",\"build_git_commit\":\"1f4003d\",\"build_go_version\":\"go1.27.5\",\"build_image_tag\":\"v1.41.3\",\"build_wv_version\":\"1.41.3\",\"level\":\"error\",\"msg\":\" memberlist: Received invalid msgType (80) from=[::1]:46270\",\"time\":\"2026-12-30T16:55:40Z\"}\n",
+ "digest": "semitechnologies/weaviate@sha256:e300d41faf1cff599b567b3120c658a5bb7edc7eef8334951316cafb2ae814c2",
+ "created": "2026-12-10T10:30:32.394009862Z",
+ "size": 290767348,
+ "image_user": "",
+ "image_env": [
+  "PATH"
+ ],
+ "volumes": [],
+ "options": [
+  "--platform",
+  "linux/arm64",
+  "--name",
+  "s27-weaviate-protected",
+  "--network",
+  "s27-weaviate-protected",
+  "-v",
+  "GLASSBOX:/glassbox-check:ro",
+  "-e",
+  "PERSISTENCE_DATA_PATH=/weaviate-data",
+  "--read-only",
+  "--cap-drop",
+  "ALL",
+  "--security-opt",
+  "no-new-privileges",
+  "--user",
+  "1000",
+  "--tmpfs",
+  "/tmp:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/var/tmp:noexec,nosuid,mode=1777",
+  "--tmpfs",
+  "/weaviate-data:noexec,nosuid,mode=1777"
+ ]
+}

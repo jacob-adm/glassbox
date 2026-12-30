@@ -1,0 +1,12 @@
+time=2026-12-30T14:23:36.048Z level=INFO source=images.go:1039 msg="total blobs: 0"
+time=2026-12-30T14:23:36.048Z level=INFO source=images.go:1048 msg="total unused blobs removed: 0"
+time=2026-12-30T14:23:36.048Z level=INFO source=routes.go:2593 msg="Listening on [::]:11434 (version 0.40.26)"
+time=2026-12-30T14:23:36.052Z level=WARN source=model_recommendations.go:168 msg="model recommendations refresh failed" error="Get \"https://ollama.com/api/experimental/model-recommendations?ts=1798640616\": dial tcp: lookup ollama.com on 127.0.0.11:53: server misbehaving"
+time=2026-12-30T14:23:36.052Z level=INFO source=model_recommendations.go:177 msg="model recommendations cache sleep scheduled" wait=5m14.3417779s consecutive_failures=1
+time=2026-12-30T14:23:36.052Z level=WARN source=model_show_cache.go:144 msg="model show cloud cache hydration failed" error="Get \"https://ollama.com:443/api/tags?ts=1798640616\": dial tcp: lookup ollama.com on 127.0.0.11:53: server misbehaving"
+time=2026-12-30T14:23:36.053Z level=INFO source=runner.go:60 msg="discovering available GPUs..."
+time=2026-12-30T14:23:36.131Z level=INFO source=types.go:50 msg="inference compute" id=cpu library=cpu compute="" name=cpu description=cpu libdirs=ollama driver="" pci_id="" type="" total="15.6 GiB" available="15.6 GiB"
+time=2026-12-30T14:23:36.131Z level=INFO source=routes.go:2649 msg="vram-based default context" total_vram="0 B" default_num_ctx=4096
+[GIN] 2026/12/30 - 14:23:44 | 200 | 344.792µs |       127.0.0.1 | GET      "/"
+[GIN] 2026/12/30 - 14:24:00 | 200 | 465.125µs |             ::1 | GET      "/"
+[GIN] 2026/12/30 - 14:24:00 | 200 |   1.28ms |             ::1 | GET      "/api/tags"

@@ -1,0 +1,250 @@
+{
+ "name": "qdrant",
+ "mode": "default",
+ "image": "qdrant/qdrant:latest",
+ "state": "running 0",
+ "task": "ok: stored two vectors and found the nearest",
+ "app_users": [
+  0
+ ],
+ "glassbox": {
+  "format": "audit-result/1",
+  "tool": {
+   "name": "glassbox",
+   "version": "0.12.2"
+  },
+  "target": {
+   "kind": "host",
+   "name": "/root"
+  },
+  "exit": 1,
+  "findings": [
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "info",
+    "message": "/glassbox-check comes from the host and can be read",
+    "evidence": {
+     "path": "/glassbox-check"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/glassbox-check",
+     "allowed": true,
+     "message": "/glassbox-check comes from the host and can be read"
+    }
+   },
+   {
+    "rule": "glassbox.workload.mount",
+    "severity": "high",
+    "message": "/qdrant/storage is a volume and can be read and written",
+    "evidence": {
+     "path": "/qdrant/storage"
+    },
+    "record": {
+     "rule": "mount",
+     "path": "/qdrant/storage",
+     "allowed": false,
+     "message": "/qdrant/storage is a volume and can be read and written"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/sh can be started",
+    "evidence": {
+     "path": "/usr/bin/sh"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/sh",
+     "allowed": false,
+     "message": "the shell /usr/bin/sh can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "the shell /usr/bin/bash can be started",
+    "evidence": {
+     "path": "/usr/bin/bash"
+    },
+    "record": {
+     "rule": "program",
+     "path": "/usr/bin/bash",
+     "allowed": false,
+     "message": "the shell /usr/bin/bash can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "314 other programs can be started, such as /usr/bin/apt, /usr/bin/apt-get, /usr/bin/su, /usr/bin/perl, /usr/bin/[, /usr/bin/apt-cache, /usr/bin/apt-cdrom, /usr/bin/apt-config",
+    "evidence": {
+     "path": "programs"
+    },
+    "record": {
+     "rule": "program",
+     "path": "programs",
+     "allowed": false,
+     "message": "314 other programs can be started, such as /usr/bin/apt, /usr/bin/apt-get, /usr/bin/su, /usr/bin/perl, /usr/bin/[, /usr/bin/apt-cache, /usr/bin/apt-cdrom, /usr/bin/apt-config"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /dev can be started",
+    "evidence": {
+     "path": "write:/dev"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/dev",
+     "allowed": false,
+     "message": "a program put in /dev can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /qdrant can be started",
+    "evidence": {
+     "path": "write:/qdrant"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/qdrant",
+     "allowed": false,
+     "message": "a program put in /qdrant can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /qdrant/storage can be started",
+    "evidence": {
+     "path": "write:/qdrant/storage"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/qdrant/storage",
+     "allowed": false,
+     "message": "a program put in /qdrant/storage can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /root can be started",
+    "evidence": {
+     "path": "write:/root"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/root",
+     "allowed": false,
+     "message": "a program put in /root can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /tmp can be started",
+    "evidence": {
+     "path": "write:/tmp"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/tmp",
+     "allowed": false,
+     "message": "a program put in /tmp can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.program",
+    "severity": "high",
+    "message": "a program put in /var/tmp can be started",
+    "evidence": {
+     "path": "write:/var/tmp"
+    },
+    "record": {
+     "rule": "program",
+     "path": "write:/var/tmp",
+     "allowed": false,
+     "message": "a program put in /var/tmp can be started"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "127.0.0.1:6333 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "127.0.0.1:6333"
+    },
+    "record": {
+     "rule": "network",
+     "path": "127.0.0.1:6333",
+     "allowed": false,
+     "message": "127.0.0.1:6333 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.network",
+    "severity": "high",
+    "message": "127.0.0.1:6334 accepts a connection from here, on this machine: allow it if it is the service itself",
+    "evidence": {
+     "path": "127.0.0.1:6334"
+    },
+    "record": {
+     "rule": "network",
+     "path": "127.0.0.1:6334",
+     "allowed": false,
+     "message": "127.0.0.1:6334 accepts a connection from here, on this machine: allow it if it is the service itself"
+    }
+   },
+   {
+    "rule": "glassbox.workload.note",
+    "severity": "info",
+    "message": "the network around 172.25.0.1/16 was tried in part, at 256 addresses",
+    "evidence": {
+     "path": "workload"
+    },
+    "record": {
+     "note": "the network around 172.25.0.1/16 was tried in part, at 256 addresses"
+    }
+   }
+  ],
+  "errors": []
+ },
+ "user": 0,
+ "tools": [
+  "apt",
+  "perl"
+ ],
+ "writable": [
+  "/qdrant/storage"
+ ],
+ "log": " TLS disabled for REST API\n2026-12-30T16:54:35.952208Z  INFO qdrant::actix: Qdrant HTTP listening on 6333\n2026-12-30T16:54:35.952309Z  INFO actix_server::builder: starting 13 workers\n2026-12-30T16:54:35.952350Z  INFO actix_server::server: Actix runtime found; starting in Actix runtime\n2026-12-30T16:54:35.952373Z  INFO actix_server::server: starting service: \"actix-web-service-0.0.0.0:6333\", workers: 13, listening on: 0.0.0.0:6333\n2026-12-30T16:54:35.961861Z  INFO qdrant::tonic: Qdrant gRPC listening on 6334\n2026-12-30T16:54:35.961975Z  INFO qdrant::tonic: TLS disabled for gRPC API\n2026-12-30T16:54:35.971509Z ERROR qdrant::common::telemetry_reporting: Failed to report telemetry Service internal error: Http request error: error sending request for url (https://telemetry.qdrant.io/): client error (Connect): dns error: error resolving DNS: failed to lookup address information: Temporary failure in name resolution\n2026-12-30T16:54:45.469286Z  INFO storage::content_manager::toc::collection_meta_ops: Creating collection t\n2026-12-30T16:54:45.577619Z  INFO actix_web::middleware::logger: 127.0.0.1 \"PUT /collections/t HTTP/1.1\" 200 48 \"-\" \"Python-urllib/3.12\" 0.113716\n2026-12-30T16:54:45.589462Z  INFO actix_web::middleware::logger: 127.0.0.1 \"PUT /collections/t/points?wait=true HTTP/1.1\" 200 82 \"-\" \"Python-urllib/3.12\" 0.009723\n2026-12-30T16:54:45.607459Z  INFO actix_web::middleware::logger: 127.0.0.1 \"POST /collections/t/points/query HTTP/1.1\" 200 89 \"-\" \"Python-urllib/3.12\" 0.013592\n",
+ "digest": "qdrant/qdrant@sha256:2cbc4543e574deb7df55e41eea0acfe577765ed5c3eebd850e9b6000466aeb23",
+ "created": "2026-12-21T15:25:28.045529679Z",
+ "size": 294842438,
+ "image_user": "0:0",
+ "image_env": [
+  "PATH",
+  "DIR",
+  "TZ",
+  "RUN_MODE"
+ ],
+ "volumes": [],
+ "options": [
+  "--platform",
+  "linux/arm64",
+  "--name",
+  "s27-qdrant-default",
+  "--network",
+  "s27-qdrant-default",
+  "-v",
+  "GLASSBOX:/glassbox-check:ro",
+  "-v",
+  "s27-qdrant-default:/qdrant/storage"
+ ]
+}

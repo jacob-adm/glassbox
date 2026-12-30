@@ -1,0 +1,1 @@
+{"image":"qdrant/qdrant@sha256:2cbc4543e574deb7df55e41eea0acfe577765ed5c3eebd850e9b6000466aeb23","created":"2026-12-21T15:25:28.045529679Z","size":294842438,"user":"0:0","env":["PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin","DIR=","TZ=Etc/UTC","RUN_MODE=production"],"entrypoint":null,"cmd":["./entrypoint.sh"],"volumes":null}

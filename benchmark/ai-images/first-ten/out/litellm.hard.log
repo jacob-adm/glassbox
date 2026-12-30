@@ -1,0 +1,12 @@
+ Thank you for using LiteLLM! - Krrish & Ishaan
+
+
+
+Give Feedback / Get Help: https://github.com/BerriAI/litellm/issues/new
+
+
+14:23:57 - LiteLLM Proxy:WARNING: proxy_server.py:2341 - gc.freeze pinned 2239504 startup objects
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:4000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:40124 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40560 - "GET / HTTP/1.0" 200 OK

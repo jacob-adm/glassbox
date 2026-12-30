@@ -1,0 +1,15 @@
+
+── 🌐 Server ────────────────────────────────────────────────────────
+  Web UI              http://localhost:6006
+  REST API            http://localhost:6006/v1
+  GraphQL API         http://localhost:6006/graphql
+  MCP server          http://localhost:6006/mcp
+  External skills     ➖ Not configured
+
+━━ 📡 Tracing — send traces here ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  ▶ OTLP over gRPC    http://localhost:4317
+  ▶ OTLP over HTTP    http://localhost:6006/v1/traces
+
+🚀 Phoenix is up and running — open http://localhost:6006 to get started.
+2026-12-30 14:15:36,757 INFO uvicorn.error: Application startup complete.
+2026-12-30 14:15:36,759 INFO uvicorn.error: Uvicorn running on http://0.0.0.0:6006 (Press CTRL+C to quit)

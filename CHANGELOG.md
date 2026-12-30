@@ -6,7 +6,11 @@
   mounted secret. There only files whose path says secret are reported, such as `db-password`, `/vault/secrets/db`
   or `server.key`. In a read-only one, as Kubernetes mounts secrets, every readable file still is.
 - A socket that a process of the container itself listens on is no longer called the host's.
+  One that does not answer within a second no longer stops the check; it is reported.
 - A secret beside more than 20 other files in a mounted folder in memory is found.
+- Processes of another container are seen where the host's control groups are shown, as with
+  `--pid container:NAME --cgroupns host`.
+- A writable folder in memory gets a note, as nothing says whether it is shared with the host.
 
 ## 0.12.1 - 2026-12-30
 

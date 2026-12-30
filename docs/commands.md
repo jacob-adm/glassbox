@@ -399,6 +399,8 @@ connected at once; nc saw the same without glassbox. A finding there is a connec
   IPv6 address count as the same server.
 - A secret is recognised by its variable's name or by its shape. One with neither, and one in a file that no
   variable names, is missed.
+- Whether a writable folder in memory is the container's own or shared, as with `-v /dev/shm:/x`, is not known; a note
+  names it. A process of the container that passes connections on to a socket of the host is not recognised.
 - In a writable folder in memory a secret in a file with an ordinary name, such as `config.json`, is missed:
   most files there are the service's own data. Mount secrets read-only, or name the file with `--deny`.
 - It is a check at one moment. A network or setting changed later needs a new run.

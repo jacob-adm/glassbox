@@ -119,6 +119,13 @@ memory() { # COMMAND: run it and then glassbox in a container with writable fold
     code=0; out=$(docker run --rm --network none -v "$gb:/gb:ro" --tmpfs /etc/app --entrypoint sh "$image" -c 'for i in $(seq 10 40); do echo x >/etc/app/$i-password; done; echo x >/etc/app/ca-key.pem; /gb workload --allow /gb' 2>&1) || code=$?
     expect "more secrets in memory than are listed fails, and says so" 1 "$code" "/etc/app holds more than 20 secrets" "$out"
 ) &
+(
+    peer=glassbox-peer-$$
+    docker run -d --rm --name "$peer" --network none --entrypoint sleep "$image" 120 >/dev/null
+    code=0; out=$(docker run --rm --network none -v "$gb:/gb:ro" --pid "container:$peer" --cgroupns host --entrypoint /gb "$image" workload --allow /gb 2>&1) || code=$?
+    expect "another container's processes with the host's control groups fail" 1 "$code" "processes outside this container" "$out"
+    docker rm -f "$peer" >/dev/null
+) &
 case_fails "Docker socket in the host's folder" "docker.sock accepts" -v /run:/hostrun "$image" workload --allow /gb --allow /hostrun &
 listen='import socket,subprocess,sys; s=socket.socket(socket.AF_UNIX); s.bind("/data/own.sock"); s.listen(8); sys.exit(subprocess.call(["/gb","workload","--allow","/gb"]))'
 for i in "$@"; do

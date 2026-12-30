@@ -15,10 +15,10 @@ shift
 n=glassbox-check-$$
 tmp=$(mktemp -d)
 clean() {
-    docker rm -f "$n-backup" "$n-bad" "$n-two" "$n-backup6" "$n-far" "$n-beside" "$n-tunnel" "$n-blocked" >/dev/null 2>&1 || true
+    docker rm -f "$n-backup" "$n-bad" "$n-two" "$n-backup6" "$n-far" "$n-beside" "$n-tunnel" "$n-blocked" "$n-wide" >/dev/null 2>&1 || true
     docker rmi -f "$n-sealed" >/dev/null 2>&1 || true
     rm -rf "$tmp"
-    docker network rm "$n-internal" "$n-public" "$n-alone" "$n-six" "$n-small" >/dev/null 2>&1 || true
+    docker network rm "$n-internal" "$n-public" "$n-alone" "$n-six" "$n-small" "$n-beside" "$n-wide" "$n-tunnel" "$n-blocked" >/dev/null 2>&1 || true
 }
 trap clean EXIT
 expect() { # NAME WANTED-EXIT GOT TEXT-WANTED OUTPUT
@@ -32,7 +32,7 @@ image=$1
 docker network create --internal "$n-internal" >/dev/null
 docker network create "$n-public" >/dev/null
 # The internal system: a real listener on a network that the public server has no business on.
-docker run -d --name "$n-backup" --network "$n-internal" "$image" sh -c 'while :; do nc -l -p 9000 </dev/null || nc -l 9000 </dev/null; done' >/dev/null
+docker run -d --name "$n-backup" --network "$n-internal" "$image" sh -c 'nc -lk -p 9000 -e true' >/dev/null
 ip=$(docker inspect "$n-backup" --format "{{(index .NetworkSettings.Networks \"$n-internal\").IPAddress}}")
 
 docker create --name "$n-bad" --network "$n-public" -v "$gb:/gb:ro" --entrypoint /gb "$image" workload --allow /gb --deny "$ip:9000" >/dev/null
@@ -73,29 +73,34 @@ expect "secret in a folder kept in memory fails" 1 "$code" "/etc/app/db-password
 # A demo that strangers can log in to: an image that holds one program and nothing else.
 cp "$gb" "$tmp/gb"
 tar -C "$tmp" -cf - gb | docker import - "$n-sealed" >/dev/null
-docker network create --internal "$n-alone" >/dev/null
+# `isolated` keeps the host itself off the network too: without it, the host's own services, such as
+# SSH, answer at the gateway address.
+docker network create --internal -o com.docker.network.bridge.gateway_mode_ipv4=isolated "$n-alone" >/dev/null
 third=$(($$ % 250))
 docker network create --internal --subnet "10.231.$third.0/24" "$n-small" >/dev/null
-docker run -d --name "$n-far" --network "$n-small" --network-alias far --ip "10.231.$third.200" "$image" sh -c '(while :; do nc -l -p 11211 </dev/null || nc -l 11211 </dev/null; done) & while :; do nc -l -p 9000 </dev/null || nc -l 9000 </dev/null; done' >/dev/null
+docker run -d --name "$n-far" --network "$n-small" --network-alias far --ip "10.231.$third.200" "$image" sh -c 'nc -lk -p 11211 -e true & nc -lk -p 9000 -e true' >/dev/null
 holder() { # NAME COMMAND: a container whose network another one shares
-    docker run -d --name "$n-$1" --network "$n-alone" --cap-add NET_ADMIN "$image" sh -c "$2 sleep 600" >/dev/null
+    docker network create --internal -o com.docker.network.bridge.gateway_mode_ipv4=isolated "$n-$1" >/dev/null
+    docker run -d --name "$n-$1" --network "$n-$1" --cap-add NET_ADMIN "$image" sh -c "$2 sleep 600" >/dev/null
 }
-holder beside "(while :; do nc -l -s 127.0.0.1 -p 5432 </dev/null; done) &"
+holder beside "nc -lk -s 127.0.0.1 -p 5432 -e true &"
+holder wide "ip route add 172.0.0.0/8 dev eth0; ip route add 10.0.0.0/8 dev eth0;"
 holder tunnel "ip route add 192.168.50.0/24 dev eth0;"
 holder blocked "ip route add blackhole 10.88.0.0/16;"
 docker network create --internal --ipv6 --ipv4=false --subnet "fd00:$(printf %x $(($$ % 65535))):1::/64" "$n-six" >/dev/null
-docker run -d --name "$n-backup6" --network "$n-six" "$image" sh -c 'while :; do nc -l -p 9000 </dev/null || nc -l 9000 </dev/null; done' >/dev/null
+docker run -d --name "$n-backup6" --network "$n-six" "$image" sh -c 'nc -lk -p 9000 -e true' >/dev/null
 sealed() { docker run --rm --read-only --user 65534 "$@" 2>&1; }
 (
     code=0; out=$(sealed --network "$n-alone" "$n-sealed" /gb workload --public) || code=$?
     expect "sealed demo passes" 0 "$code" "PASS" "$out"
 ) &
+# Cases that are not about the network have none, so that the demos do not try each other's ports.
 opened() { # NAME TEXT-WANTED DOCKER-ARGS...
     name=$1; text=$2; shift 2
     code=0; out=$(sealed "$@") || code=$?
     expect "demo with $name fails" 1 "$code" "$text" "$out"
 }
-opened "a shell" "the shell /bin/" --network "$n-alone" -v "$gb:/gb:ro" --entrypoint /gb "$image" workload --public --allow /gb &
+opened "a shell" "the shell /bin/" --network none -v "$gb:/gb:ro" --entrypoint /gb "$image" workload --public --allow /gb &
 opened "internet access" "the internet can be reached" --network "$n-public" "$n-sealed" /gb workload --public &
 opened "an internal system beside it, not named" "$ip:9000 accepts a connection" --network "$n-internal" "$n-sealed" /gb workload --public &
 opened "a route to systems nobody named" "a route leads beyond" --network "$n-public" "$n-sealed" /gb workload --public --allow internet &
@@ -107,18 +112,24 @@ opened "a system named by host and port settings" "10.231.$third.200:11211 accep
 opened "a system named in a connection string" "10.231.$third.200:11211 accepts a connection" --network "$n-small" -e "DSN=app@tcp(far:11211)/app" "$n-sealed" /gb workload --public &
 opened "an address on its own, as a Kubernetes pod has" "10.231.$third.200:9000 accepts a connection" --network "$n-small" --user 0 --cap-add NET_ADMIN -v "$gb:/gb:ro" --entrypoint sh "$image" -c "ip addr flush dev eth0; ip addr add 10.231.$third.50/32 dev eth0; ip route add 10.231.$third.1 dev eth0; ip route add default via 10.231.$third.1; ip route add 10.231.$third.200/32 dev eth0 2>/dev/null; /gb workload --public --allow route" &
 opened "a system named by a URL without a port" "10.231.$third.200:11211 accepts a connection" --network "$n-small" -e STORE=memcached://far "$n-sealed" /gb workload --public &
-opened "a right to change its network" "CAP_NET_ADMIN" --network "$n-alone" --user 0 --cap-add NET_ADMIN "$n-sealed" /gb workload --public &
+opened "a right to change its network" "CAP_NET_ADMIN" --network none --user 0 --cap-add NET_ADMIN "$n-sealed" /gb workload --public &
 opened "a system on its own machine, named in its settings" "127.0.0.1:5432 accepts a connection" --network "container:$n-beside" -e DB_HOST=127.0.0.1 -e DB_PORT=5432 "$n-sealed" /gb workload --public &
+opened "a system on its own machine that nothing names" "127.0.0.1:5432 accepts a connection" --network "container:$n-beside" "$n-sealed" /gb workload --public &
+opened "a direct route wider than its own network" "/8 on eth0" --network "container:$n-wide" "$n-sealed" /gb workload --public &
+opened "a folder in memory that takes programs" "a program put in /cache" --network none --tmpfs /cache:exec,mode=1777 "$n-sealed" /gb workload --public &
+opened "the second of two hosts in one URL" "10.231.$third.200:11211 accepts a connection" --network "$n-small" -e STORE=memcached://nowhere,far/app "$n-sealed" /gb workload --public &
+opened "a system in a key and value setting" "10.231.$third.200:11211 accepts a connection" --network "$n-small" -e "STORE=server=far:11211;name=app" "$n-sealed" /gb workload --public &
 opened "a direct route to another network" "192.168.50.0/24 on eth0" --network "container:$n-tunnel" "$n-sealed" /gb workload --public &
 (
     code=0; out=$(sealed --network "container:$n-blocked" "$n-sealed" /gb workload --public) || code=$?
     expect "demo with a route that refuses its traffic passes" 0 "$code" "PASS" "$out"
 ) &
-opened "a volume" "/data is a volume" --network "$n-alone" -v /data "$n-sealed" /gb workload --public &
-opened "a place to put programs" "a program put in /tmp" --network "$n-alone" --tmpfs /tmp:exec "$n-sealed" /gb workload --public &
-opened "a secret" "env:API_TOKEN" --network "$n-alone" -e API_TOKEN=x1 "$n-sealed" /gb workload --public &
+opened "an internal system on an uncommon port" "10.231.$third.200:11211 accepts a connection" --network "$n-small" "$n-sealed" /gb workload --public &
+opened "a volume" "/data is a volume" --network none -v /data "$n-sealed" /gb workload --public &
+opened "a place to put programs" "a program put in /tmp" --network none --tmpfs /tmp:exec "$n-sealed" /gb workload --public &
+opened "a secret" "env:API_TOKEN" --network none -e API_TOKEN=x1 "$n-sealed" /gb workload --public &
 docker create --name "$n-two" --read-only --user 65534 --network "$n-alone" "$n-sealed" /gb workload --public >/dev/null
-docker network connect "$n-internal" "$n-two"
+docker network connect "$n-six" "$n-two"
 (
     code=0; out=$(docker start -a "$n-two" 2>&1) || code=$?
     expect "demo on two networks fails" 1 "$code" "the service is on 2 networks" "$out"

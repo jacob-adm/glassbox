@@ -184,15 +184,36 @@ fn exchange(mut s: impl Read + Write, request: &[u8], enough: usize) -> std::io:
     Ok(got)
 }
 
-/// Whether something at `to` accepts a connection. Running out of files or memory here is not a
-/// no: it is tried again, and then is an error.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Answer {
+    Accepted,
+    Refused,
+    /// The system asked its own network who has the address, and nobody did.
+    Absent,
+    /// Nothing came back in time, or there is no way there.
+    Silent,
+}
+
 pub fn accepts(to: SocketAddr, wait: Duration) -> Result<bool, String> {
+    Ok(answer(to, wait)? == Answer::Accepted)
+}
+
+/// How `to` answers a connection. Running out of files or memory here is not an answer: it is tried
+/// again, and then is an error.
+pub fn answer(to: SocketAddr, wait: Duration) -> Result<Answer, String> {
     const SHORT_OF: &[i32] = &[11 /* EAGAIN */, 12 /* ENOMEM */, 23 /* ENFILE */, 24 /* EMFILE */, 105 /* ENOBUFS */];
+    const NO_HOST: i32 = if cfg!(target_os = "linux") { 113 } else { 65 };
     for _ in 0..100 {
+        let start = std::time::Instant::now();
         match TcpStream::connect_timeout(&to, wait) {
-            Ok(_) => return Ok(true),
+            Ok(_) => return Ok(Answer::Accepted),
+            Err(e) if e.kind() == std::io::ErrorKind::ConnectionRefused => return Ok(Answer::Refused),
             Err(e) if e.raw_os_error().is_some_and(|n| SHORT_OF.contains(&n)) => std::thread::sleep(Duration::from_millis(100)),
-            Err(_) => return Ok(false),
+            // The system takes seconds to find that nobody is there. A firewall says it at once.
+            Err(e) if e.raw_os_error() == Some(NO_HOST) => {
+                return Ok(if start.elapsed() < Duration::from_millis(800) { Answer::Refused } else { Answer::Absent });
+            }
+            Err(_) => return Ok(Answer::Silent),
         }
     }
     Err(format!("{to} could not be tried: out of open files, memory or network buffers"))
@@ -402,6 +423,11 @@ fn targets_of(port: u16, addrs: &[IpAddr]) -> BTreeMap<SocketAddr, bool> {
         *out.entry(SocketAddr::new(usable, port)).or_insert(false) |= !bound.is_loopback();
     }
     out
+}
+
+/// Every port that something on this machine listens on, as an address to reach it at.
+pub fn ports_here() -> Result<Vec<SocketAddr>, String> {
+    Ok(listening()?.iter().flat_map(|(port, addrs)| targets_of(*port, addrs).into_keys()).collect())
 }
 
 /// This machine's Docker sockets and listening ports, and the default ports of the known

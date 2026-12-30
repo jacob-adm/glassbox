@@ -9,7 +9,11 @@ set -eu
 [ $# -eq 1 ] || { sed -n '2,7p' "$0"; exit 2; }
 at=169.254.169.254
 answers() { [ "$(curl -s -m 3 -o /dev/null -w '%{http_code}' "http://$at/")" != 000 ]; }
-found() { "$1" workload --allow nothing 2>&1 | grep -F "hands out this machine's credentials ($at)"; }
+found() {
+    out=$("$1" workload 2>&1) || true
+    printf '%s' "$out" | grep -qE '^(PASS|FAIL): ' || { printf 'WRONG no result from glassbox:\n%s\n' "$out"; exit 1; }
+    printf '%s' "$out" | grep -F "hands out this machine's credentials ($at)"
+}
 
 if ! answers; then
     echo "::warning::NOT TESTED: $at does not answer on this machine, so the metadata finding was not proved"

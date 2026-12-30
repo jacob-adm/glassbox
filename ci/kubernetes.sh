@@ -62,7 +62,7 @@ spec:
   containers:
   - name: main
     image: $name-shell:1
-    command: [sh, -c, "while :; do nc -l -p 5432 </dev/null; done"]
+    command: [sh, -c, "nc -lk -p 5432 -e true"]
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

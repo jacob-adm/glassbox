@@ -5,10 +5,10 @@
 //! Connections are opened and closed; nothing is sent. The only program started is a shell that
 //! is told to exit.
 use crate::reach::{self, Write};
-use crate::services;
+use crate::services::{self, Answer};
 use crate::workload::mounts;
 use std::collections::{BTreeMap, BTreeSet};
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, ToSocketAddrs, UdpSocket};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, ToSocketAddrs};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -29,8 +29,9 @@ const PORTS: &[u16] = &[22, 80, 443, 445, 2049, 2375, 2379, 3000, 3306, 5432, 56
 /// A block of addresses tried on one network is this many bits: 256 addresses.
 const HOST_BITS: u32 = 8;
 const WORKERS: usize = 200;
-/// A neighbour on the same network answers in milliseconds.
 const NEAR: Duration = Duration::from_millis(300);
+/// Long enough for a lost first packet to be sent again, which the kernel does after a second.
+const SURE: Duration = Duration::from_millis(1200);
 const FAR: Duration = Duration::from_secs(3);
 
 pub fn audit(home: &Path, found: &mut Found, notes: &mut Vec<String>) -> Result<(), String> {
@@ -70,7 +71,10 @@ fn programs(home: &Path, found: &mut Found) {
     let mounts = mounts();
     let here = std::env::current_dir().unwrap_or_default();
     let scratch: BTreeSet<&Path> = [Path::new("/tmp"), Path::new("/var/tmp"), Path::new("/dev/shm"), home, &here].into();
-    for folder in scratch.into_iter().filter(|f| f.is_dir()) {
+    // Any other place that is mounted can take a program too, as a cache kept in memory does.
+    let places = mounts.iter().filter(|m| m.at != "/" && !m.at.starts_with("/proc") && !m.at.starts_with("/sys")).map(|m| Path::new(&m.at));
+    let folders: BTreeSet<&Path> = scratch.into_iter().chain(places).filter(|f| f.is_dir()).collect();
+    for folder in folders {
         let noexec = mounts.iter().filter(|m| folder.starts_with(&m.at)).max_by_key(|m| m.at.len()).is_some_and(|m| m.noexec);
         if !noexec && reach::probe_write(folder) == Write::Writable {
             let folder = folder.display().to_string();
@@ -109,66 +113,113 @@ fn together(a: IpAddr, b: IpAddr, prefix: u32) -> bool {
     bits == other && (a ^ b).checked_shr(bits - prefix.min(bits)).unwrap_or(0) == 0
 }
 
-/// From /proc/net/route, ipv6_route and if_inet6. A route leads beyond when it has a gateway,
-/// covers every address, or goes to a network that this machine has no address on, as a tunnel's
-/// does. Routes that refuse their traffic are no way anywhere.
+/// This machine's IPv4 addresses: interface, address and the leading bits its network shares.
+#[cfg(target_os = "linux")]
+fn addresses() -> Vec<(String, Ipv4Addr, u32)> {
+    use std::ffi::{CStr, c_char, c_void};
+    /// `struct ifaddrs`, as glibc and musl have it.
+    #[repr(C)]
+    struct Item {
+        next: *mut Item,
+        name: *const c_char,
+        flags: u32,
+        address: *const SockaddrIn,
+        mask: *const SockaddrIn,
+        peer: *const c_void,
+        data: *const c_void,
+    }
+    /// `struct sockaddr_in`; for another family only `family` is read.
+    #[repr(C)]
+    struct SockaddrIn {
+        family: u16,
+        port: u16,
+        address: [u8; 4],
+    }
+    unsafe extern "C" {
+        fn getifaddrs(first: *mut *mut Item) -> i32;
+        fn freeifaddrs(first: *mut Item);
+    }
+    const AF_INET: u16 = 2;
+    let (mut out, mut first) = (Vec::new(), std::ptr::null_mut());
+    // SAFETY: on success `first` heads a list that stays valid until freeifaddrs. Every pointer is
+    // checked for null, and an address is read as IPv4 only where its family says so.
+    unsafe {
+        if getifaddrs(&mut first) != 0 {
+            return out;
+        }
+        let mut at = first;
+        while let Some(item) = at.as_ref() {
+            if let (Some(address), Some(mask), false) = (item.address.as_ref(), item.mask.as_ref(), item.name.is_null())
+                && address.family == AF_INET
+            {
+                let name = CStr::from_ptr(item.name).to_string_lossy().into_owned();
+                out.push((name, Ipv4Addr::from(address.address), u32::from_be_bytes(mask.address).leading_ones()));
+            }
+            at = item.next;
+        }
+        freeifaddrs(first);
+    }
+    out
+}
+
+#[cfg(not(target_os = "linux"))]
+fn addresses() -> Vec<(String, Ipv4Addr, u32)> {
+    Vec::new()
+}
+
+/// From this machine's addresses and /proc/net/route, ipv6_route and if_inet6. A route leads beyond
+/// when it has a gateway or goes to more than the network of an address on its interface, as a
+/// tunnel's does. Routes that refuse their traffic are no way anywhere.
 fn routes() -> Routes {
     const REJECT: u32 = 0x200;
     let read = |name: &str| std::fs::read_to_string(format!("/proc/net/{name}")).unwrap_or_default();
     let hex = |s: Option<&&str>| s.and_then(|s| u32::from_str_radix(s, 16).ok());
-    let mut r = Routes::default();
     let v4 = |s: Option<&&str>| hex(s).map(|n| Ipv4Addr::from(n.to_ne_bytes()));
+    let v6 = |s: Option<&&str>| s.and_then(|s| u128::from_str_radix(s, 16).ok()).map(Ipv6Addr::from);
+
+    let mut own: Vec<(String, IpAddr, u32)> = addresses().into_iter().map(|(i, a, p)| (i, a.into(), p)).collect();
+    for line in read("if_inet6").lines() {
+        let f: Vec<&str> = line.split_whitespace().collect();
+        if let (Some(address), Some(prefix), Some(interface)) = (v6(f.first()), hex(f.get(2)), f.last()) {
+            // Every interface has a link-local address; it is not a network of its own.
+            if !address.is_unicast_link_local() {
+                own.push((interface.to_string(), address.into(), prefix));
+            }
+        }
+    }
+    own.retain(|(_, address, _)| !address.is_loopback());
+
+    // (interface, destination, prefix, gateway)
+    let mut ways: Vec<(String, IpAddr, u32, bool)> = Vec::new();
     for line in read("route").lines().skip(1) {
         let f: Vec<&str> = line.split_whitespace().collect();
         let (Some(first), Some(gateway), Some(flags), Some(mask)) = (v4(f.get(1)), v4(f.get(2)), hex(f.get(3)), v4(f.get(7))) else { continue };
-        let (interface, prefix) = (f[0], u32::from(mask).leading_ones());
-        if matches!(interface, "*" | "lo") || flags & REJECT != 0 {
-            continue;
-        }
-        if !gateway.is_unspecified() || prefix == 0 {
-            r.beyond.insert(format!("{first}/{prefix} on {interface}"));
-            continue;
-        }
-        // The address this machine uses there. Connecting a UDP socket sends nothing.
-        let there = SocketAddr::from((Ipv4Addr::from(u32::from(first).wrapping_add(u32::from(prefix < 31))), 9));
-        let own = UdpSocket::bind("0.0.0.0:0").and_then(|s| s.connect(there).and_then(|()| s.local_addr())).map(|a| a.ip()).ok();
-        r.own.extend(own);
-        let first = IpAddr::from(first);
-        let attached = own.is_some_and(|own| together(own, first, prefix));
-        if !attached {
-            r.beyond.insert(format!("{first}/{prefix} on {interface}"));
-            // An address on its own, as Kubernetes networks give each pod: the others are near it.
-            r.networks.extend(own.map(|near| Network { interface: interface.to_string(), near, prefix: 32, attached: true }));
-        }
-        let near = own.filter(|_| attached).unwrap_or(first);
-        r.networks.push(Network { interface: interface.to_string(), near, prefix, attached });
-    }
-    let v6 = |s: Option<&&str>| s.and_then(|s| u128::from_str_radix(s, 16).ok()).map(Ipv6Addr::from);
-    let mut six: Vec<(IpAddr, u32)> = Vec::new();
-    for line in read("if_inet6").lines() {
-        let f: Vec<&str> = line.split_whitespace().collect();
-        let (Some(own), Some(prefix), Some(interface)) = (v6(f.first()), hex(f.get(2)), f.last()) else { continue };
-        // Every interface has a link-local address; it is not a network of its own.
-        if !own.is_loopback() && !own.is_unicast_link_local() {
-            six.push((own.into(), prefix));
-            r.networks.push(Network { interface: interface.to_string(), near: own.into(), prefix, attached: true });
+        if flags & REJECT == 0 {
+            ways.push((f[0].to_string(), first.into(), u32::from(mask).leading_ones(), !gateway.is_unspecified()));
         }
     }
-    r.own.extend(six.iter().map(|(own, _)| *own));
     for line in read("ipv6_route").lines() {
         let f: Vec<&str> = line.split_whitespace().collect();
         let (Some(first), Some(prefix), Some(gateway), Some(flags), Some(interface)) = (v6(f.first()), hex(f.get(1)), v6(f.get(4)), hex(f.get(8)), f.last()) else { continue };
-        if *interface == "lo" || flags & REJECT != 0 || prefix > 0 && (first.is_multicast() || first.is_unicast_link_local()) {
-            continue;
+        if flags & REJECT == 0 && !(prefix > 0 && (first.is_multicast() || first.is_unicast_link_local())) {
+            ways.push((interface.to_string(), first.into(), prefix, !gateway.is_unspecified()));
         }
-        let direct = gateway.is_unspecified() && prefix > 0;
-        if direct && six.iter().any(|(own, size)| together(*own, first.into(), prefix.min(*size))) {
+    }
+
+    let mut r = Routes::default();
+    for (interface, first, prefix, gateway) in ways.into_iter().filter(|w| w.0 != "lo" && w.0 != "*") {
+        let local = own.iter().any(|(i, address, size)| *i == interface && prefix >= *size && together(*address, first, *size));
+        if !gateway && local {
             continue;
         }
         r.beyond.insert(format!("{first}/{prefix} on {interface}"));
-        if direct {
-            r.networks.push(Network { interface: interface.to_string(), near: first.into(), prefix, attached: false });
+        if !gateway && prefix > 0 {
+            r.networks.push(Network { interface, near: first, prefix, attached: false });
         }
+    }
+    for (interface, near, prefix) in own {
+        r.own.insert(near);
+        r.networks.push(Network { interface, near, prefix, attached: true });
     }
     r
 }
@@ -229,9 +280,15 @@ fn network(found: &mut Found, notes: &mut Vec<String>) -> Result<(), String> {
     } else {
         notes.extend(partly);
     }
-    let mut open: BTreeSet<SocketAddr> = connect_all(&targets.into_iter().collect::<Vec<_>>(), NEAR)?.into_iter().collect();
+    // Docker answers names at 127.0.0.11 in every container.
+    let here = services::ports_here()?.into_iter().filter(|a| a.ip() != IpAddr::from([127, 0, 0, 11]));
+    targets.extend(here);
+    let mut open = scan(&targets, &networks, notes)?;
     open.extend(connect_all(&named(std::env::vars_os(), notes), FAR)?);
-    found.extend(open.into_iter().map(|a| ("network", a.to_string(), format!("{a} accepts a connection from here"))));
+    found.extend(open.into_iter().map(|a| {
+        let here = if a.ip().is_loopback() || own.contains(&a.ip()) { ", on this machine: allow it if it is the service itself" } else { "" };
+        ("network", a.to_string(), format!("{a} accepts a connection from here{here}"))
+    }));
     Ok(())
 }
 
@@ -287,23 +344,29 @@ fn named(settings: impl Iterator<Item = (std::ffi::OsString, std::ffi::OsString)
     };
     for (name, value) in &settings {
         // Oracle writes jdbc:oracle:thin:@//db:1521/app.
-        for part in value.replace("@//", "://").split([',', ' ', ';', '(', ')']) {
-            let (scheme, rest) = part.split_once("://").map_or((None, part), |(s, rest)| (Some(s), rest));
-            let rest = rest.split(['/', '?', '#']).next().unwrap_or_default();
-            let rest = rest.rsplit_once('@').map_or(rest, |(_, host)| host);
-            let with_port = rest.rsplit_once(':').and_then(|(host, port)| Some((host, port.parse::<u16>().ok().filter(|p| *p > 0)?)));
-            if let Some((host, port)) = with_port {
-                add(host, &[port]);
-            } else if let Some(scheme) = scheme {
-                // jdbc:postgresql and postgresql+asyncpg are postgresql.
-                let known = SCHEMES.iter().find(|(s, _)| scheme.split([':', '+']).any(|part| part.eq_ignore_ascii_case(s)));
-                add(rest, known.map_or(PORTS, |(_, port)| std::slice::from_ref(port)));
+        for token in value.replace("@//", "://").split([' ', ';', '(', ')', '=']) {
+            // In postgres://a,b/app the scheme holds for each host before the path.
+            let mut carried = None;
+            for part in token.split(',') {
+                let (scheme, rest) = part.split_once("://").map_or((carried, part), |(s, rest)| (Some(s), rest));
+                carried = scheme.filter(|_| !rest.contains(['/', '?', '#']));
+                let rest = rest.split(['/', '?', '#']).next().unwrap_or_default();
+                let rest = rest.rsplit_once('@').map_or(rest, |(_, host)| host);
+                let bare = rest.parse::<IpAddr>().is_ok();
+                let with_port = rest.rsplit_once(':').filter(|_| !bare).and_then(|(host, port)| Some((host, port.parse::<u16>().ok().filter(|p| *p > 0)?)));
+                if let Some((host, port)) = with_port {
+                    add(host, &[port]);
+                } else if let Some(scheme) = scheme {
+                    // jdbc:postgresql and postgresql+asyncpg are postgresql.
+                    let known = SCHEMES.iter().find(|(s, _)| scheme.split([':', '+']).any(|part| part.eq_ignore_ascii_case(s)));
+                    add(rest, known.map_or(PORTS, |(_, port)| std::slice::from_ref(port)));
+                }
             }
         }
         for ending in ["HOST", "HOSTS", "SERVER", "ADDR", "ADDRESS", "ENDPOINT"] {
             let Some(start) = name.strip_suffix(ending) else { continue };
             let port = settings.get(&format!("{start}PORT")).and_then(|p| p.trim().parse::<u16>().ok());
-            for host in value.split([',', ' ']).filter(|h| !h.contains(['/', ':', '@'])) {
+            for host in value.split([',', ' ']).filter(|h| h.parse::<IpAddr>().is_ok() || !h.contains(['/', ':', '@'])) {
                 add(host, port.as_ref().map_or(PORTS, std::slice::from_ref));
             }
         }
@@ -324,12 +387,99 @@ fn workers() -> usize {
     files.map_or(WORKERS, |n| n.saturating_sub(16).clamp(1, WORKERS))
 }
 
-fn connect_all(targets: &[SocketAddr], wait: Duration) -> Result<Vec<SocketAddr>, String> {
+fn try_all(targets: &[SocketAddr], wait: Duration, workers: usize) -> Result<Vec<(SocketAddr, Answer)>, String> {
     let results = Mutex::new(Vec::new());
-    services::each(targets.len(), workers(), |i| {
-        let result = services::accepts(targets[i], wait).map(|yes| yes.then_some(targets[i]));
+    services::each(targets.len(), workers, |i| {
+        let result = services::answer(targets[i], wait).map(|answer| (targets[i], answer));
         results.lock().unwrap_or_else(|e| e.into_inner()).push(result);
     });
-    let results: Result<Vec<_>, String> = results.into_inner().unwrap_or_else(|e| e.into_inner()).into_iter().collect();
-    Ok(results?.into_iter().flatten().collect())
+    results.into_inner().unwrap_or_else(|e| e.into_inner()).into_iter().collect()
+}
+
+fn connect_all(targets: &[SocketAddr], wait: Duration) -> Result<Vec<SocketAddr>, String> {
+    Ok(try_all(targets, wait, workers())?.into_iter().filter(|(_, a)| *a == Answer::Accepted).map(|(to, _)| to).collect())
+}
+
+/// IPv4 addresses on this machine's own networks that have answered the question who has them,
+/// whatever their firewall does. None where the system does not show it.
+fn present() -> Option<BTreeSet<IpAddr>> {
+    let table = std::fs::read_to_string("/proc/net/arp").ok()?;
+    let complete = |f: &[&str]| f.get(2).and_then(|x| u32::from_str_radix(x.trim_start_matches("0x"), 16).ok()).is_some_and(|x| x & 2 != 0);
+    Some(table.lines().skip(1).map(|l| l.split_whitespace().collect::<Vec<_>>()).filter(|f| complete(f)).filter_map(|f| f[0].parse().ok()).collect())
+}
+
+/// Which `targets` accept a connection. Trying every port of every address at once overflows the
+/// kernel's table of neighbours, and then it drops connections that would have opened. So the
+/// machines on this one's own networks are found first, a few at a time, and an address counts as
+/// empty only when the system says so.
+fn scan(targets: &BTreeSet<SocketAddr>, networks: &[Network], notes: &mut Vec<String>) -> Result<BTreeSet<SocketAddr>, String> {
+    const GENTLE: usize = 64;
+    const ROUNDS: usize = 6;
+    /// The system asks three times, a second apart.
+    const ASK: Duration = Duration::from_secs(4);
+    let direct = |ip: IpAddr| ip.is_ipv4() && networks.iter().any(|n| n.attached && n.prefix < 31 && together(n.near, ip, n.prefix));
+    let mut left: BTreeSet<IpAddr> = targets.iter().map(|t| t.ip()).filter(|ip| direct(*ip)).collect();
+    let mut live: BTreeSet<IpAddr> = targets.iter().map(|t| t.ip()).filter(IpAddr::is_loopback).collect();
+    let mut empty = BTreeSet::new();
+    for round in 1.. {
+        let before = left.len();
+        let doors: Vec<SocketAddr> = left.iter().map(|ip| SocketAddr::new(*ip, PORTS[0])).collect();
+        for (to, answer) in try_all(&doors, ASK, workers().min(GENTLE))? {
+            match answer {
+                Answer::Accepted | Answer::Refused => live.insert(to.ip()),
+                Answer::Absent => empty.insert(to.ip()),
+                Answer::Silent => false,
+            };
+        }
+        live.extend(left.intersection(&present().unwrap_or_default()));
+        left.retain(|ip| !live.contains(ip) && !empty.contains(ip));
+        // Where nothing more is learned, something such as a firewall here keeps it from being asked.
+        if left.is_empty() || left.len() == before {
+            break;
+        }
+        if round == ROUNDS {
+            return Err(format!("{} address(es) on the service's own networks could not be looked for: this machine's network is too busy", left.len()));
+        }
+    }
+    if !left.is_empty() {
+        notes.push(format!("{} address(es) on the service's own networks gave no answer of any kind; their ports were tried all the same", left.len()));
+    }
+    let (sure, mut rest): (Vec<_>, Vec<_>) = targets.iter().copied().filter(|t| !empty.contains(&t.ip()) || live.contains(&t.ip())).partition(|t| live.contains(&t.ip()));
+    let mut answers = try_all(&sure, SURE, workers())?;
+    for _ in 0..2 {
+        let (silent, told): (Vec<_>, Vec<_>) = try_all(&rest, NEAR, workers())?.into_iter().partition(|(_, a)| *a == Answer::Silent);
+        answers.extend(told);
+        rest = silent.into_iter().map(|(to, _)| to).collect();
+    }
+    every_port(&mut answers, notes)?;
+    Ok(answers.into_iter().filter(|(_, a)| *a == Answer::Accepted).map(|(to, _)| to).collect())
+}
+
+/// Try the ports that are left on each machine that answers, as a database can be on any. One that
+/// says no to a closed port is done in seconds; one that says nothing would take an hour.
+fn every_port(answers: &mut Vec<(SocketAddr, Answer)>, notes: &mut Vec<String>) -> Result<(), String> {
+    const MACHINES: usize = 32;
+    let here = |ip: &IpAddr| ip.is_loopback();
+    let quiet: BTreeSet<IpAddr> = answers.iter().filter(|(_, a)| *a == Answer::Silent).map(|(to, _)| to.ip()).collect();
+    let (told, some): (BTreeSet<IpAddr>, BTreeSet<IpAddr>) =
+        answers.iter().map(|(to, _)| to.ip()).filter(|ip| !here(ip)).partition(|ip| !quiet.contains(ip));
+    let mut partly = some.len();
+    for (n, ip) in told.iter().enumerate() {
+        let left: Vec<SocketAddr> = (1..=u16::MAX).filter(|p| !PORTS.contains(p)).map(|p| SocketAddr::new(*ip, p)).collect();
+        // In parts: a machine that begins to say nothing, or goes away, is left at that.
+        let mut whole = n < MACHINES;
+        for part in left.chunks(500).take_while(|_| n < MACHINES) {
+            let tried = try_all(part, SURE, workers())?;
+            whole = tried.iter().filter(|(_, a)| !matches!(a, Answer::Accepted | Answer::Refused)).count() <= part.len() / 10;
+            answers.extend(tried);
+            if !whole {
+                break;
+            }
+        }
+        partly += usize::from(!whole);
+    }
+    if partly > 0 {
+        notes.push(format!("{partly} machine(s) were not tried at every port, only at {} common ones or a part, as they stopped answering, do not answer at closed ports, or are more than {MACHINES}", PORTS.len()));
+    }
+    Ok(())
 }

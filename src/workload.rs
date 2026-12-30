@@ -123,6 +123,9 @@ pub fn audit(home: &Path, deny: &[String], hosts: &[String], allow: &[String], p
     let mut hosts = hosts.to_vec();
     hosts.extend(gateway.map(|g| g.to_string()).filter(|g| !hosts.contains(g)));
     let report = services::audit(home, &hosts)?;
+    if report.unidentified > 0 && !public {
+        notes.push(format!("{} listening port(s) that glassbox does not recognise were not judged", report.unidentified));
+    }
     for s in &report.services {
         if s.name == "Docker API" && s.access == Access::Open {
             found.push(("control", s.path.clone(), format!("the Docker API answers at {}, which gives control of the Docker host", s.path)));

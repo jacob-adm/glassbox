@@ -29,8 +29,10 @@ for example `--allow env:DB_PASSWORD`.
 
 For a service that strangers can log in to, such as a demo with a published administrator login, use
 `glassbox workload --public`. It treats every user as an intruder, so nothing has to be named: it also
-fails on any program it could start, any route beyond its own network, a second network, and any system beside the service that accepts a
-connection. See
+fails on any program it could start, any route beyond its own network, a second network, and any
+system beside the service that accepts a connection.
+[Before you put a demo online](https://github.com/jacob-adm/glassbox/blob/main/docs/public-demos.md)
+takes a real breach step by step, with the test behind each check. See
 [docs/commands.md](https://github.com/jacob-adm/glassbox/blob/main/docs/commands.md#glassbox-workload)
 for what it cannot see.
 

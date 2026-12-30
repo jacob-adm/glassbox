@@ -326,8 +326,8 @@ connect to fails until it is allowed. Linux only.
 
 | Rule | Also fails when | ID for `--allow` |
 |---|---|---|
-| `program` | A shell can be started (each one found is run once, told to exit); any other program is in the usual folders or on `PATH`; or a program put in the home folder, the working folder, `/tmp`, `/var/tmp` or `/dev/shm` could be | the program's path, `programs` where there are more than 20, or `write:/FOLDER` |
-| `network` | A route leads beyond the service's own network, wherever it goes; the internet can be reached; the service is on more than one network; a system on its own networks, or one that its settings name, on this machine too, accepts a connection | `route`, `internet`, `networks` or `ADDRESS:PORT` |
+| `program` | A shell can be started (each one found is run once, told to exit); any other program is in the usual folders or on `PATH`; or a program put in the home folder, the working folder, `/tmp`, `/var/tmp`, `/dev/shm` or the top of any mounted folder could be | the program's path, `programs` where there are more than 20, or `write:/FOLDER` |
+| `network` | A route leads beyond the service's own network, wherever it goes; the internet can be reached; the service is on more than one network; a system on its own networks or on this machine, or one that its settings name, accepts a connection. The service's own port counts where it is already running: accept it by its address | `route`, `internet`, `networks` or `ADDRESS:PORT` |
 | `control` | The process has, or in a container could gain, rights beyond those Docker gives a container's root, such as `CAP_NET_ADMIN`, with which it can undo its own isolation | `capabilities` |
 | `mount` | A volume can be read | the path |
 
@@ -339,8 +339,9 @@ Most images hold a shell and fail. A demo passes from an image that holds only i
 read-only file system, on an internal network of its own, behind a proxy that is allowed by its
 address.
 
-It connects to 21 common ports on every address of a network of up to 256, or on 512 of a larger one, and to a few
-well-known internet addresses, and sends nothing. Run it only where you may do that; an intrusion
+It looks for machines on every address of a network of up to 256, or on 512 of a larger one, tries every
+port of up to 32 that answer, and connects to a few well-known internet addresses. It sends nothing. A
+run takes about 20 seconds, longer beside many machines. Run it only where you may do that; an intrusion
 detection system may report it.
 
 In Kubernetes every pod has a route, and a `/dev/shm` in which programs can be started. For a pod to
@@ -355,8 +356,11 @@ pass:
 
 ### Limits
 
-- `--public` does not try every port, or every address of a large network, which most IPv6 networks
-  are. Give the service a network of its own.
+- `--public` does not try every address of a large network, which most IPv6 networks are. Give the service
+  a network of its own.
+- A machine whose firewall drops connections without an answer is tried at 21 common ports, and a note
+  says how many were. So are machines behind a router that nothing names, if they are tried at all.
+- Only TCP is tried. A firewall that lets other traffic out, such as UDP, is not noticed.
 - A system that the settings name is found where a value holds `HOST:PORT` or a URL, or where a name
   ends in `HOST`, `HOSTS`, `SERVER`, `ADDR`, `ADDRESS` or `ENDPOINT` (with its `PORT`, if set). Settings kept in
   files are not read. Where a URL has a scheme it does not
@@ -364,6 +368,8 @@ pass:
   in a note, not tried.
 - Where a service has an address on its own, as Kubernetes networks often give a pod, the 256 addresses
   around it are tried and a note says so. Such a service has a route, which fails by itself.
+- Other folders that a program could be put in are not looked for. A read-only file system leaves none but
+  the mounted ones.
 - Programs outside the usual folders and `PATH` are not listed, and neither is what the service's own
   program can do. Routes in other tables than the main one are not read.
 - It reports only what it tried. Name the systems that matter with `--deny`: it does not search the

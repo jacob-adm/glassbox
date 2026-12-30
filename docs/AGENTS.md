@@ -38,8 +38,12 @@ What could someone reach who takes over a service? Run it where the service runs
 only where you may open connections (`--public` tries the network around it):
 
 ```sh
-glassbox workload --audit-json
+glassbox workload --json
 ```
+
+The object holds `pass`, `findings` and `notes`. Report the notes too: they say what was not checked, and
+`--audit-json` leaves them out. `workload` is not in release 0.11.0, where it prints the usage text and
+exits 2; until the next release, build glassbox from `main`.
 
 What did a session leave behind that runs later? Save a snapshot first, compare after:
 

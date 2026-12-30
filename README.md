@@ -123,7 +123,7 @@ before it continues. Transcripts are read for structure only; their content is n
 | `glassbox workload --deny HOST:PORT` | Also fail when that system accepts a connection; `--deny /PATH` when that path can be read |
 | `glassbox workload --allow ID` | Accept one finding by the name printed with it |
 | `glassbox workload --public` | For a service strangers can log in to: also fail on any program, route or neighbouring system it can use. Linux only |
-| `glassbox workload --audit-json` | The same findings as one audit result object |
+| `glassbox workload --audit-json` | The same findings as one audit result object, without the notes on what was not checked; `--json` has both |
 | `glassbox reach` | Report what a process started like this one can read, and which persistence points it can write or create |
 | `glassbox reach --json` | The same report as JSON, for scripts and agent tooling |
 | `glassbox reach --strict` | Exit 1 if any sensitive location is readable or any persistence point is writable or creatable |

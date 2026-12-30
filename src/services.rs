@@ -211,7 +211,11 @@ fn identify(to: SocketAddr) -> Option<Option<(&'static str, Access)>> {
     if let Some(root) = first.as_ref().ok().and_then(|b| Reply::parse(b)) {
         return Some(http(to, &root));
     }
-    // Redis closes on an HTTP request without a word. A port that stayed silent is left alone.
+    // Redis in protected mode says so to whoever connects, before it reads anything.
+    if let Some(access) = first.as_ref().ok().and_then(|b| redis(b)) {
+        return Some(Some(("Redis", access)));
+    }
+    // Otherwise it closes on an HTTP request without a word. A port that stayed silent is left alone.
     let closed = match &first {
         Ok(b) => b.is_empty(),
         Err(e) => matches!(e.kind(), ErrorKind::ConnectionReset | ErrorKind::BrokenPipe),
@@ -293,6 +297,11 @@ fn listening() -> Result<Ports, String> {
         .args(["-nP", "-iTCP", "-sTCP:LISTEN", "-Ftn"])
         .output()
         .map_err(|e| format!("listening ports not listed: lsof could not be run: {e}"))?;
+    // lsof exits 1 also when nothing listens; a refusal, as in a sandbox, is told on stderr.
+    let said = String::from_utf8_lossy(&out.stderr);
+    if !out.status.success() && !said.trim().is_empty() {
+        return Err(format!("listening ports not listed: {}", said.trim().lines().next().unwrap_or_default()));
+    }
     let (mut ports, mut v6) = (Ports::new(), false);
     for line in String::from_utf8_lossy(&out.stdout).lines() {
         if let Some(kind) = line.strip_prefix('t') {
@@ -335,15 +344,22 @@ fn listening() -> Result<Ports, String> {
     Ok(ports)
 }
 
-/// Where to reach a port bound to `addrs`: loopback for a wildcard, else the address itself.
-fn target(port: u16, addrs: &[IpAddr]) -> Option<SocketAddr> {
-    let usable = |a: &IpAddr| match a {
-        IpAddr::V4(v) if v.is_unspecified() => IpAddr::from(Ipv4Addr::LOCALHOST),
-        IpAddr::V6(v) if v.is_unspecified() => IpAddr::from(Ipv6Addr::LOCALHOST),
-        other => *other,
-    };
-    let best = addrs.iter().map(usable).min_by_key(|a| (!a.is_loopback(), a.is_ipv6()))?;
-    Some(SocketAddr::new(best, port))
+/// Where to reach a port bound to `addrs`, and whether that listener is bound beyond loopback:
+/// loopback for a wildcard, else the address itself. Different programs can hold one port number
+/// on different addresses, so each address is asked.
+fn targets_of(port: u16, addrs: &[IpAddr]) -> BTreeMap<SocketAddr, bool> {
+    let mut out = BTreeMap::new();
+    for bound in addrs {
+        // An IPv4 address in IPv6 form (::ffff:127.0.0.1), as Java servers bind, is IPv4.
+        let bound = bound.to_canonical();
+        let usable = match bound {
+            IpAddr::V4(v) if v.is_unspecified() => IpAddr::from(Ipv4Addr::LOCALHOST),
+            IpAddr::V6(v) if v.is_unspecified() => IpAddr::from(Ipv6Addr::LOCALHOST),
+            other => other,
+        };
+        *out.entry(SocketAddr::new(usable, port)).or_insert(false) |= !bound.is_loopback();
+    }
+    out
 }
 
 /// This machine's Docker sockets and listening ports, and the default ports of the known
@@ -352,9 +368,7 @@ pub fn audit(home: &Path, hosts: &[String]) -> Result<Report, String> {
     // Where to connect, the address as shown, and whether it is bound beyond loopback.
     let mut targets: Vec<(SocketAddr, String, Option<bool>)> = Vec::new();
     for (port, addrs) in listening()? {
-        if let Some(to) = target(port, &addrs) {
-            targets.push((to, to.to_string(), Some(addrs.iter().any(|a| !a.is_loopback()))));
-        }
+        targets.extend(targets_of(port, &addrs).into_iter().map(|(to, network)| (to, to.to_string(), Some(network))));
     }
     for host in hosts {
         let addrs: Vec<SocketAddr> = (host.as_str(), 0).to_socket_addrs().map_err(|e| format!("--service-host {host}: {e}"))?.collect();
@@ -379,15 +393,25 @@ pub fn audit(home: &Path, hosts: &[String]) -> Result<Report, String> {
     found.sort_by_key(|(i, _)| *i);
 
     let mut report = Report { services: docker_sockets(home), unidentified: 0 };
+    let mut unidentified = std::collections::BTreeSet::new();
+    let mut listed: BTreeMap<(u16, &str, &str, bool), usize> = BTreeMap::new();
     for (i, result) in found {
-        let (_, shown, network) = &targets[i];
+        let (to, shown, network) = &targets[i];
         match result {
             Some(Some((name, access))) => {
-                report.services.push(Service { name, path: format!("tcp://{shown}"), access, network: *network });
+                // One server on IPv4 and IPv6 is one row.
+                let row = *listed.entry((to.port(), name, access.as_str(), network.is_some())).or_insert(report.services.len());
+                match report.services.get_mut(row) {
+                    Some(s) if network.is_some() => s.network = Some(s.network == Some(true) || *network == Some(true)),
+                    _ => report.services.push(Service { name, path: format!("tcp://{shown}"), access, network: *network }),
+                }
             }
-            Some(None) => report.unidentified += 1,
+            Some(None) => {
+                unidentified.insert((to.port(), network.is_none().then_some(to.ip())));
+            }
             None => {}
         }
     }
+    report.unidentified = unidentified.len();
     Ok(report)
 }

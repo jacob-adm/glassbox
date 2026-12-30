@@ -38,8 +38,12 @@ impl Drop for Redis {
 /// A real redis-server on a free loopback port, or `None` where Redis is not installed.
 fn redis(dir: &Path, extra: &[&str]) -> Option<Redis> {
     let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    redis_at(dir, "127.0.0.1", port, extra)
+}
+
+fn redis_at(dir: &Path, address: &str, port: u16, extra: &[&str]) -> Option<Redis> {
     let child = Command::new("redis-server")
-        .args(["--bind", "127.0.0.1", "--save", "", "--port", &port.to_string(), "--dir"])
+        .args(["--bind", address, "--save", "", "--port", &port.to_string(), "--dir"])
         .arg(dir)
         .args(extra)
         .stdout(Stdio::null())
@@ -51,7 +55,7 @@ fn redis(dir: &Path, extra: &[&str]) -> Option<Redis> {
     };
     let server = Redis(child, port);
     let end = Instant::now() + Duration::from_secs(10);
-    while TcpStream::connect(("127.0.0.1", port)).is_err() {
+    while TcpStream::connect((address, port)).is_err() {
         assert!(Instant::now() < end, "redis-server did not start");
         std::thread::sleep(Duration::from_millis(50));
     }
@@ -72,6 +76,37 @@ fn the_verdict_follows_a_real_servers_password() {
     assert_eq!(code, 1, "an open service is high");
     assert!(audit.contains(&format!("\"glassbox.reach.service.open\",\"severity\":\"high\",\"message\":\"Redis at tcp://127.0.0.1:{} answers without a login\"", open.1)), "{audit}");
     assert!(audit.contains(&format!("\"glassbox.reach.service.login-required\",\"severity\":\"info\",\"message\":\"Redis at tcp://127.0.0.1:{} asks", locked.1)), "{audit}");
+}
+
+#[test]
+fn two_servers_on_one_port_number_are_both_asked() {
+    let _turn = turn();
+    if TcpListener::bind("[::1]:0").is_err() {
+        eprintln!("SKIPPED: no IPv6 loopback");
+        return;
+    }
+    let dir = scratch("pair");
+    let Some(locked) = redis(&dir, &["--requirepass", "test-only"]) else { return };
+    let _open = redis_at(&dir, "::1", locked.1, &[]).unwrap();
+    let (_, json, _) = reach(&dir, &["--services", "--json"]);
+    for (address, access) in [("127.0.0.1", "login-required"), ("[::1]", "open")] {
+        let want = format!("\"path\":\"tcp://{address}:{}\",\"access\":\"{access}\",\"network\":false", locked.1);
+        assert!(json.contains(&want), "want {want} in {json}");
+    }
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn ports_that_cannot_be_listed_are_an_error_and_not_an_all_clear() {
+    let _turn = turn();
+    let dir = scratch("refused");
+    let out = Command::new("/usr/bin/sandbox-exec")
+        .args(["-p", "(version 1)(allow default)(deny process-info*)", env!("CARGO_BIN_EXE_glassbox"), "reach", "--services", "--json", "--home"])
+        .arg(&dir)
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(2), "{}", String::from_utf8_lossy(&out.stdout));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("listening ports not listed"));
 }
 
 #[test]

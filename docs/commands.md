@@ -310,7 +310,7 @@ setting says nothing about the real one.
 | `metadata` | Something answers HTTP at 169.254.169.254, 169.254.170.2 or 169.254.170.23, where cloud providers hand out a machine's credentials, or AWS has set the variable that leads there | `metadata` |
 | `secret` | A variable looks like a secret by its name and value, holds a URL or JSON with a password, a private key, a connection string with a key, or a webhook address, or begins as the tokens of known services do; a file under `/run/secrets`, `/var/run/secrets` or `/etc/secrets`, in a folder mounted in memory (as Kubernetes mounts secrets), or named by a variable such as `DB_PASSWORD_FILE` can be read; a credentials location of `reach` can be read | `env:NAME` or the path |
 | `mount` | In a container, a folder or file that comes from the host can be read | the path |
-| `control` | The process has `CAP_SYS_ADMIN` (root on a server, a privileged container), a disk can be read or written directly, a container can see processes outside it (as with `--pid host`), a Docker API answers, or a mounted socket or a known container runtime socket accepts a connection | `admin`, the disk's path, or `disks` where there are more than 5, `processes` or the address |
+| `control` | The process has `CAP_SYS_ADMIN` (root on a server, a privileged container), a disk can be read or written directly, a container can see processes outside it (as with `--pid host`), a Docker API answers, or a mounted socket or a known container runtime socket accepts a connection | `admin`, the disk's path, or `disks` for all of them, `processes` or the address |
 | `service` | A service known to `reach --services` answers without a login: on this machine, on the container's host (its default gateway) or on a `--service-host` | the address |
 
 Exit status: 0 nothing found that is not allowed, 1 something is, 2 the check could not be made.
@@ -393,7 +393,8 @@ connected at once; nc saw the same without glassbox. A finding there is a connec
 - A pod whose containers share their processes (`shareProcessNamespace`) fails until `--allow processes` is given.
 - Disks are looked for in `/dev`, three folders deep, and in the folders at the top, two deep.
 - The host's `/dev/shm` is told from a container's own by having no size limit. Where the host's has one, only
-  `--ipc host` is noticed.
+  `--ipc host` is noticed. One made with `--tmpfs /dev/shm` has none either and fails: give it a size, as in
+  `--tmpfs /dev/shm:size=64m`. Large memory pages under `/dev` are not judged.
 - Servers of one kind on one port at different addresses are listed one by one. One on every IPv4 and one on every
   IPv6 address count as the same server.
 - A secret is recognised by its variable's name or by its shape. One with neither, and one in a file that no

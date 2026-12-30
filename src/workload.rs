@@ -117,7 +117,7 @@ pub fn audit(home: &Path, deny: &[String], hosts: &[String], allow: &[String], p
         }
     }
 
-    platform(&mut found, &mut notes, public);
+    platform(&mut found, &mut notes, allow, public);
     for path in RUNTIME_SOCKETS {
         socket(Path::new(path), &mut found);
     }
@@ -188,7 +188,7 @@ fn is_secret(value: &str) -> bool {
         || DISCORD.iter().any(|d| after(d).and_then(|rest| rest.split_once("webhooks/")).is_some_and(|(_, rest)| !rest.is_empty()))
 }
 
-/// A public name for a key: the fingerprint or number of a PGP key, or a cloud key's address.
+/// What a `*_SIGNING_KEY` can hold in place of the key, a public name for it: the fingerprint or number of a PGP key, or a cloud key's address.
 fn names_a_key(value: &str) -> bool {
     [16, 40].contains(&value.len()) && value.bytes().all(|b| b.is_ascii_digit() || (b'A'..=b'F').contains(&b)) || value.starts_with("alias/")
 }
@@ -241,7 +241,8 @@ fn words(name: &str) -> String {
 fn json_name(name: &str) -> String {
     let name = words(name).to_ascii_uppercase();
     let last = name.rsplit('_').next().unwrap_or_default();
-    let itself = ["PASSWORD", "PASSWD", "PASSPHRASE", "PASS", "PWD", "SECRET", "TOKEN", "CREDENTIAL", "CREDENTIALS", "KEY", "APIKEY"].contains(&last);
+    // `DBPassword` and `clientsecret` are one word.
+    let itself = ["PASS", "PWD", "KEY"].contains(&last) || ["PASSWORD", "PASSWD", "PASSPHRASE", "SECRET", "TOKEN", "CREDENTIAL", "CREDENTIALS", "APIKEY"].iter().any(|w| last.ends_with(w));
     if itself { name } else { String::new() }
 }
 
@@ -285,12 +286,13 @@ pub fn holds_secret(name: &str, value: &str) -> bool {
     if shape {
         return true;
     }
+    let text = if json.is_some() { "" } else { value };
     // Connection strings: `user:password@tcp(db:3306)/app`, `host=db password=...`,
     // `jdbc:sqlserver://db;password=...`, `cache:6380,password=...`, `AccountName=a;AccountKey=...`.
-    let url = value.contains("://");
-    let before_host = ["@tcp(", "@unix(", "@("].iter().find_map(|at| value.split_once(at)).map(|(login, _)| login);
+    let url = text.contains("://");
+    let before_host = ["@tcp(", "@unix(", "@("].iter().find_map(|at| text.split_once(at)).map(|(login, _)| login);
     let in_string = before_host.and_then(|l| l.split_once(':')).is_some_and(|(_, p)| !p.is_empty())
-        || value.split([' ', ';', ',', '?', '&', '#']).filter_map(|p| p.split_once('=')).any(|(k, v)| {
+        || text.split([' ', ';', ',', '?', '&', '#']).filter_map(|p| p.split_once('=')).any(|(k, v)| {
             let k = k.trim().to_ascii_lowercase();
             let in_url = url && !v.starts_with(['{', '$', '<']) && matches!(k.as_str(), "token" | "access_token" | "auth_token" | "authtoken" | "api-key" | "x-amz-signature" | "api_key" | "apikey" | "secret" | "client_secret" | "sig");
             (in_url || matches!(k.as_str(), "password" | "pwd" | "accesskey" | "accountkey" | "sharedaccesskey" | "sharedaccesssignature")) && !v.is_empty()
@@ -298,7 +300,7 @@ pub fn holds_secret(name: &str, value: &str) -> bool {
     if in_string {
         return true;
     }
-    if let Some((_, rest)) = value.split_once("://") {
+    if let Some((_, rest)) = text.split_once("://") {
         let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
         // A token can stand where the user's name does: `https://ghp_...@github.com`, `https://TOKEN:@host`.
         return authority.rsplit_once('@').is_some_and(|(login, _)| match login.split_once(':') {
@@ -311,7 +313,7 @@ pub fn holds_secret(name: &str, value: &str) -> bool {
     let last = name.rsplit('_').next().unwrap_or_default();
     // An address, as nginx's `proxy_pass` takes.
     let address = name.ends_with("PROXY_PASS") && value.contains(':');
-    if address || value.starts_with("arn:") || last == "KEY" && names_a_key(value) {
+    if address || value.starts_with("arn:") || name.ends_with("SIGNING_KEY") && names_a_key(value) {
         return false;
     }
     let limit = value.parse::<f64>().is_ok() && ["LIMIT", "MAX", "MIN", "COUNT", "LENGTH", "SIZE", "TTL", "TIMEOUT", "EXPIRY", "EXPIRES", "WARN", "TOKENS", "AGE", "DAYS", "SECONDS"].contains(&last);
@@ -413,12 +415,12 @@ fn block_devices(dir: &Path, depth: u8, out: &mut BTreeSet<std::path::PathBuf>) 
 
 /// Disks that this process can read or write past every file system on them. They are in /dev or a
 /// folder of it, or, given another name, in the folders at the top.
-fn disks(found: &mut Found) {
+fn disks(found: &mut Found, allow: &[String]) {
     const MANY: usize = 5;
     let mut devices = BTreeSet::new();
     block_devices(Path::new("/dev"), 3, &mut devices);
     block_devices(Path::new("/"), 2, &mut devices);
-    let open: Vec<(String, &str)> = devices
+    let mut open: Vec<(String, &str)> = devices
         .iter()
         .filter_map(|path| {
             let access = match (reach::probe(path) == Reach::Readable, reach::probe_write(path) == Write::Writable) {
@@ -430,8 +432,13 @@ fn disks(found: &mut Found) {
             Some((path.display().to_string(), access))
         })
         .collect();
-    if open.len() > MANY {
-        found.push(("control", "disks".into(), format!("{} disks can be read or written, with every file on them, such as {}", open.len(), open[0].0)));
+    // Told as one where there are many, and where that is how they were accepted, so that the answer
+    // does not change with the number of disks.
+    let one_by_one = open.iter().any(|(path, _)| allow.contains(path));
+    let as_one = !open.is_empty() && allow.iter().any(|a| a == "disks");
+    if as_one || open.len() > MANY && !one_by_one {
+        open.sort_by_key(|(path, _)| ["loop", "ram", "nbd", "zram"].iter().any(|k| path.contains(k)));
+        found.push(("control", "disks".into(), format!("{} disk(s) can be read or written, with every file on them, such as {}", open.len(), open[0].0)));
     } else {
         found.extend(open.into_iter().map(|(path, access)| ("control", path.clone(), format!("the disk {path} can be {access}, with every file on it"))));
     }
@@ -458,11 +465,12 @@ fn runtime_device(m: &Mount) -> bool {
     let own_memory = || m.kind == "tmpfs" && m.source == "/" && m.sized && !std::fs::read_link("/proc/self/ns/ipc").is_ok_and(|l| l.as_os_str() == HOST);
     let shared = m.at == "/dev/shm" && (own_memory() || m.source.contains("/kubernetes.io~empty-dir/"));
     let device = || std::fs::metadata(&m.at).is_ok_and(|t| t.file_type().is_char_device() || t.file_type().is_block_device());
-    m.at == "/dev" || shared || m.at.starts_with("/dev/") && device()
+    let pages = m.kind == "hugetlbfs" && m.source == "/" && m.at.starts_with("/dev/");
+    m.at == "/dev" || shared || pages || m.at.starts_with("/dev/") && device()
 }
 
 /// Linux: what the kernel says this process may do, and what was mounted into the container.
-fn platform(found: &mut Found, notes: &mut Vec<String>, public: bool) {
+fn platform(found: &mut Found, notes: &mut Vec<String>, allow: &[String], public: bool) {
     let status = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
     let field = |name: &str| status.lines().find_map(|l| l.strip_prefix(name)).and_then(|v| u64::from_str_radix(v.trim_start_matches(':').trim(), 16).ok());
     let effective = field("CapEff");
@@ -479,7 +487,7 @@ fn platform(found: &mut Found, notes: &mut Vec<String>, public: bool) {
     // On a server an administrator has every disk, and that is told already. In a container the
     // right does not bring the disks with it.
     if effective.is_some_and(|caps| caps >> 21 & 1 == 0) || in_container() {
-        disks(found);
+        disks(found, allow);
     }
     if public {
         // What Docker gives a container's root. Anything more, such as CAP_NET_ADMIN, can undo what
@@ -537,7 +545,11 @@ fn platform(found: &mut Found, notes: &mut Vec<String>, public: bool) {
         if volume && !public {
             notes.push(format!("volume at {} can be {access}; if it holds more than this service's own data, name it with --deny {}", m.at, m.at));
         } else if !matches!(reach::probe(at), Reach::Absent | Reach::DeniedPermissions | Reach::DeniedPrivacy | Reach::Error(_)) {
-            let kind = if volume { "is a volume" } else { "comes from the host" };
+            let kind = match volume {
+                true => "is a volume",
+                false if m.at == "/dev/shm" && m.kind == "tmpfs" => "seems to be the host's own, as it is shared or has no size limit,",
+                false => "comes from the host",
+            };
             found.push(("mount", m.at.clone(), format!("{} {kind} and can be {access}", m.at)));
         }
     }

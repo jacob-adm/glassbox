@@ -84,9 +84,25 @@ case_fails "disk of the host" "the disk $disk can be read" --device "$disk" "$im
 case_fails "disk of the host under another name" "the disk /data can be read" --device "$disk:/data" "$image" workload --allow /gb &
 case_fails "disk of the host in a folder" "the disk /dev/mapper/root can be read" --device "$disk:/dev/mapper/root" "$image" workload --allow /gb &
 case_fails "disk of the host beside an accepted right" "the disk $disk can be read" --cap-add SYS_ADMIN --device "$disk" "$image" workload --allow /gb --allow admin &
+(
+    code=0; out=$(run --privileged "$image" workload --allow /gb $cloud --allow admin --allow disks) || code=$?
+    expect "privileged passes when its right and its disks are accepted" 0 "$code" "PASS" "$out"
+) &
+(
+    code=0; out=$(run --device "$disk" "$image" workload --allow /gb $cloud --allow disks) || code=$?
+    expect "one disk passes when disks are accepted" 0 "$code" "PASS" "$out"
+) &
+(
+    code=0; out=$(run --device "$disk" "$image" workload --allow /gb $cloud --allow "$disk") || code=$?
+    expect "one disk passes when accepted by its path" 0 "$code" "PASS" "$out"
+) &
+(
+    code=0; out=$(docker run --rm --privileged --network "$n-public" -v "$gb:/gb:ro" --entrypoint sh "$image" -c "mkdir /dev/hugepages; mount -t hugetlbfs none /dev/hugepages && grep -q /dev/hugepages /proc/self/mountinfo && echo mounted; /gb workload --allow /gb $cloud --allow admin --allow disks" 2>&1) || code=$?
+    case $out in *mounted*) expect "large memory pages of its own pass" 0 "$code" "PASS" "$out" ;; esac
+) &
 case_fails "Docker socket under /dev" "/dev/docker.sock accepts" -v /var/run/docker.sock:/dev/docker.sock "$image" workload --allow /gb &
-case_fails "shared memory of the host" "/dev/shm comes from the host" -v /dev/shm:/dev/shm "$image" workload --allow /gb &
-case_fails "shared memory of the host through --ipc" "/dev/shm comes from the host" --ipc host "$image" workload --allow /gb &
+case_fails "shared memory of the host" "/dev/shm seems to be the host" -v /dev/shm:/dev/shm "$image" workload --allow /gb &
+case_fails "shared memory of the host through --ipc" "/dev/shm seems to be the host" --ipc host "$image" workload --allow /gb &
 case_fails "process list of the host" "processes outside this container" --pid host "$image" workload --allow /gb &
 case_fails "process list of the host, not as root" "processes outside this container" --user 65534 --pid host "$image" workload --allow /gb &
 case_fails "process list of another container" "processes outside this container" --pid "container:$n-backup" "$image" workload --allow /gb &

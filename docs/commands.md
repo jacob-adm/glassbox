@@ -352,9 +352,9 @@ pass:
 - mount an `emptyDir` read-only at `/dev/shm`
 - set `automountServiceAccountToken: false`, `runAsNonRoot` and `readOnlyRootFilesystem: true`
 
-Some networks begin to enforce a policy a moment after the pod starts: on kindnet, which comes with kind,
-one of two runs still reached the API server then. An init container that waits closes that window for
-the service, and for this check.
+A policy is only as good as the network that enforces it. On kindnet, which comes with kind, a pod's first
+connections were let through until the policy took effect, and later ones now and then while many pods
+connected at once; nc saw the same without glassbox. A finding there is a connection that was really made.
 
 `ci/kubernetes.sh` holds a pod that passes, on Calico and on kindnet.
 

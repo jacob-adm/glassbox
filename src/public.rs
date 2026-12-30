@@ -300,9 +300,8 @@ fn network(allow: &[String], cluster: &[Service], found: &mut Found, notes: &mut
     targets.extend(here);
     let mut open = scan(&targets, &networks, &own, notes)?;
     open.extend(connect_all(&named(std::env::vars_os(), notes), FAR)?);
-    let names = in_cluster(cluster, notes);
-    // What listens on this machine is found above.
-    let mut left: Vec<SocketAddr> = names.keys().filter(|a| !open.contains(a) && !own.contains(&a.ip())).copied().collect();
+    let names = in_cluster(cluster, &own, notes);
+    let mut left: Vec<SocketAddr> = names.keys().filter(|a| !open.contains(a)).copied().collect();
     let mut more = Vec::new();
     // A busy network loses some connections, so what gives no answer is tried again.
     for _ in 0..3 {
@@ -334,7 +333,7 @@ fn network(allow: &[String], cluster: &[Service], found: &mut Found, notes: &mut
 }
 
 /// Where the cluster's services listen, and which service that is.
-fn in_cluster(cluster: &[Service], notes: &mut Vec<String>) -> BTreeMap<SocketAddr, String> {
+fn in_cluster(cluster: &[Service], own: &BTreeSet<IpAddr>, notes: &mut Vec<String>) -> BTreeMap<SocketAddr, String> {
     if cluster.is_empty() {
         if std::env::var_os("KUBERNETES_SERVICE_HOST").is_some() {
             notes.push("the cluster's other services were not looked for: list them with --cluster-services".into());
@@ -343,7 +342,18 @@ fn in_cluster(cluster: &[Service], notes: &mut Vec<String>) -> BTreeMap<SocketAd
     }
     // The search list completes the name.
     let full = |s: &Service| format!("{}.svc", s.name);
-    let pods = resolve(cluster.iter().filter(|s| matches!(s.at, At::Pods)).map(full).collect());
+    let mut pods = BTreeMap::new();
+    let hosts: Vec<String> = cluster.iter().filter(|s| matches!(s.at, At::Pods)).map(full).collect();
+    // In parts, as each lookup takes a thread and a file. Where a whole part waits
+    // for nothing, DNS is blocked here and the others would too.
+    for part in hosts.chunks(64) {
+        let start = Instant::now();
+        let some = resolve(part.iter().cloned().collect());
+        if some.is_empty() && start.elapsed() > FAR {
+            break;
+        }
+        pods.extend(some);
+    }
     let mut out = BTreeMap::new();
     let (mut elsewhere, mut unknown, mut common) = (0, 0, 0);
     for s in cluster {
@@ -359,9 +369,12 @@ fn in_cluster(cluster: &[Service], notes: &mut Vec<String>) -> BTreeMap<SocketAd
             unknown += 1;
             continue;
         }
-        common += usize::from(s.ports.is_empty());
-        let ports = if s.ports.is_empty() { PORTS } else { &s.ports };
-        out.extend(at.iter().flat_map(|ip| ports.iter().map(move |p| SocketAddr::new(*ip, *p))).map(|a| (a, s.name.clone())));
+        common += usize::from(!s.whole);
+        let ports: BTreeSet<u16> = s.ports.iter().chain(PORTS.iter().filter(|_| !s.whole)).copied().collect();
+        // This pod can be one behind the name; what listens in it is found above. A service's own
+        // address can be on this machine too, as IPVS puts it there, and is tried.
+        let pod = matches!(s.at, At::Pods);
+        out.extend(at.iter().filter(|ip| !pod || !own.contains(ip)).flat_map(|ip| ports.iter().map(move |p| SocketAddr::new(*ip, *p)).collect::<Vec<_>>()).map(|a| (a, s.name.clone())));
     }
     notes.push(format!("{} of the {} services listed were tried", cluster.len() - elsewhere - unknown, cluster.len()));
     if unknown > 0 {
@@ -371,7 +384,7 @@ fn in_cluster(cluster: &[Service], notes: &mut Vec<String>) -> BTreeMap<SocketAd
         notes.push(format!("{elsewhere} service(s) listed only stand for another name, often outside the cluster, and were not tried: name what matters with --deny"));
     }
     if common > 0 {
-        notes.push(format!("{common} service(s) were tried only at {} common ports, as the list gives no number for theirs", PORTS.len()));
+        notes.push(format!("{common} service(s) were tried at the ports the list gives and {} common ones, as it does not give the number of each", PORTS.len()));
     }
     out
 }

@@ -288,8 +288,8 @@ compare services.
 ## `glassbox workload`
 
 ```
-glassbox workload [--public] [--deny HOST:PORT | --deny /PATH]... [--allow ID]...
-                  [--service-host HOST]... [--json | --audit-json] [--home DIR]
+glassbox workload [--public [--cluster-services FILE]] [--deny HOST:PORT | --deny /PATH]...
+                  [--allow ID]... [--service-host HOST]... [--json | --audit-json] [--home DIR]
 ```
 
 If someone takes over this service, what can they reach? Whoever can run a command in a service has
@@ -396,8 +396,8 @@ connected at once; nc saw the same without glassbox. A finding there is a connec
 - Programs outside the usual folders and `PATH` are not listed, and neither is what the service's own
   program can do. Routes in other tables than the main one are not read.
 - A listed service is tried at the ports of the list, over TCP. Notes count those that are not: a service
-  without an address whose name does not resolve in the pod, or whose pods give their port by name (tried
-  at the common ports), and one that only stands for another name (`ExternalName`).
+  without an address whose name does not resolve in the pod, or whose pods give a port by name (tried at
+  the service's own port and the common ones), and one that only stands for another name (`ExternalName`).
 - It reports only what it tried. Name the systems that matter with `--deny`: it does not search the
   network for others.
 - Volumes are noted, not failed, because most hold the service's own data. A backup in one must be named

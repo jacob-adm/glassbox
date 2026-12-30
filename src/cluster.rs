@@ -6,8 +6,10 @@ pub struct Service {
     /// name.namespace
     pub name: String,
     pub at: At,
-    /// Where to connect. Empty where the list gives no number.
+    /// Where to connect.
     pub ports: Vec<u16>,
+    /// Whether the list gives the number of every port.
+    pub whole: bool,
 }
 
 pub enum At {
@@ -36,12 +38,15 @@ pub fn services(list: &str) -> Result<Vec<Service>, String> {
             _ => At::Addresses(at.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?),
         };
         let mut ports: Vec<u16> = if ports == "<none>" { Vec::new() } else { ports.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())? };
+        let mut whole = !ports.is_empty();
         // Only a service's own address turns its port into the one its pods listen on. A port that
-        // a pod gives by name has no number here.
+        // a pod gives by name has no number here; it is often the service's own.
         if matches!(at, At::Pods) && targets != "<none>" {
-            ports = targets.split(',').map(str::parse).collect::<Result<_, _>>().unwrap_or_default();
+            let targets: Vec<Option<u16>> = targets.split(',').map(|t| t.parse().ok()).collect();
+            whole &= targets.len() == ports.len() && targets.iter().all(Option::is_some);
+            ports = ports.iter().enumerate().map(|(i, p)| targets.get(i).copied().flatten().unwrap_or(*p)).collect();
         }
-        out.push(Service { name: format!("{name}.{namespace}"), at, ports });
+        out.push(Service { name: format!("{name}.{namespace}"), at, ports, whole });
     }
     if out.is_empty() { Err("--cluster-services: the list is empty".into()) } else { Ok(out) }
 }
@@ -52,15 +57,15 @@ mod tests {
 
     #[test]
     fn what_kubectl_prints_is_read() {
-        let list = "infra     connector    10.104.33.7         443,9443   8443,web\ndata      api          None                80         8080\ndata      named        None                80,81      8080,web\ndefault   both         10.96.0.9,fd00::9   80         80\nother     elsewhere    <none>              <none>     <none>\n";
+        let list = "infra     connector    10.104.33.7         443,9443   8443,web\ndata      api          None                80         8080\ndata      named        None                81,9092    9093,kafka\ndefault   both         10.96.0.9,fd00::9   80         80\nother     elsewhere    <none>              <none>     <none>\n";
         let at = |s: &Service| match &s.at {
             At::Addresses(a) => a.len().to_string(),
             At::Pods => "pods".into(),
             At::Elsewhere => "elsewhere".into(),
         };
-        let read: Vec<_> = services(list).unwrap().into_iter().map(|s| (s.name.clone(), at(&s), s.ports)).collect();
-        let wanted = [("connector.infra", "1", vec![443, 9443]), ("api.data", "pods", vec![8080]), ("named.data", "pods", vec![]), ("both.default", "2", vec![80]), ("elsewhere.other", "elsewhere", vec![])];
-        assert_eq!(read, wanted.map(|(n, a, p)| (n.to_string(), a.to_string(), p)));
+        let read: Vec<_> = services(list).unwrap().into_iter().map(|s| (s.name.clone(), at(&s), s.ports, s.whole)).collect();
+        let wanted = [("connector.infra", "1", vec![443, 9443], true), ("api.data", "pods", vec![8080], true), ("named.data", "pods", vec![9093, 9092], false), ("both.default", "2", vec![80], true), ("elsewhere.other", "elsewhere", vec![], false)];
+        assert_eq!(read, wanted.map(|(n, a, p, w)| (n.to_string(), a.to_string(), p, w)));
     }
 
     #[test]

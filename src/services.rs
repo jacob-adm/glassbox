@@ -419,9 +419,9 @@ fn listening() -> Result<Ports, String> {
 }
 
 /// Where to reach a port bound to `addrs`, and whether that listener is bound beyond loopback:
-/// loopback for a wildcard, else the address itself. Different programs can hold one port number
+/// loopback for a wildcard, else the address itself; and whether it was a wildcard. Different programs can hold one port number
 /// on different addresses, so each address is asked.
-fn targets_of(port: u16, addrs: &[IpAddr]) -> BTreeMap<SocketAddr, bool> {
+fn targets_of(port: u16, addrs: &[IpAddr]) -> BTreeMap<SocketAddr, (bool, bool)> {
     let mut out = BTreeMap::new();
     for bound in addrs {
         // An IPv4 address in IPv6 form (::ffff:127.0.0.1), as Java servers bind, is IPv4.
@@ -431,7 +431,9 @@ fn targets_of(port: u16, addrs: &[IpAddr]) -> BTreeMap<SocketAddr, bool> {
             IpAddr::V6(v) if v.is_unspecified() => IpAddr::from(Ipv6Addr::LOCALHOST),
             other => other,
         };
-        *out.entry(SocketAddr::new(usable, port)).or_insert(false) |= !bound.is_loopback();
+        let (network, every) = out.entry(SocketAddr::new(usable, port)).or_insert((false, false));
+        *network |= !bound.is_loopback();
+        *every |= bound.is_unspecified();
     }
     out
 }
@@ -444,17 +446,18 @@ pub fn ports_here() -> Result<Vec<SocketAddr>, String> {
 /// This machine's Docker sockets and listening ports, and the default ports of the known
 /// services on each of `hosts`.
 pub fn audit(home: &Path, hosts: &[String]) -> Result<Report, String> {
-    // Where to connect, the address as shown, and whether it is bound beyond loopback.
-    let mut targets: Vec<(SocketAddr, String, Option<bool>)> = Vec::new();
+    // Where to connect, the address as shown, whether it is bound beyond loopback, and whether it
+    // is bound to every address.
+    let mut targets: Vec<(SocketAddr, String, Option<bool>, bool)> = Vec::new();
     for (port, addrs) in listening()? {
-        targets.extend(targets_of(port, &addrs).into_iter().map(|(to, network)| (to, to.to_string(), Some(network))));
+        targets.extend(targets_of(port, &addrs).into_iter().map(|(to, (network, every))| (to, to.to_string(), Some(network), every)));
     }
     for host in hosts {
         let addrs: Vec<SocketAddr> = (host.as_str(), 0).to_socket_addrs().map_err(|e| format!("--service-host {host}: {e}"))?.collect();
         let addr = addrs.iter().find(|a| a.is_ipv4()).or(addrs.first()).ok_or(format!("--service-host {host}: no address"))?;
-        targets.extend(DEFAULT_PORTS.iter().map(|p| (SocketAddr::new(addr.ip(), *p), format!("{host}:{p}"), None)));
+        targets.extend(DEFAULT_PORTS.iter().map(|p| (SocketAddr::new(addr.ip(), *p), format!("{host}:{p}"), None, false)));
     }
-    targets.retain(|(to, _, _)| to.port() != NEVER);
+    targets.retain(|(to, ..)| to.port() != NEVER);
 
     let found = Mutex::new(Vec::new());
     each(targets.len(), WORKERS, |i| {
@@ -466,17 +469,17 @@ pub fn audit(home: &Path, hosts: &[String]) -> Result<Report, String> {
 
     let mut report = Report { services: docker_sockets(home), unidentified: 0 };
     let mut unidentified = std::collections::BTreeSet::new();
-    let mut listed: BTreeMap<(u16, &str, &str, bool), usize> = BTreeMap::new();
+    let mut listed = std::collections::BTreeSet::new();
     for (i, result) in found {
-        let (to, shown, network) = &targets[i];
+        let (to, shown, network, every) = &targets[i];
         match result {
             Some(Some((name, access))) => {
-                // One server on IPv4 and IPv6 is one row.
-                let row = *listed.entry((to.port(), name, access.as_str(), network.is_some())).or_insert(report.services.len());
-                match report.services.get_mut(row) {
-                    Some(s) if network.is_some() => s.network = Some(s.network == Some(true) || *network == Some(true)),
-                    _ => report.services.push(Service { name, path: format!("tcp://{shown}"), access, network: *network }),
+                // A server on every IPv4 and every IPv6 address is one row. Servers on addresses of
+                // their own can be different ones, and accepting one must not accept another.
+                if *every && !listed.insert((to.port(), name, access.as_str())) {
+                    continue;
                 }
+                report.services.push(Service { name, path: format!("tcp://{shown}"), access, network: *network });
             }
             Some(None) => {
                 unidentified.insert((to.port(), network.is_none().then_some(to.ip())));

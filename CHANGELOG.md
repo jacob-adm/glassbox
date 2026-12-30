@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.12.2 - 2026-12-30
+
+`workload` passed in these cases and now fails. Run it again where 0.12.0 passed.
+
+- A disk that can be read or written directly, as with `docker run --device /dev/sda`. In a privileged
+  container this fails beside `admin`.
+- A container that sees processes outside it, as with `--pid host`. `--allow processes` accepts it, also
+  for a pod whose containers share their processes. So does one that shares another container's,
+  as with `--pid container:NAME`, also where the host's control groups are shown.
+- A host folder or socket mounted under `/dev`, and with `--public` a volume there; and the host's own
+  `/dev/shm`, as with `--ipc host`.
+- More secrets: names whose last word is `PASS`, or that end in `MASTER_KEY` or `SIGNING_KEY`, also with a
+  weak value; a `*_KEY` with a random value; tokens of known services, private keys and webhook addresses
+  under any name; Azure and Redis connection strings; tokens in a URL; passwords in JSON. The address of
+  a secret at AWS (`arn:aws:...`) is no longer reported.
+- A second server of the same kind on the same port at another address. It was hidden behind the first, so
+  accepting one with `--allow` accepted both. A server that listens on `127.0.0.1` and `::1` is now listed
+  twice, also by `reach --services`, and needs an `--allow` for each.
+- A `--deny` folder that can be entered but not listed: a file in it can be opened by its name.
+
+Where an image holds many programs, `--public` names those such as `curl`, `ssh`, `apt` and `sudo` first.
+
+Folders kept in memory and sockets:
+
+- `workload` no longer reports what a service keeps in a writable folder in memory, such as `--tmpfs /data`, as a
+  mounted secret. There only files whose path says secret are reported, such as `db-password`, `/vault/secrets/db`
+  or `server.key`. In a read-only one, as Kubernetes mounts secrets, every readable file still is.
+- A socket that a process of the container itself listens on is no longer called the host's.
+  One that does not answer within a second no longer stops the check; it is reported.
+- A secret beside more than 20 other files in a mounted folder in memory is found. Where a folder holds more than
+  20 secrets, the ones that are not listed fail too.
+- A writable folder in memory gets a note, as nothing says whether it is shared with the host.
+
+There is no 0.12.1.
+
 ## 0.12.0 - 2026-12-30
 
 - `workload` answers, for a server or container, what someone who takes over the service can reach. It

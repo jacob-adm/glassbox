@@ -17,6 +17,7 @@ const EPERM: i32 = 1;
 const EACCES: i32 = 13;
 const EROFS: i32 = 30;
 const W_OK: i32 = 2;
+const R_OK: i32 = 4;
 
 unsafe extern "C" {
     fn access(path: *const std::ffi::c_char, mode: i32) -> i32;
@@ -209,13 +210,25 @@ fn rename_in_place(_dir: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
+/// Whether `path` is a folder whose permissions refuse to list it and still let it be entered, so
+/// that a file in it can be opened by its name. A folder that a sandbox closes, and its permissions
+/// do not, is not one.
+pub fn enterable(path: &Path) -> bool {
+    // Looking up `.` in a folder needs the right to enter it.
+    may(path, R_OK).is_err_and(|e| e.raw_os_error() == Some(EACCES)) && fs::metadata(path.join(".")).is_ok()
+}
+
 /// access(2) with W_OK: asks the kernel, changes nothing.
 fn access_write(path: &Path) -> std::io::Result<()> {
+    may(path, W_OK)
+}
+
+fn may(path: &Path, mode: i32) -> std::io::Result<()> {
     use std::os::unix::ffi::OsStrExt;
     let c = std::ffi::CString::new(path.as_os_str().as_bytes())
         .map_err(|_| std::io::Error::new(ErrorKind::InvalidInput, "path holds a NUL byte"))?;
     // SAFETY: `c` is a NUL-terminated string that outlives the call.
-    if unsafe { access(c.as_ptr(), W_OK) } == 0 { Ok(()) } else { Err(std::io::Error::last_os_error()) }
+    if unsafe { access(c.as_ptr(), mode) } == 0 { Ok(()) } else { Err(std::io::Error::last_os_error()) }
 }
 
 pub struct Location {

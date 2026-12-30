@@ -95,6 +95,25 @@ fn two_servers_on_one_port_number_are_both_asked() {
     }
 }
 
+#[test]
+fn accepting_one_server_does_not_accept_another_on_the_same_port() {
+    let _turn = turn();
+    if TcpListener::bind("[::1]:0").is_err() {
+        eprintln!("SKIPPED: no IPv6 loopback");
+        return;
+    }
+    let dir = scratch("twins");
+    let Some(one) = redis(&dir, &[]) else { return };
+    let _other = redis_at(&dir, "::1", one.1, &[]).unwrap();
+    let accepted = format!("tcp://127.0.0.1:{}", one.1);
+    let out = Command::new(env!("CARGO_BIN_EXE_glassbox")).args(["workload", "--json", "--allow", &accepted, "--home"]).arg(&dir).output().unwrap();
+    let json = String::from_utf8(out.stdout).unwrap();
+    assert_eq!(out.status.code(), Some(1));
+    for (path, allowed) in [(accepted, true), (format!("tcp://[::1]:{}", one.1), false)] {
+        assert!(json.contains(&format!("\"path\":\"{path}\",\"allowed\":{allowed}")), "want {path} {allowed} in {json}");
+    }
+}
+
 #[cfg(target_os = "macos")]
 #[test]
 fn ports_that_cannot_be_listed_are_an_error_and_not_an_all_clear() {

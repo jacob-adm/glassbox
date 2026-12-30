@@ -433,7 +433,8 @@ fn socket(path: &Path, own_too: bool, found: &mut Found) -> bool {
 /// Whether a path says that what it leads to is a secret: `/etc/app/db-password`, `/vault/secrets/db`,
 /// `/data/server.key`, not `/data/orders.db` or `/data/tokenizer.json`.
 fn path_says_secret(path: &Path) -> bool {
-    const SAYS: &[&str] = &["password", "passwd", "passphrase", "secret", "credential", "apikey", "privatekey", "accesskey", "encryptionkey", "signingkey", "masterkey", "sessionkey", "jwtkey", "certkey"];
+    const SAYS: &[&str] = &["password", "passwd", "passphrase", "secret", "credential"];
+    const NAMED_KEYS: &[&str] = &["apikey", "privatekey", "accesskey", "encryptionkey", "signingkey", "masterkey", "sessionkey", "jwtkey", "certkey"];
     const WORDS: &[&str] = &["tokens", "accesstokens", "creds", "pass", "dbpass", "pwd", "pw", "kubeconfig", "keytab"];
     const CODE: &[&str] = &["py", "pyc", "pyi", "js", "mjs", "cjs", "ts", "tsx", "jsx", "css", "scss", "html", "map", "svg", "png", "so", "rb", "php", "go", "java", "class", "rs", "h"];
     const KEYS: &[&str] = &["key", "p12", "pfx", "pkcs12", "jks", "bks", "keystore", "kdbx", "ppk"];
@@ -455,22 +456,26 @@ fn path_says_secret(path: &Path) -> bool {
     if file.rsplit_once('.').is_some_and(|(_, e)| CODE.contains(&e)) || model || text == "/tmp/passwd" {
         return false;
     }
-    if !folder.split('/').any(|f| PACKAGES.contains(&f)) && folder.split('/').any(|f| ["secret", "credential", "password"].iter().any(|w| f.contains(w)) || f == "tokens" || f == "token") {
+    let says = |folder: &str| {
+        let folder = split(folder).concat();
+        SAYS.iter().chain(NAMED_KEYS).any(|w| folder.contains(w)) || folder == "token" || WORDS.contains(&folder.as_str())
+    };
+    if !folder.split('/').any(|f| PACKAGES.contains(&f)) && folder.split('/').any(says) {
         return true;
     }
     let joined = words.concat();
     let stem = split(file.trim_start_matches('.').split('.').next().unwrap_or_default());
     let example = has(&["example", "sample", "template"]);
-    // `public.key` and `jwt.pub.key`, not `public-api.key`; and `cache-key`, which is a name.
-    let open = ends(&[".pub"]) || has(&["truststore", "cache", "sort", "primary", "foreign", "partition"]) || words.windows(2).any(|w| (w[0] == "public" || w[0] == "pub") && w[1] == "key");
+    // `public.key` and `jwt.pub.key`, not `public-api.key`.
+    let open = ends(&[".pub"]) || has(&["truststore"]) || ends(&[".pem"]) && has(&["public", "pub"]) || words.windows(2).any(|w| (w[0] == "public" || w[0] == "pub") && w[1] == "key");
     let key = file.split('.').skip(1).any(|e| KEYS.contains(&e))
-        || stem.last().is_some_and(|w| w == "key")
+        || stem.last().is_some_and(|w| w == "key") && !has(&["cache", "sort", "primary", "foreign", "partition"])
         || SSH.iter().any(|k| file.starts_with(&format!("id_{k}")) || file.ends_with(&format!("_{k}")))
-        || file.ends_with(".pem") && !file.contains("cert") && !file.contains("root") && !has(&["ca", "chain", "fullchain", "bundle", "dhparam", "dhparams", "public", "pub"]);
+        || file.ends_with(".pem") && !file.contains("cert") && !file.contains("root") && !has(&["ca", "chain", "fullchain", "bundle", "dhparam", "dhparams"]);
     SAYS.iter().any(|w| joined.contains(w))
         || has(WORDS)
         || words.iter().any(|w| w.ends_with("token"))
-        || key && !open
+        || !open && (key || NAMED_KEYS.iter().any(|w| joined.contains(w)))
         || !example && (file == ".env" || file.starts_with(".env.") || file.ends_with(".env"))
 }
 
@@ -724,10 +729,10 @@ mod tests {
 
     #[test]
     fn a_path_says_secret_or_does_not() {
-        for path in ["/etc/app/db-password", "/vault/secrets/db", "/data/server.key", "/x/ca-key.pem", "/x/replica-key.pem", "/x/server-cert-key.pem", "/x/privkey.pem", "/x/replica.pem", "/x/creds.json", "/x/githubtoken", "/x/key", "/x/public-api.key", "/x/server-certkey.pem", "/x/accessToken", "/x/encryptionKey", "/x/service_account.json", "/x/public_api_token", "/x/postgres_pw", "/x/id_ed25519_sk", "/x/deploy_rsa", "/x/.env.production", "/x/prod.env", "/x/.kube/config", "/x/.docker/config.json", "/x/sa-key.json", "/x/.azure/accessTokens.json", "/x/.my.cnf", "/x/krb5.keytab", "/x/sops/age/keys.txt", "/x/signing_key", "/x/server.key.bak", "/x/db_pwd", "/vault/secrets/app.js", "/x/.env", "/x/api_token", "/root/.ssh/id_ed25519"] {
+        for path in ["/etc/app/db-password", "/vault/secrets/db", "/data/server.key", "/x/ca-key.pem", "/x/replica-key.pem", "/x/server-cert-key.pem", "/x/privkey.pem", "/x/replica.pem", "/d/primary.key", "/d/cache-server.key", "/d/db-primary.pem", "/d/api-key/current", "/d/private_key/current", "/d/kubeconfig/current", "/d/creds/current", "/d/pass/current", "/d/passwords/current", "/d/token/current", "/x/creds.json", "/x/githubtoken", "/x/key", "/x/public-api.key", "/x/server-certkey.pem", "/x/accessToken", "/x/encryptionKey", "/x/service_account.json", "/x/public_api_token", "/x/postgres_pw", "/x/id_ed25519_sk", "/x/deploy_rsa", "/x/.env.production", "/x/prod.env", "/x/.kube/config", "/x/.docker/config.json", "/x/sa-key.json", "/x/.azure/accessTokens.json", "/x/.my.cnf", "/x/krb5.keytab", "/x/sops/age/keys.txt", "/x/signing_key", "/x/server.key.bak", "/x/db_pwd", "/vault/secrets/app.js", "/x/.env", "/x/api_token", "/root/.ssh/id_ed25519"] {
             assert!(path_says_secret(Path::new(path)), "{path}");
         }
-        for path in ["/data/orders.db", "/data/tokenizer.json", "/x/ca.pem", "/x/ca-cert.pem", "/x/fullchain.pem", "/x/cert.pem", "/data/keys.db", "/app/node_modules/js-tokens/index.js", "/app/node_modules/js-tokens/README.md", "/app/node_modules/password-prompt/README.md", "/app/tokens/x.py", "/x/cache-key", "/x/sort_key.json", "/x/public_key.pem", "/m/special_tokens_map.json", "/m/added_tokens.json", "/tmp/passwd", "/x/secrets.cpython-312.pyc", "/x/tokens.css", "/x/truststore.jks", "/x/dhparam.pem", "/x/isrgrootx1.pem", "/x/global-bundle.pem", "/x/public.key", "/x/jwt.pub.key", "/x/.env.example", "/data/compass", "/x/id_ed25519.pub"] {
+        for path in ["/data/orders.db", "/data/tokenizer.json", "/x/ca.pem", "/x/ca-cert.pem", "/x/fullchain.pem", "/x/cert.pem", "/data/keys.db", "/d/signing-key.pub", "/d/jwt-key.pub", "/d/public-signing-key.pem", "/app/node_modules/js-tokens/index.js", "/app/node_modules/js-tokens/README.md", "/app/node_modules/password-prompt/README.md", "/app/tokens/x.py", "/x/cache-key", "/x/sort_key.json", "/x/public_key.pem", "/m/special_tokens_map.json", "/m/added_tokens.json", "/tmp/passwd", "/x/secrets.cpython-312.pyc", "/x/tokens.css", "/x/truststore.jks", "/x/dhparam.pem", "/x/isrgrootx1.pem", "/x/global-bundle.pem", "/x/public.key", "/x/jwt.pub.key", "/x/.env.example", "/data/compass", "/x/id_ed25519.pub"] {
             assert!(!path_says_secret(Path::new(path)), "{path}");
         }
     }

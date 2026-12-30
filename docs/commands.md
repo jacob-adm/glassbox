@@ -399,6 +399,7 @@ connected at once; nc saw the same without glassbox. A finding there is a connec
   IPv6 address count as the same server.
 - A secret is recognised by its variable's name or by its shape. One with neither, and one in a file that no
   variable names, is missed.
+- A mounted folder is searched three folders deep, and the folders for secrets, such as `/run/secrets`, five.
 - Of more than 20 secrets in one folder, 20 are listed, and the folder is a finding of its own. `--allow` with the folder
   accepts those that are not listed.
 - Whether a writable folder in memory is the container's own or shared, as with `-v /dev/shm:/x`, is not known; a note

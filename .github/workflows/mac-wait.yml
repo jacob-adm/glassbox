@@ -1,0 +1,18 @@
+# Temporary: compares how long jobs wait for macos-15 and macos-26. Removed before this is merged.
+name: mac-wait
+on:
+  push:
+    branches: ["feature/*mac*"]
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.event.repository.visibility == 'public'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sw_vers && cargo --version && cargo test --locked

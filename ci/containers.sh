@@ -116,8 +116,8 @@ memory() { # COMMAND: run it and then glassbox in a container with writable fold
     expect "any file in a read-only folder in memory fails" 1 "$code" "/etc/app/value can be read" "$out"
 ) &
 (
-    code=0; out=$(docker run --rm --network none -v "$gb:/gb:ro" --tmpfs /etc/app --entrypoint sh "$image" -c 'for i in $(seq 10 40); do echo x >/etc/app/$i-password; done; echo x >/etc/app/ca-key.pem; /gb workload --allow /gb' 2>&1) || code=$?
-    expect "more secrets in memory than are listed fails, and says so" 1 "$code" "/etc/app holds more than 20 secrets" "$out"
+    code=0; out=$(docker run --rm --network none -v "$gb:/gb:ro" --tmpfs /etc/app --entrypoint sh "$image" -c 'for i in $(seq 10 40); do echo x >/etc/app/$i-password; done; /gb workload --allow /gb $(for i in $(seq 10 29); do echo --allow /etc/app/$i-password; done)' 2>&1) || code=$?
+    expect "accepting the listed secrets does not accept the rest" 1 "$code" "/etc/app holds more than 20 secrets" "$out"
 ) &
 (
     peer=glassbox-peer-$$

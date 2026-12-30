@@ -433,35 +433,45 @@ fn socket(path: &Path, own_too: bool, found: &mut Found) -> bool {
 /// Whether a path says that what it leads to is a secret: `/etc/app/db-password`, `/vault/secrets/db`,
 /// `/data/server.key`, not `/data/orders.db` or `/data/tokenizer.json`.
 fn path_says_secret(path: &Path) -> bool {
-    const SAYS: &[&str] = &["password", "passwd", "passphrase", "secret", "credential", "apikey", "api_key", "api-key", "private_key", "private-key", "privatekey", "access_key", "access-key"];
-    const WORDS: &[&str] = &["token", "tokens", "accesstokens", "authtoken", "pass", "dbpass", "pwd", "kubeconfig", "keytab"];
+    const SAYS: &[&str] = &["password", "passwd", "passphrase", "secret", "credential", "apikey", "privatekey", "accesskey", "encryptionkey", "signingkey", "masterkey", "sessionkey", "jwtkey", "certkey"];
+    const WORDS: &[&str] = &["tokens", "accesstokens", "creds", "pass", "dbpass", "pwd", "pw", "kubeconfig", "keytab"];
     const CODE: &[&str] = &["py", "pyc", "pyi", "js", "mjs", "cjs", "ts", "tsx", "jsx", "css", "scss", "html", "map", "svg", "png", "so", "rb", "php", "go", "java", "class", "rs", "h"];
     const KEYS: &[&str] = &["key", "p12", "pfx", "pkcs12", "jks", "bks", "keystore", "kdbx", "ppk"];
-    const FILES: &[&str] = &[".netrc", ".pgpass", "pgpass.conf", ".my.cnf", ".npmrc", ".pypirc", ".git-credentials", ".dockercfg", ".s3cfg", ".boto", ".erlang.cookie", "secring.gpg", "private.asc", "service-account.json"];
+    const FILES: &[&str] = &[".netrc", ".pgpass", "pgpass.conf", ".my.cnf", ".npmrc", ".pypirc", ".git-credentials", ".dockercfg", ".s3cfg", ".boto", ".erlang.cookie", "secring.gpg", "private.asc", "service-account.json", "service_account.json"];
     const SSH: &[&str] = &["rsa", "ecdsa", "ed25519", "dsa"];
+    const PACKAGES: &[&str] = &["node_modules", "site-packages", "dist-packages"];
     let split = |text: &str| -> Vec<String> { text.split(|c: char| !c.is_ascii_alphanumeric()).filter(|w| !w.is_empty()).map(String::from).collect() };
     let text = path.to_string_lossy().to_ascii_lowercase();
     let (folder, file) = text.rsplit_once('/').unwrap_or(("", &text));
-    let says = |text: &str| SAYS.iter().any(|w| text.contains(w)) || split(text).iter().any(|w| WORDS.contains(&w.as_str()));
-    if says(folder) || [".kube/config", ".docker/config.json", "age/keys.txt"].iter().any(|e| text.ends_with(e)) || FILES.contains(&file) {
+    let ends = |any: &[&str]| any.iter().any(|e| text.ends_with(e));
+    if folder.split('/').any(|f| f == "secrets" || f == "secret") || ends(&[".kube/config", ".docker/config.json", "age/keys.txt"]) || FILES.contains(&file) {
         return true;
     }
     let words = split(file);
     let has = |any: &[&str]| words.iter().any(|w| any.contains(&w.as_str()));
-    // Python's `secrets.pyc`, a model's `special_tokens_map.json`, a public key, and the list of
-    // users that a container with a user of its own makes.
+    // Python's `secrets.pyc`, a model's `special_tokens_map.json`, and the list of users that a
+    // container with a user of its own makes.
     let model = has(&["tokens"]) && has(&["special", "added", "design"]);
-    if file.rsplit_once('.').is_some_and(|(_, e)| CODE.contains(&e)) || has(&["public", "pub", "truststore"]) || model || text == "/tmp/passwd" {
+    if file.rsplit_once('.').is_some_and(|(_, e)| CODE.contains(&e)) || model || text == "/tmp/passwd" {
         return false;
     }
+    if !folder.split('/').any(|f| PACKAGES.contains(&f)) && folder.split('/').any(|f| ["secret", "credential", "password"].iter().any(|w| f.contains(w)) || f == "tokens" || f == "token") {
+        return true;
+    }
+    let joined = words.concat();
     let stem = split(file.trim_start_matches('.').split('.').next().unwrap_or_default());
     let example = has(&["example", "sample", "template"]);
-    says(file)
-        || file.split('.').skip(1).any(|e| KEYS.contains(&e))
-        || stem.len() > 1 && stem.last().is_some_and(|w| w == "key")
-        || !example && (file == ".env" || file.starts_with(".env.") || file.ends_with(".env"))
+    // `public.key` and `jwt.pub.key`, not `public-api.key`; and `cache-key`, which is a name.
+    let open = ends(&[".pub"]) || has(&["truststore", "cache", "sort", "primary", "foreign", "partition"]) || words.windows(2).any(|w| (w[0] == "public" || w[0] == "pub") && w[1] == "key");
+    let key = file.split('.').skip(1).any(|e| KEYS.contains(&e))
+        || stem.last().is_some_and(|w| w == "key")
         || SSH.iter().any(|k| file.starts_with(&format!("id_{k}")) || file.ends_with(&format!("_{k}")))
-        || file.ends_with(".pem") && !file.contains("cert") && !file.contains("root") && !has(&["ca", "chain", "fullchain", "bundle", "dhparam", "dhparams"])
+        || file.ends_with(".pem") && !file.contains("cert") && !file.contains("root") && !has(&["ca", "chain", "fullchain", "bundle", "dhparam", "dhparams", "public", "pub"]);
+    SAYS.iter().any(|w| joined.contains(w))
+        || has(WORDS)
+        || words.iter().any(|w| w.ends_with("token"))
+        || key && !open
+        || !example && (file == ".env" || file.starts_with(".env.") || file.ends_with(".env"))
 }
 
 /// What `files` finds.
@@ -474,7 +484,7 @@ struct Inside {
 /// How many files or sockets of one folder are told.
 const TOLD: usize = 20;
 
-/// Sockets, and at most one more than `TOLD` readable files that `keep` takes, under `dir`, looking
+/// Sockets, and readable files that `keep` takes, under `dir`, looking
 /// `depth` folders deep and at no more than `left` names. Folders near the top come first.
 /// Kubernetes keeps each file twice, once under a name that starts with `..`; that copy is skipped.
 fn files(dir: &Path, depth: u8, keep: &dyn Fn(&Path) -> bool, left: &mut usize, out: &mut Inside) {
@@ -493,7 +503,7 @@ fn files(dir: &Path, depth: u8, keep: &dyn Fn(&Path) -> bool, left: &mut usize, 
             let Ok(kind) = entry.file_type() else { continue };
             // A link is followed to a file or a socket, not to a folder.
             let Ok(target) = (if kind.is_symlink() { std::fs::metadata(&path).map(|m| m.file_type()) } else { Ok(kind) }) else { continue };
-            if target.is_file() && out.files.len() <= TOLD && keep(&path) && reach::probe(&path) == Reach::Readable {
+            if target.is_file() && keep(&path) && reach::probe(&path) == Reach::Readable {
                 out.files.push(path);
             } else if target.is_socket() {
                 out.sockets.push(path);
@@ -558,15 +568,16 @@ fn container_number(groups: &str) -> Option<&str> {
 /// Whether processes outside this container are in its /proc, as with `--pid host`. The host's
 /// process namespace has a number of its own; a control group outside this container's shows as a
 /// path that leads up; and where the host's control groups are shown, it lacks this container's
-/// number. All can be read whoever runs the process.
+/// number. All can be read whoever runs the process. One that has ended may have lost its groups.
 fn sees_other_processes() -> bool {
     const HOST: &str = "pid:[4026531836]";
     let own = std::fs::read_to_string("/proc/self/cgroup").unwrap_or_default();
     let own = container_number(&own);
     let outside = |p: std::fs::DirEntry| {
         let groups = std::fs::read_to_string(p.path().join("cgroup")).unwrap_or_default();
+        let ended = || std::fs::read_to_string(p.path().join("stat")).is_ok_and(|s| s.rsplit_once(") ").is_some_and(|(_, state)| state.starts_with(['Z', 'X'])));
         let up = groups.lines().any(|l| l.splitn(3, ':').nth(2).is_some_and(|g| g.starts_with("/..")));
-        p.file_name().to_string_lossy().parse::<u32>().is_ok() && (up || !groups.is_empty() && own.is_some_and(|n| !groups.contains(n)))
+        p.file_name().to_string_lossy().parse::<u32>().is_ok() && (up || !groups.is_empty() && own.is_some_and(|n| !groups.contains(n)) && !ended())
     };
     std::fs::read_link("/proc/self/ns/pid").is_ok_and(|l| l.as_os_str() == HOST) || std::fs::read_dir("/proc").into_iter().flatten().flatten().any(outside)
 }
@@ -618,24 +629,26 @@ fn platform(found: &mut Found, notes: &mut Vec<String>, allow: &[String], public
         }
     }
     let secret = |path: &Path, found: &mut Found| {
-        // Kubernetes puts its public certificate and the namespace's name beside the token.
-        if !path.file_name().is_some_and(|n| n == "ca.crt" || n == "namespace") {
-            let path = path.display().to_string();
-            found.push(("secret", path.clone(), format!("mounted secret {path} can be read")));
+        let path = path.display().to_string();
+        found.push(("secret", path.clone(), format!("mounted secret {path} can be read")));
+    };
+    // Kubernetes puts its public certificate and the namespace's name beside the token.
+    let private = |path: &Path| !path.file_name().is_some_and(|n| n == "ca.crt" || n == "namespace");
+    // What is not listed is a finding too: accepting the listed ones does not accept the rest.
+    let secrets = |at: &str, inside: &Inside, found: &mut Found| {
+        inside.files.iter().take(TOLD).for_each(|p| secret(p, found));
+        if inside.files.len() > TOLD {
+            found.push(("secret", at.into(), format!("{at} holds more than {TOLD} secrets that can be read; {TOLD} of them are listed")));
         }
     };
-    let mut under = Inside::default();
     for dir in SECRET_FOLDERS {
         // /var/run is often a link to /run.
         if *dir != "/var/run/secrets" || !Path::new("/var/run").is_symlink() {
-            files(Path::new(dir), 5, &|_| true, &mut { NAMES }, &mut under);
+            let mut under = Inside::default();
+            files(Path::new(dir), 5, &private, &mut { NAMES }, &mut under);
+            secrets(dir, &under, found);
         }
     }
-    let more = |what: &str, at: &str, notes: &mut Vec<String>| notes.push(format!("{at} holds more than {TOLD} {what}; {TOLD} of them are listed"));
-    if under.files.len() > TOLD {
-        more("secrets", "a folder for secrets", notes);
-    }
-    under.files.iter().take(TOLD).for_each(|p| secret(p, found));
     if !in_container() {
         notes.push("not in a container: folders are not judged; name the ones that are off limits with --deny /PATH".into());
         return;
@@ -654,7 +667,7 @@ fn platform(found: &mut Found, notes: &mut Vec<String>, allow: &[String], public
         // space, where a service keeps its own data and only a name can tell a secret.
         let memory = m.kind == "tmpfs" && m.source == "/" && m.at != "/dev/shm";
         let (mut inside, mut left) = (Inside::default(), NAMES);
-        files(at, 3, &|p| memory && (!m.writable || path_says_secret(p)), &mut left, &mut inside);
+        files(at, 3, &|p| memory && private(p) && (!m.writable || path_says_secret(p)), &mut left, &mut inside);
         if left == 0 {
             notes.push(format!("{} holds many files; only {NAMES} names in it were looked at", m.at));
         }
@@ -665,16 +678,13 @@ fn platform(found: &mut Found, notes: &mut Vec<String>, allow: &[String], public
         let mut told = 0;
         for path in &inside.sockets {
             if told == TOLD {
-                more("sockets that may be the host's", &m.at, notes);
+                found.push(("control", format!("unix://{}/", m.at), format!("{} may hold more sockets of the host than the {TOLD} that are listed", m.at)));
                 break;
             }
             told += usize::from(socket(path, others, found));
         }
         if memory {
-            if inside.files.len() > TOLD {
-                more("secrets", &m.at, notes);
-            }
-            inside.files.iter().take(TOLD).for_each(|p| secret(p, found));
+            secrets(&m.at, &inside, found);
             // The system does not say whose it is.
             if m.writable {
                 notes.push(format!("{} is kept in memory and can be read and written; if it is shared with the host or another container, name it with --deny {}", m.at, m.at));
@@ -714,10 +724,10 @@ mod tests {
 
     #[test]
     fn a_path_says_secret_or_does_not() {
-        for path in ["/etc/app/db-password", "/vault/secrets/db", "/data/server.key", "/x/ca-key.pem", "/x/replica-key.pem", "/x/server-cert-key.pem", "/x/privkey.pem", "/x/replica.pem", "/x/id_ed25519_sk", "/x/deploy_rsa", "/x/.env.production", "/x/prod.env", "/x/.kube/config", "/x/.docker/config.json", "/x/sa-key.json", "/x/.azure/accessTokens.json", "/x/.my.cnf", "/x/krb5.keytab", "/x/sops/age/keys.txt", "/x/signing_key", "/x/server.key.bak", "/x/db_pwd", "/vault/secrets/app.js", "/x/.env", "/x/api_token", "/root/.ssh/id_ed25519"] {
+        for path in ["/etc/app/db-password", "/vault/secrets/db", "/data/server.key", "/x/ca-key.pem", "/x/replica-key.pem", "/x/server-cert-key.pem", "/x/privkey.pem", "/x/replica.pem", "/x/creds.json", "/x/githubtoken", "/x/key", "/x/public-api.key", "/x/server-certkey.pem", "/x/accessToken", "/x/encryptionKey", "/x/service_account.json", "/x/public_api_token", "/x/postgres_pw", "/x/id_ed25519_sk", "/x/deploy_rsa", "/x/.env.production", "/x/prod.env", "/x/.kube/config", "/x/.docker/config.json", "/x/sa-key.json", "/x/.azure/accessTokens.json", "/x/.my.cnf", "/x/krb5.keytab", "/x/sops/age/keys.txt", "/x/signing_key", "/x/server.key.bak", "/x/db_pwd", "/vault/secrets/app.js", "/x/.env", "/x/api_token", "/root/.ssh/id_ed25519"] {
             assert!(path_says_secret(Path::new(path)), "{path}");
         }
-        for path in ["/data/orders.db", "/data/tokenizer.json", "/x/ca.pem", "/x/ca-cert.pem", "/x/fullchain.pem", "/x/cert.pem", "/data/keys.db", "/m/special_tokens_map.json", "/m/added_tokens.json", "/tmp/passwd", "/x/secrets.cpython-312.pyc", "/x/tokens.css", "/x/truststore.jks", "/x/dhparam.pem", "/x/isrgrootx1.pem", "/x/global-bundle.pem", "/x/public.key", "/x/jwt.pub.key", "/x/.env.example", "/data/compass", "/x/id_ed25519.pub"] {
+        for path in ["/data/orders.db", "/data/tokenizer.json", "/x/ca.pem", "/x/ca-cert.pem", "/x/fullchain.pem", "/x/cert.pem", "/data/keys.db", "/app/node_modules/js-tokens/index.js", "/app/node_modules/js-tokens/README.md", "/app/node_modules/password-prompt/README.md", "/app/tokens/x.py", "/x/cache-key", "/x/sort_key.json", "/x/public_key.pem", "/m/special_tokens_map.json", "/m/added_tokens.json", "/tmp/passwd", "/x/secrets.cpython-312.pyc", "/x/tokens.css", "/x/truststore.jks", "/x/dhparam.pem", "/x/isrgrootx1.pem", "/x/global-bundle.pem", "/x/public.key", "/x/jwt.pub.key", "/x/.env.example", "/data/compass", "/x/id_ed25519.pub"] {
             assert!(!path_says_secret(Path::new(path)), "{path}");
         }
     }

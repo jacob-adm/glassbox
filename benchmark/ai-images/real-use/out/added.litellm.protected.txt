@@ -1,0 +1,1 @@
+added: -v ./litellm.yaml:/config.yaml:ro -e CONFIG_FILE_PATH=/config.yaml

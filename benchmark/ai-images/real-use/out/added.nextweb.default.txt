@@ -1,0 +1,1 @@
+added: -e BASE_URL=http://s29-ollama-protected:11434 -e OPENAI_API_KEY=none -e CODE=KEY

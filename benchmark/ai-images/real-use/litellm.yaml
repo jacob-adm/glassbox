@@ -1,0 +1,3 @@
+model_list:
+  - model_name: small
+    litellm_params: {model: ollama_chat/small, api_base: "http://s29-ollama-protected:11434"}

@@ -22,9 +22,9 @@ The two left in the first row are Neo4j and LocalAI, which start programs from a
 those 28 apps still start. The options limit the damage and do not stop the break-in. A login is still
 needed, in front of the app where it has none, as with Ollama.
 
-**What the settings cost:** 14 of the 28 apps passed a real task, such as storing two vectors and finding the
-nearest. The other 14 got only a basic check. The commands keep data in memory, so it is lost when the
-container stops.
+**What the settings cost:** all 28 apps passed one real task each, without and with the settings, such as storing
+two vectors and finding the nearest, or answering a question. Other features were not tested. The commands keep
+data in memory, so it is lost when the container stops.
 
 **Not counted:** Flowise did not start either way. faster-whisper started as it comes, but not with the settings.
 
@@ -44,6 +44,12 @@ Each of the thirty was started twice, as it comes and with the settings, on a ne
 glassbox 0.12.2 (`workload --public`) then ran inside, as the user that owns the app's port. A second script
 gave the app a task.
 
+At first 14 apps got only a basic check, such as opening the start page. A second round, with a
+[plan](../benchmark/ai-images/real-use/PLAN.md) written before the first run, gave them a real task. It also
+repeated Weaviate and Open WebUI, whose first task was too small. These 16 ran with internet access, because apps
+such as Ollama download their model first. No command had to change. Some tasks needed options on top of the
+command, such as the address of a small model in Ollama. The dataset's `added_for_test` column shows them.
+
 Everything is in [`benchmark/ai-images`](../benchmark/ai-images):
 
 | File | What it is |
@@ -53,6 +59,7 @@ Everything is in [`benchmark/ai-images`](../benchmark/ai-images):
 | `measured/` | the 60 raw results, complete |
 | `build.py`, `check.py` | make the dataset's tables, and compare the tables and the page with the raw results |
 | `try.sh` | runs a command of the dataset exactly as it is printed |
+| `real-use/` | the plan, scripts and results of the second round |
 | `first-ten/` | the plan, result, scripts and output of the first ten |
 
 ## Check it without Docker
@@ -82,6 +89,24 @@ sh try.sh /tmp/ai-image-settings qdrant 10
 - Most images are named by a tag such as `latest`, so you may get a newer version. The dataset has the exact one.
 - The containers, networks and volumes are removed afterwards. The images stay.
 
+To repeat a task of the second round, in `benchmark/ai-images/real-use`:
+
+```sh
+export DATASET=/tmp/ai-image-settings KEY=$(openssl rand -hex 16)
+python3 start.py weaviate protected
+docker run --rm --network s29 -v "$PWD:/w:ro" python:3.12.11-slim python3 -B /w/task4.py weaviate s29-weaviate-protected "$KEY"
+docker rm -fv s29-weaviate-protected && docker network rm s29
+```
+
+- Wait until the app is up before the third line. `default` instead of `protected` starts the image as it comes.
+- The options after `added:` in `out/added.NAME.MODE.txt` go at the end of the `start.py` line. `start.py` writes that
+  file again.
+- Tasks that need a model need `start.py ollama protected` and `model.sh s29-ollama-protected` first.
+- `ask.sh` asks Ollama, LiteLLM and NextChat. `task2.py` is for speaches and Pipelines, `task3.py` for AnythingLLM and
+  Label Studio, `task4.py` for n8n, promptfoo, SearXNG, Weaviate and Open WebUI, and `localai.py` for LocalAI.
+- `browser.py` uses LobeChat and code-server in a browser, and `marimo.sh` does so for marimo.
+- For speaches, record "The quick brown fox jumps over the lazy dog" as `sentence.wav`. My recording is not included.
+
 ## What the testing corrected
 
 - The first process of a container can be a starter that runs as root. The figures use the user that owns the
@@ -93,11 +118,15 @@ sh try.sh /tmp/ai-image-settings qdrant 10
   WebUI's search model, and gave three apps no folder for models or notebooks. A review found it, and six images
   were measured again.
 
+- In the second round, n8n, promptfoo and marimo were first tested by a command inside the container. That does not
+  use the running app, so they were tested again through their own web servers. Only those results count.
+- LocalAI needs its folder for programs: with `noexec` there it fails with "permission denied".
+
 ## What it does not show
 
 - How often such apps are broken into, or how someone gets in.
 - Whether every feature of an app works with the settings.
-- How the images behave on x86-64, with internet access, with a volume, or in another version.
+- How the images behave on x86-64, with a volume, or in another version.
 - Folders outside the home and working folders, `/tmp`, `/var/tmp`, `/dev/shm` and mounted folders.
 
 All 28 printed commands worked when I ran them with `try.sh`. That output was not kept.

@@ -1,0 +1,1 @@
+added: -e OLLAMA_BASE_URL=http://s29-ollama-protected:11434

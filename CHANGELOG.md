@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `reach --services` lists known local services (Phoenix, InfluxDB, RabbitMQ, Ollama, Grafana,
+  Prometheus, Loki, Redis, MQTT) and Docker sockets that answer without a login. The result comes
+  from one read-only request, not from an open port or a page that loads. `--service-host HOST` tries
+  another machine. Without the option, `reach` opens no connection and reports as before.
+
 ## 0.11.0 - 2026-12-24
 
 - Security: `watch` runs no command that a watched repository names. `git status` ran the

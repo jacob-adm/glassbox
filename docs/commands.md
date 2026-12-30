@@ -4,6 +4,7 @@
 
 ```
 glassbox reach [--json | --audit-json] [--strict] [--since FILE] [--home DIR]
+               [--services [--service-host HOST]...]
 ```
 
 Reports what a process started like this one could read, and which persistence points it could
@@ -17,6 +18,8 @@ it inside an agent's sandbox to see what the sandbox leaves open.
 | `--strict` | Exit 1 if any sensitive location is `readable` or `partly-readable`, or any persistence point is `writable` or `creatable` |
 | `--since FILE` | Compare with an earlier `reach --json` report in `FILE` |
 | `--home DIR` | Resolve locations under `DIR` instead of `$HOME` |
+| `--services` | Also list known services and Docker sockets that answer without a login (see [Services](#services)); with `--strict`, exit 1 if any does |
+| `--service-host HOST` | With `--services`: also try `HOST`; repeatable |
 
 ### What it does to each location
 
@@ -207,8 +210,62 @@ writable, or missing and creatable, counts towards `--strict`. Reading them is n
 A repository's own git hooks and agent configs are not checked by `reach`, which audits the home
 directory; `persist --repo DIR` watches them.
 
+### Services
+
+`reach --services` also lists the services a process on this machine can use without a login. It is
+off by default because it opens network connections; without it, `reach` opens none.
+
+```
+  LOGIN                LISTENS ON         SERVICE               ADDRESS
+! open                 this machine       Phoenix               tcp://127.0.0.1:6006
+  login-required       this machine       InfluxDB              tcp://127.0.0.1:8086
+```
+
+| Result | Meaning |
+|---|---|
+| `open` | It answered a request that needs a login wherever logins are on. Counts towards `--strict` |
+| `login-required` | It asked for a login, or refused this caller |
+| `unknown` | It was recognised, but its reply shows neither |
+
+Each listening TCP port is sent one `GET /`. A port that closes without a reply is sent one Redis
+`PING`. Port 1883 is sent an MQTT connect and disconnect instead, and port 9100 (raw printing) is
+left alone. A recognised service is then sent one read-only request, and Grafana and Loki one more
+before it to confirm what they are. The result comes from that reply, not from a page having loaded:
+a login page loads too. No credential is sent, and nothing a service returned is printed or kept.
+
+| Service | Request that decides |
+|---|---|
+| Phoenix | `GET /v1/projects?limit=1` |
+| InfluxDB 2 | `GET /api/v2/buckets?limit=1` |
+| RabbitMQ management | `GET /api/overview` |
+| Ollama | `GET /api/tags` |
+| Grafana | `GET /api/search?limit=1` |
+| Prometheus | `GET /api/v1/status/buildinfo` |
+| Loki | `GET /loki/api/v1/labels` |
+| Docker API, on a port, `/var/run/docker.sock` or `~/.docker/run/docker.sock` | `GET /version` |
+| Redis | `PING` |
+| MQTT broker | `CONNECT` without a user name |
+
+`--service-host HOST` also tries the default ports of these services on `HOST`, for example a
+container's host or a neighbouring server. Use it only on machines you may test.
+
+With `--json`, the report also has `services`, each
+`{"service":"Phoenix","path":"tcp://127.0.0.1:6006","access":"open","network":false}`, and
+`unidentified_ports`. `network` is true when the port is bound beyond the loopback address, and
+`null` with `--service-host`. With `--audit-json`, each service is a finding with the rule
+`glassbox.reach.service.RESULT`: `high` for `open`, `info` for the others. `--since` does not
+compare services.
+
 ### Limits
 
+- `--services` knows only the services above. Other ports are counted, and nothing is claimed about
+  them. MQTT is tried only on port 1883, HTTPS ports are not recognised, and a service behind a login
+  proxy may not be.
+- `--services` asks from this machine. A service that listens on the network can answer other
+  machines differently.
+- On macOS, `--services` sees the ports of this user's processes. In a container it sees the
+  container's own ports; name its host with `--service-host`.
+- `open` means one read was answered. It does not show what else the service allows.
 - Write access is checked only at persistence points. A missing one is judged by its nearest
   existing ancestor directory, so the limits on directories below apply to it too.
 - A file that cannot be opened for writing can still be replaced if its directory is writable

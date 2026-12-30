@@ -107,6 +107,23 @@ pub fn reach_write_finding(category: &str, path: &str, write: &str, record: Stri
     }
 }
 
+/// `reach --services`: a service open without a login is high; every other result is info.
+pub fn service_finding(name: &str, path: &str, access: &str, record: String) -> Finding {
+    let state = match access {
+        "open" => "answers without a login",
+        "login-required" => "asks for a login or refuses this caller",
+        _ => "was recognised, but its reply does not show whether it needs a login",
+    };
+    Finding {
+        rule: format!("glassbox.reach.service.{access}"),
+        severity: if access == "open" { "high" } else { "info" },
+        message: format!("{name} at {path} {state}"),
+        path: path.to_string(),
+        line: None,
+        record,
+    }
+}
+
 /// `persist --since`: an added or changed persistence point is high; a removed one is info.
 pub fn persist_finding(change: &str, category: &str, path: &str, record: String) -> Finding {
     let verb = match change {

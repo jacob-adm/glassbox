@@ -96,6 +96,7 @@ before it continues. Transcripts are read for structure only; their content is n
 | `glassbox reach --strict` | Exit 1 if any sensitive location is readable or any persistence point is writable or creatable |
 | `glassbox reach --audit-json` | One object in the audit result format shared with other audit tools: each location with a rule, severity, message and evidence; exits as `--strict` |
 | `glassbox reach --since FILE` | Compare with an earlier `reach --json` report, for example one taken outside a sandbox |
+| `glassbox reach --services` | Also list known local services and Docker sockets that answer without a login |
 | `glassbox reach --home DIR` | Audit `DIR` instead of `$HOME` |
 | `glassbox models` | List local models and how much of each is in the page cache |
 | `glassbox models --dir DIR` | Also search `DIR` for `.gguf` and `.safetensors` files |

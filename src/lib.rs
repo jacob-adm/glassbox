@@ -4,5 +4,6 @@ pub mod models;
 pub mod persist;
 pub mod reach;
 pub mod safe;
+pub mod services;
 pub mod sha256;
 pub mod watch;

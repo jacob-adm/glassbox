@@ -1,0 +1,36 @@
+name: worker-openings
+
+# Runs a released glassbox in a Kubernetes worker with ten known openings, on Linux x86-64 and ARM64.
+on:
+  push:
+    branches: [feature/HNET-1812-worker-openings]
+
+permissions:
+  contents: read
+
+jobs:
+  openings:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-24.04, target: x86_64-unknown-linux-gnu, sha: 17fe64d9c375c8ff7a7ea4d4fed9a7be639a119b64d5e520a4a8a946e8a41ec6, kind: amd64, net: kindnet}
+          - {os: ubuntu-24.04, target: x86_64-unknown-linux-gnu, sha: 17fe64d9c375c8ff7a7ea4d4fed9a7be639a119b64d5e520a4a8a946e8a41ec6, kind: amd64, net: calico}
+          - {os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu, sha: 49eace9abfbe8c1ae6a6f745fcbd9f356c58d2eb85f41e176ffa259c04ede08c, kind: arm64, net: kindnet}
+          - {os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu, sha: 49eace9abfbe8c1ae6a6f745fcbd9f356c58d2eb85f41e176ffa259c04ede08c, kind: arm64, net: calico}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Released glassbox 0.12.2
+        run: |
+          f=glassbox-0.12.2-${{ matrix.target }}.tar.gz
+          curl -fsSLO "https://github.com/jacob-adm/glassbox/releases/download/v0.12.2/$f"
+          echo "${{ matrix.sha }}  $f" | sha256sum -c -
+          mkdir gb && tar -xzf "$f" -C gb
+          command -v kind || { curl -fsSLo kind "https://github.com/kubernetes-sigs/kind/releases/download/v0.33.0/kind-linux-${{ matrix.kind }}"; chmod +x kind; sudo mv kind /usr/local/bin/; }
+          kind version; kubectl version --client; uname -m
+      - run: ci/worker-openings.sh "$(find gb -name glassbox -type f)" out ${{ matrix.net }}
+      - name: Results
+        if: ${{ !cancelled() }}
+        run: cd out && for f in facts.txt present.txt public.txt plain.txt; do echo "=== $f"; cat "$f"; done; for f in public.1 public.2 closed.1 closed.2; do echo "=== $f.json"; tr -d '\n' <"$f.json"; echo; done

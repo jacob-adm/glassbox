@@ -100,6 +100,29 @@ case_fails "disk of the host beside an accepted right" "the disk $disk can be re
     code=0; out=$(docker run --rm --privileged --network "$n-public" -v "$gb:/gb:ro" --entrypoint sh "$image" -c "mkdir /dev/hugepages; mount -t hugetlbfs none /dev/hugepages && grep -q /dev/hugepages /proc/self/mountinfo && echo mounted; /gb workload --allow /gb $cloud --allow admin --allow disks" 2>&1) || code=$?
     case $out in *mounted*) expect "large memory pages of its own pass" 0 "$code" "PASS" "$out" ;; esac
 ) &
+memory() { # COMMAND: run it and then glassbox in a container with writable folders in memory
+    docker run --rm --network none -v "$gb:/gb:ro" --tmpfs /data --tmpfs /etc/app --entrypoint sh "$image" -c "$1; /gb workload --allow /gb" 2>&1
+}
+(
+    code=0; out=$(memory 'mkdir -p /data/a; echo x >/data/orders.db; echo x >/data/a/tokenizer.json; echo x >/data/ca-cert.pem') || code=$?
+    expect "a service's own data in memory passes" 0 "$code" "PASS" "$out"
+) &
+(
+    code=0; out=$(memory 'for i in $(seq 10 60); do echo x >/etc/app/$i; done; echo x >/etc/app/server.key') || code=$?
+    expect "a secret beside many files in memory fails" 1 "$code" "/etc/app/server.key can be read" "$out"
+) &
+(
+    code=0; out=$(docker run --rm --network none --privileged -v "$gb:/gb:ro" --tmpfs /etc/app --entrypoint sh "$image" -c 'echo x >/etc/app/value && mount -o remount,ro /etc/app && /gb workload --allow /gb --allow admin --allow disks' 2>&1) || code=$?
+    expect "any file in a read-only folder in memory fails" 1 "$code" "/etc/app/value can be read" "$out"
+) &
+case_fails "Docker socket in the host's folder" "docker.sock accepts" -v /run:/hostrun "$image" workload --allow /gb --allow /hostrun &
+listen='import socket,subprocess,sys; s=socket.socket(socket.AF_UNIX); s.bind("/data/own.sock"); s.listen(8); sys.exit(subprocess.call(["/gb","workload","--allow","/gb"]))'
+for i in "$@"; do
+    case $i in python:*) (
+        code=0; out=$(docker run --rm --network none -v "$gb:/gb:ro" --tmpfs /data --entrypoint python3 "$i" -c "$listen" 2>&1) || code=$?
+        expect "a service's own socket in memory passes" 0 "$code" "PASS" "$out"
+    ) & ;; esac
+done
 case_fails "Docker socket under /dev" "/dev/docker.sock accepts" -v /var/run/docker.sock:/dev/docker.sock "$image" workload --allow /gb &
 case_fails "shared memory of the host" "/dev/shm seems to be the host" -v /dev/shm:/dev/shm "$image" workload --allow /gb &
 case_fails "shared memory of the host through --ipc" "/dev/shm seems to be the host" --ipc host "$image" workload --allow /gb &

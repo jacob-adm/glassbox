@@ -9,7 +9,12 @@ jobs:
   crash:
     if: github.event.repository.visibility == 'public'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        c: [gnu, musl]
+        part: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - name: Build
@@ -26,19 +31,18 @@ jobs:
           for c in gnu musl; do cp target/x86_64-unknown-linux-$c/release/glassbox gb; tar -cf - gb | docker import - sealed-$c; done
           docker network create --internal --subnet 10.231.7.0/24 small
           docker run -d --network small --network-alias far --ip 10.231.7.200 alpine sh -c 'nc -lk -p 11211 -e true & nc -lk -p 9000 -e true'
-          for round in $(seq 12); do
-            for c in gnu musl; do
-              for i in 1 2 3 4 5 6 7 8; do
-                ( code=0; docker run --rm --ulimit core=-1 --read-only --user 65534 --network small -e CACHE_HOST=far -e CACHE_PORT=11211 sealed-$c /gb workload --public >/dev/null 2>&1 || code=$?; echo "$c exit $code" >> codes ) &
-              done
-              wait
+          c=${{ matrix.c }}; end=$(($(date +%s) + 360)); touch codes
+          while [ "$(date +%s)" -lt $end ]; do
+            for i in 1 2 3 4 5 6 7 8; do
+              ( code=0; timeout 100 docker run --rm --ulimit core=-1 --read-only --user 65534 --network small -e CACHE_HOST=far -e CACHE_PORT=11211 sealed-$c /gb workload --public >/dev/null 2>&1 || code=$?; echo "$c exit $code" >> codes ) &
             done
+            wait
+            echo "$(date +%T) $(sort codes | uniq -c | tr '\n' ';')"
           done
-          sort codes | uniq -c
       - name: Where it crashed
         if: always()
         run: |
           ls -la /tmp/cores
           for core in $(ls /tmp/cores/* | head -4); do
-            for c in gnu musl; do echo "=== $core as $c"; gdb -batch -ex 'info threads' -ex 'bt 30' -ex 'thread apply all bt 12' target/x86_64-unknown-linux-$c/release/glassbox "$core" 2>&1 | tail -n +5 | head -150; done
+            for c in ${{ matrix.c }}; do echo "=== $core as $c"; gdb -batch -ex 'info threads' -ex 'bt 30' -ex 'thread apply all bt 12' target/x86_64-unknown-linux-$c/release/glassbox "$core" 2>&1 | tail -n +5 | head -150; done
           done

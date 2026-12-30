@@ -124,8 +124,8 @@ uv run --with playwright==1.49.1 python run.py /tmp/ai-image-settings /tmp/resul
 
 ## What it does not show
 
-- Whether a model's answer is right. Only LobeChat and promptfoo had to answer "Paris". For the others an answer
-  was enough, and the small model once named Angers as the capital of France.
+- Whether a model's answer is right. Only LobeChat and promptfoo had to answer "Paris", and speaches had to hear
+  the right words. For the others an answer was enough, and the small model once named Angers as the capital of France.
 - How often such apps are broken into, or how someone gets in.
 - Whether every feature of an app works with the settings.
 - How the images behave on x86-64, with a volume, or in another version.

@@ -118,8 +118,9 @@ pub fn audit(home: &Path, deny: &[String], hosts: &[String], allow: &[String], p
     }
 
     platform(&mut found, &mut notes, allow, public);
+    let own_too = !in_container() || sees_other_processes();
     for path in RUNTIME_SOCKETS {
-        socket(Path::new(path), true, &mut found);
+        socket(Path::new(path), own_too, &mut found);
     }
     if public {
         crate::public::audit(home, &mut found, &mut notes)?;
@@ -409,17 +410,19 @@ fn listener(_stream: &std::os::unix::net::UnixStream) -> Option<i32> {
 }
 
 /// Whether something accepts a connection on the socket at `path`. Nothing is sent. With `own_too`
-/// false, one that a process of this container listens on is left alone.
-fn socket(path: &Path, own_too: bool, found: &mut Found) {
+/// false, one that a process of this container listens on is left alone. Whether it was reported.
+fn socket(path: &Path, own_too: bool, found: &mut Found) -> bool {
     use std::os::unix::fs::FileTypeExt;
     if !std::fs::metadata(path).is_ok_and(|m| m.file_type().is_socket()) {
-        return;
+        return false;
     }
-    let Ok(stream) = std::os::unix::net::UnixStream::connect(path) else { return };
-    if own_too || listener(&stream).is_none_or(|pid| pid == 0) {
+    let Ok(stream) = std::os::unix::net::UnixStream::connect(path) else { return false };
+    let report = own_too || listener(&stream).is_none_or(|pid| pid == 0);
+    if report {
         let id = format!("unix://{}", path.display());
         found.push(("control", id.clone(), format!("the host's socket {} accepts a connection", path.display())));
     }
+    report
 }
 
 /// Whether a path says that what it leads to is a secret: `/etc/app/db-password`, `/vault/secrets/db`,
@@ -427,30 +430,38 @@ fn socket(path: &Path, own_too: bool, found: &mut Found) {
 fn path_says_secret(path: &Path) -> bool {
     let text = path.to_string_lossy().to_ascii_lowercase();
     let file = path.file_name().unwrap_or_default().to_string_lossy().to_ascii_lowercase();
+    // `ca-key.pem` is a key, and `replica.pem` is not a CA's.
+    let says = |words: &[&str]| file.split(|c: char| !c.is_ascii_alphanumeric()).any(|w| words.contains(&w));
     ["password", "passwd", "passphrase", "secret", "credential", "apikey", "api_key", "api-key", "private_key", "private-key", "privatekey", "access_key", "access-key"].iter().any(|w| text.contains(w))
         || text.split(|c: char| !c.is_ascii_alphanumeric()).any(|w| ["token", "tokens", "pass", "kubeconfig"].contains(&w))
         || [".key", ".p12", ".pfx", ".jks", ".keystore", ".kdbx", ".ppk"].iter().any(|e| file.ends_with(e))
-        || file.ends_with(".pem") && !["cert", "chain", "ca.", "ca-", "public", "pub."].iter().any(|w| file.contains(w))
+        || file.ends_with(".pem") && (says(&["key", "privkey"]) || !file.contains("cert") && !says(&["ca", "chain", "fullchain", "bundle", "public", "pub"]))
         || [".env", ".netrc", ".pgpass", ".npmrc", ".pypirc", ".git-credentials", "id_rsa", "id_ecdsa", "id_ed25519", "id_dsa"].contains(&file.as_str())
 }
 
-/// Sockets, and readable files that `keep` takes, under `dir`: at most `LIMIT` of them, looking
+/// What `files` finds.
+#[derive(Default)]
+struct Inside {
+    files: Vec<std::path::PathBuf>,
+    sockets: Vec<std::path::PathBuf>,
+}
+
+/// How many files or sockets of one folder are told.
+const TOLD: usize = 20;
+
+/// Sockets, and at most one more than `TOLD` readable files that `keep` takes, under `dir`, looking
 /// `depth` folders deep and at no more than `left` names.
 /// Kubernetes keeps each file twice, once under a name that starts with `..`; that copy is skipped.
-fn files(dir: &Path, depth: u8, keep: &dyn Fn(&Path) -> bool, left: &mut usize, out: &mut Vec<std::path::PathBuf>) {
+fn files(dir: &Path, depth: u8, keep: &dyn Fn(&Path) -> bool, left: &mut usize, out: &mut Inside) {
     use std::os::unix::fs::FileTypeExt;
-    const LIMIT: usize = 20;
     let Ok(entries) = std::fs::read_dir(dir) else { return };
     let mut paths: Vec<_> = entries.flatten().filter(|e| !e.file_name().to_string_lossy().starts_with("..")).take(*left).map(|e| e.path()).collect();
     *left -= paths.len();
     paths.sort();
     for path in paths {
-        if out.len() >= LIMIT {
-            return;
-        }
         match std::fs::metadata(&path).map(|m| m.file_type()) {
-            Ok(t) if t.is_file() && keep(&path) && reach::probe(&path) == Reach::Readable => out.push(path),
-            Ok(t) if t.is_socket() => out.push(path),
+            Ok(t) if t.is_file() && out.files.len() <= TOLD && keep(&path) && reach::probe(&path) == Reach::Readable => out.files.push(path),
+            Ok(t) if t.is_socket() => out.sockets.push(path),
             Ok(t) if t.is_dir() && depth > 0 && !path.is_symlink() => files(&path, depth - 1, keep, left, out),
             _ => {}
         }
@@ -566,14 +577,18 @@ fn platform(found: &mut Found, notes: &mut Vec<String>, allow: &[String], public
             found.push(("secret", path.clone(), format!("mounted secret {path} can be read")));
         }
     };
-    let mut under = Vec::new();
+    let mut under = Inside::default();
     for dir in SECRET_FOLDERS {
         // /var/run is often a link to /run.
         if *dir != "/var/run/secrets" || !Path::new("/var/run").is_symlink() {
             files(Path::new(dir), 5, &|_| true, &mut { NAMES }, &mut under);
         }
     }
-    under.iter().for_each(|p| secret(p, found));
+    let more = |what: &str, at: &str, notes: &mut Vec<String>| notes.push(format!("{at} holds more than {TOLD} {what}; {TOLD} of them are listed"));
+    if under.files.len() > TOLD {
+        more("secrets", "a folder for secrets", notes);
+    }
+    under.files.iter().take(TOLD).for_each(|p| secret(p, found));
     if !in_container() {
         notes.push("not in a container: folders are not judged; name the ones that are off limits with --deny /PATH".into());
         return;
@@ -591,15 +606,28 @@ fn platform(found: &mut Found, notes: &mut Vec<String>, allow: &[String], public
         // A whole file system in memory is a Kubernetes secret, which is mounted read-only, or scratch
         // space, where a service keeps its own data and only a name can tell a secret.
         let memory = m.kind == "tmpfs" && m.source == "/" && m.at != "/dev/shm";
-        let (mut inside, mut left) = (Vec::new(), NAMES);
+        let (mut inside, mut left) = (Inside::default(), NAMES);
         files(at, 3, &|p| memory && (!m.writable || path_says_secret(p)), &mut left, &mut inside);
         if left == 0 {
             notes.push(format!("{} holds many files; only {NAMES} names in it were looked at", m.at));
         }
         // Where processes from outside are visible, a number does not tell whose the listener is.
-        inside.iter().chain([&at.to_path_buf()]).for_each(|p| socket(p, others, found));
+        // What gives control of the host is told first.
+        inside.sockets.push(at.to_path_buf());
+        inside.sockets.sort_by_key(|p| !["docker.sock", "podman.sock", "containerd.sock", "crio.sock"].iter().any(|s| p.ends_with(s)));
+        let mut told = 0;
+        for path in &inside.sockets {
+            if told == TOLD {
+                more("sockets that may be the host's", &m.at, notes);
+                break;
+            }
+            told += usize::from(socket(path, others, found));
+        }
         if memory {
-            inside.iter().filter(|p| p.is_file()).for_each(|p| secret(p, found));
+            if inside.files.len() > TOLD {
+                more("secrets", &m.at, notes);
+            }
+            inside.files.iter().take(TOLD).for_each(|p| secret(p, found));
             continue;
         }
         let access = if m.writable { "read and written" } else { "read" };
@@ -627,4 +655,19 @@ fn gateway() -> Option<IpAddr> {
         let gateway = u32::from_str_radix(f.get(2)?, 16).ok()?;
         (*f.get(1)? == "00000000" && gateway != 0).then(|| IpAddr::from(gateway.to_ne_bytes()))
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_path_says_secret_or_does_not() {
+        for path in ["/etc/app/db-password", "/vault/secrets/db", "/data/server.key", "/x/ca-key.pem", "/x/replica-key.pem", "/x/server-cert-key.pem", "/x/privkey.pem", "/x/replica.pem", "/x/.env", "/x/api_token", "/root/.ssh/id_ed25519"] {
+            assert!(path_says_secret(Path::new(path)), "{path}");
+        }
+        for path in ["/data/orders.db", "/data/tokenizer.json", "/x/ca.pem", "/x/ca-cert.pem", "/x/fullchain.pem", "/x/cert.pem", "/data/keys.db", "/data/compass", "/x/id_ed25519.pub"] {
+            assert!(!path_says_secret(Path::new(path)), "{path}");
+        }
+    }
 }

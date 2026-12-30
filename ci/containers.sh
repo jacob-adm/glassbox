@@ -115,6 +115,10 @@ memory() { # COMMAND: run it and then glassbox in a container with writable fold
     code=0; out=$(docker run --rm --network none --privileged -v "$gb:/gb:ro" --tmpfs /etc/app --entrypoint sh "$image" -c 'echo x >/etc/app/value && mount -o remount,ro /etc/app && /gb workload --allow /gb --allow admin --allow disks' 2>&1) || code=$?
     expect "any file in a read-only folder in memory fails" 1 "$code" "/etc/app/value can be read" "$out"
 ) &
+(
+    code=0; out=$(docker run --rm --network none -v "$gb:/gb:ro" --tmpfs /etc/app --entrypoint sh "$image" -c 'for i in $(seq 10 40); do echo x >/etc/app/$i-password; done; echo x >/etc/app/ca-key.pem; /gb workload --allow /gb' 2>&1) || code=$?
+    expect "more secrets in memory than are listed fails, and says so" 1 "$code" "/etc/app holds more than 20 secrets" "$out"
+) &
 case_fails "Docker socket in the host's folder" "docker.sock accepts" -v /run:/hostrun "$image" workload --allow /gb --allow /hostrun &
 listen='import socket,subprocess,sys; s=socket.socket(socket.AF_UNIX); s.bind("/data/own.sock"); s.listen(8); sys.exit(subprocess.call(["/gb","workload","--allow","/gb"]))'
 for i in "$@"; do

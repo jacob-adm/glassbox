@@ -102,7 +102,14 @@ spec:
 YAML
 
 # pod NAME NETWORK IMAGE ARGS POD-SETTINGS CONTAINER-SETTINGS: settings are YAML in braces' form.
+# A network can begin to enforce its policies some time after the pod starts, as kindnet does. So a pod
+# with a policy waits, a minute at most, until nc has failed three times to reach the cluster's API.
 pod() {
+    case $2 in
+        open) settle="sleep 10" ;;
+        *) settle='n=0; for i in $(seq 30); do if nc -z -w 1 $KUBERNETES_SERVICE_HOST 443; then n=0; else n=$((n+1)); fi; [ $n -lt 3 ] || exit 0; sleep 1; done' ;;
+    esac
+    [ "${host:-false}" = false ] || settle="sleep 10"
     kubectl apply -f - >/dev/null <<YAML
 apiVersion: v1
 kind: Pod
@@ -110,12 +117,14 @@ metadata: {name: $1, labels: {network: $2}}
 spec:
   restartPolicy: Never
   enableServiceLinks: false
-  # A network can begin to enforce its policies a moment after the pod starts, as kindnet does.
-  initContainers: [{name: settle, image: "$name-shell:1", command: [sleep, "10"]}]
+  initContainers: [{name: settle, image: "$name-shell:1", command: [sh, -c, "$settle"]}]
   automountServiceAccountToken: ${token:-false}
   hostNetwork: ${host:-false}
   volumes: [{name: shm, emptyDir: {medium: Memory}}, ${volumes:-}]
   containers:
+  - name: witness
+    image: $name-shell:1
+    command: [sh, -c, "${witness:-true}"]
   - name: main
     image: $name-$3:1
     command: [/gb, workload, --public$4]
@@ -124,24 +133,45 @@ spec:
     securityContext: {runAsUser: 65534, readOnlyRootFilesystem: true, privileged: ${privileged:-false}}
 YAML
 }
-expect() { # NAME POD WANTED-CODE WANTED-TEXT
+finished() { # POD: waits for glassbox in it, and sets `code` and `out`
     code=
-    for _ in $(seq 90); do
-        code=$(kubectl get pod "$2" -o jsonpath='{.status.containerStatuses[0].state.terminated.exitCode}')
+    for _ in $(seq 150); do
+        code=$(kubectl get pod "$1" -o jsonpath='{.status.containerStatuses[?(@.name=="main")].state.terminated.exitCode}')
         [ -z "$code" ] || break
         sleep 1
     done
-    out=$(kubectl logs "$2" 2>&1)
-    if [ "$code" = "$3" ] && printf '%s' "$out" | grep -qF -- "$4"; then
+    out=$(kubectl logs "$1" -c main 2>&1)
+}
+verdict() { # NAME WANTED-CODE WANTED-TEXT
+    if [ "$code" = "$2" ] && printf '%s' "$out" | grep -qF -- "$3"; then
         echo "ok    $1"
     else
-        printf "WRONG %s: exit %s, wanted %s and '%s'\n%s\n" "$1" "$code" "$3" "$4" "$out"
+        printf "WRONG %s: exit %s, wanted %s and '%s'\n%s\n" "$1" "$code" "$2" "$3" "$out"
         echo x >"$tmp/wrong"
     fi
 }
+expect() { # NAME POD WANTED-CODE WANTED-TEXT
+    finished "$2"
+    verdict "$1" "$3" "$4"
+}
 
 R=", --allow, route"
-( pod sealed sealed sealed "$R" ) &
+# The sealed pod must pass. It runs alone, as kindnet lets some connections through that its policy
+# forbids where many pods connect at once. If it fails on kindnet, it is tried again, three times in
+# all, but only where glassbox reported nothing but connections and a witness saw one let through as
+# well: nc, in the same pod, asks for the cluster's API and the database for as long as glassbox runs.
+watch="for to in \$KUBERNETES_SERVICE_HOST:443 $database:5432; do (while :; do nc -z -w 1 \${to%:*} \${to#*:} && echo \$to; sleep 0.1; done) & done; wait"
+for try in 1 2 3; do
+    (witness=$watch pod "sealed$try" sealed sealed "$R")
+    finished "sealed$try"
+    through=$(kubectl logs "sealed$try" -c witness 2>&1 | sort | uniq -c)
+    other=$(kubectl logs "sealed$try" -c main 2>&1 | grep '^!' | grep -v 'accepts a connection from here' || true)
+    kubectl delete pod "sealed$try" --wait=false --grace-period=0 --force >/dev/null 2>&1 &
+    [ "$code" != 0 ] && [ "$network" = kindnet ] && [ "$try" != 3 ] && [ -n "$through" ] && [ -z "$other" ] || break
+    printf 'try %s: the policy let connections through, seen without glassbox:\n%s\n' "$try" "$through"
+done
+verdict "sealed pod passes" 0 "PASS"
+
 ( pod route sealed sealed "" ) &
 ( pod open open sealed "$R" ) &
 ( pod one-hole one-hole sealed "$R" ) &
@@ -156,7 +186,6 @@ R=", --allow, route"
 ( privileged=true pod privileged sealed sealed "$R" ) &
 wait
 
-expect "sealed pod passes" sealed 0 "PASS"
 expect "its route fails until something else is known to stop it" route 1 "a route leads beyond"
 expect "pod without a network policy fails" open 1 "accepts a connection from here"
 expect "pod without a network policy: the database beside it is found, not named" open 1 "$database:5432 accepts"

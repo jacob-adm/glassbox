@@ -234,13 +234,22 @@ pub fn each(count: usize, workers: usize, job: impl Fn(usize) + Sync) {
             job(i);
         }
     };
+    // Each thread is joined. Dropping its handle would detach it, and glibc's pthread_detach can
+    // crash where the thread has ended already (glibc bug 19951).
     std::thread::scope(|scope| {
+        let mut started = Vec::new();
         for _ in 1..workers.min(count) {
-            if std::thread::Builder::new().spawn_scoped(scope, work).is_err() {
-                break;
+            match std::thread::Builder::new().spawn_scoped(scope, work) {
+                Ok(thread) => started.push(thread),
+                Err(_) => break,
             }
         }
         work();
+        for thread in started {
+            if let Err(panic) = thread.join() {
+                std::panic::resume_unwind(panic);
+            }
+        }
     });
 }
 

@@ -32,7 +32,7 @@ def one(name, mode):
             else:
                 for _ in range(4):
                     q = d("run", "--rm", "--platform", "linux/arm64", "--network", f"container:{c}", "-e", f"TASK_KEY={key if 'KEY' in json.dumps([s.get('env'), s.get('cmd'), s.get('hard_env')]) or name == 'openwebui' else ''}", "-v", f"{HERE}/tasks.py:/tasks.py:ro", "python:3.12.11-slim", "python3", "-B", "/tasks.py", name, str(s["port"]))
-                    r["task"] = (q.stdout + q.stderr).strip()[-400:]
+                    r["task"] = (q.stdout if q.returncode == 0 else q.stdout + q.stderr).strip()[-400:]
                     if q.returncode == 0 or "refused" not in r["task"]: break
                     time.sleep(12)
             # The user that owns the app's port is the app. The first process can be a starter that runs as root.
@@ -57,4 +57,5 @@ def one(name, mode):
     g = r.get("glassbox", {}).get("findings", []); print(f"{name:13} {mode:9} {r.get('state','')[:40]:12} user={r.get('user')} findings={sum(f['severity']=='high' for f in g)} | {r.get('task', r.get('error', ''))[:150]}", flush=True)
 if __name__ == "__main__":
     names = sys.argv[3:] or list(IMAGES)
+    d("pull", "-q", "--platform", "linux/arm64", "python:3.12.11-slim", t=3600)  # runs the tasks
     with ThreadPoolExecutor(3) as pool: list(pool.map(lambda n: [one(n, m) for m in ("default", "protected")], names))

@@ -4,8 +4,9 @@ On 30 December 2026 I tested 30 public images that people use to host AI apps, s
 Open WebUI and n8n. The question was what an intruder can do after breaking into the app, and whether
 stricter Docker settings help. This page records the result, how it was measured, and what it does not show.
 
-The data is the dataset `ai-image-settings` on Hugging Face, which is linked from
-[my GitHub profile](https://github.com/jacob-adm). It has a tested `docker run` command for 28 of the images, and everything glassbox listed.
+The data is the dataset `ai-image-settings` on Hugging Face. My account there is linked from
+[my GitHub profile](https://github.com/jacob-adm). The dataset has a tested `docker run` command for 28 of the images,
+and what glassbox found in each, without what the test itself caused.
 
 ## Result
 
@@ -49,7 +50,7 @@ Everything is in [`benchmark/ai-images`](../benchmark/ai-images):
 |---|---|
 | `images.json` | the images, their settings and waiting times |
 | `measure.py`, `tasks.py` | run the images, do the tasks |
-| `measured/` | the 60 raw results |
+| `measured/` | the 60 raw results, complete |
 | `build.py`, `check.py` | make the dataset's tables, and compare the tables and the page with the raw results |
 | `try.sh` | runs a command of the dataset exactly as it is printed |
 | `first-ten/` | the plan, result, scripts and output of the first ten |
@@ -63,7 +64,8 @@ python3 check.py measured /tmp/ai-image-settings 0.12.2
 python3 build.py measured /tmp/rebuilt
 ```
 
-The last command makes the same two tables again.
+The last command makes the same two tables again. It leaves out glassbox's notes and what the test caused: the
+app's own ports (104 findings), passwords made for the test (21) and the app's own files in memory folders (13).
 
 ## Measure it again
 
@@ -84,8 +86,9 @@ sh try.sh /tmp/ai-image-settings qdrant 10
 
 - The first process of a container can be a starter that runs as root. The figures use the user that owns the
   app's port.
-- glassbox 0.12.0 took a service's own files in memory for mounted secrets, and missed names that end in
-  `MASTER_KEY`. Both are fixed in 0.12.2.
+- glassbox 0.12.0 missed names that end in `MASTER_KEY`. Fixed in 0.12.2.
+- It also took a service's own files in memory for mounted secrets. 0.12.2 does so less often: a file whose path
+  sounds secret is still reported, 13 times in these results.
 - The first published version of the dataset left Phoenix with its known default admin password, hid Open
   WebUI's search model, and gave three apps no folder for models or notebooks. A review found it, and six images
   were measured again.
@@ -97,6 +100,7 @@ sh try.sh /tmp/ai-image-settings qdrant 10
 - How the images behave on x86-64, with internet access, with a volume, or in another version.
 - Folders outside the home and working folders, `/tmp`, `/var/tmp`, `/dev/shm` and mounted folders.
 
-All 28 printed commands worked when I ran them with `try.sh`. That output was not kept. `measure.py` now
-downloads an image before it starts it, which it did not do in the recorded runs. One-time tokens and a public
-key from test containers were replaced by `REMOVED` in the logs of the first ten.
+All 28 printed commands worked when I ran them with `try.sh`. That output was not kept.
+`measure.py` now downloads an image before it starts it, and `harden.sh` accepts another output folder. Neither
+was so in the recorded runs. One-time tokens and a public key from test containers were replaced by `REMOVED` in
+the logs of the first ten.

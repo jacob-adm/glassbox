@@ -1,4 +1,4 @@
-# Temporary: finds where `workload --public` crashes on x86-64. Removed before this is merged.
+# Temporary: proves the fix of a crash on x86-64, old code against new. Removed before this is merged.
 name: crash
 on:
   push:
@@ -9,7 +9,7 @@ jobs:
   crash:
     if: github.event.repository.visibility == 'public'
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
@@ -20,29 +20,29 @@ jobs:
       - name: Build
         run: |
           [ ${{ matrix.c }} = after ] || { git fetch -q --depth 1 origin main && git checkout -q FETCH_HEAD -- src; }
-          grep -c 'bug 19951' src/services.rs || true
-          CARGO_PROFILE_RELEASE_DEBUG=2 CARGO_PROFILE_RELEASE_STRIP=none RUSTFLAGS='-C target-feature=+crt-static' cargo build --release --locked --target x86_64-unknown-linux-gnu
+          mkdir -p examples; cat > examples/stress.rs <<'R'
+          //! Calls glassbox's own `services::each` with short jobs for SECONDS, and prints how many times.
+          use std::time::{Duration, Instant};
+          fn main() {
+              let end = Instant::now() + Duration::from_secs(std::env::args().nth(1).unwrap().parse().unwrap());
+              let mut calls = 0;
+              while Instant::now() < end { glassbox::services::each(500, 512, |i| { std::hint::black_box(i); }); calls += 1; }
+              println!("{calls}");
+          }
+          R
+          CARGO_PROFILE_RELEASE_DEBUG=1 CARGO_PROFILE_RELEASE_STRIP=none RUSTFLAGS='-C target-feature=+crt-static' cargo build -q --release --locked --bin glassbox --example stress --target x86_64-unknown-linux-gnu
           command -v gdb || { sudo apt-get update -q; sudo apt-get install -yq gdb; }
-      - name: Run it many times
+      - name: Calls to pthread_detach
         run: |
-          mkdir -p /tmp/cores; chmod 777 /tmp/cores
-          printf '#!/bin/sh\ncat > /tmp/cores/core.$1\n' | sudo tee /usr/local/bin/save-core; sudo chmod 755 /usr/local/bin/save-core
-          echo '|/usr/local/bin/save-core %P' | sudo tee /proc/sys/kernel/core_pattern
-          cp target/x86_64-unknown-linux-gnu/release/glassbox gb; tar -cf - gb | docker import - sealed-${{ matrix.c }}
-          docker network create --internal --subnet 10.231.7.0/24 small
-          docker run -d --network small --network-alias far --ip 10.231.7.200 alpine sh -c 'nc -lk -p 11211 -e true & nc -lk -p 9000 -e true'
-          c=${{ matrix.c }}; end=$(($(date +%s) + 540)); touch codes
-          while [ "$(date +%s)" -lt $end ]; do
-            for i in 1 2 3 4 5 6 7 8; do
-              ( code=0; timeout 100 docker run --rm --ulimit core=-1 --read-only --user 65534 --network small -e CACHE_HOST=far -e CACHE_PORT=11211 sealed-$c /gb workload --public >/dev/null 2>&1 || code=$?; echo "$c exit $code" >> codes ) &
-            done
-            wait
-            echo "$(date +%T) $(sort codes | uniq -c | tr '\n' ';')"
+          cd target/x86_64-unknown-linux-gnu/release
+          for run in "examples/stress 2" "glassbox workload --public"; do
+            echo "== ${{ matrix.c }}: $run"
+            gdb -batch -ex 'set print thread-events off' -ex 'break pthread_detach' -ex 'ignore 1 100000000' -ex run -ex 'info breakpoints' --args $run 2>&1 | grep -E 'pthread_detach|already hit|exited|Breakpoint'
           done
-      - name: Where it crashed
-        if: always()
+      - name: Stress
         run: |
-          ls -la /tmp/cores
-          for core in $(ls /tmp/cores/* | head -4); do
-            for c in ${{ matrix.c }}; do echo "=== $core as $c"; gdb -batch -ex 'info threads' -ex 'bt 30' -ex 'thread apply all bt 12' target/x86_64-unknown-linux-gnu/release/glassbox "$core" 2>&1 | tail -n +5 | head -150; done
+          cd target/x86_64-unknown-linux-gnu/release/examples; end=$(($(date +%s) + 300)); : > /tmp/codes
+          while [ "$(date +%s)" -lt $end ]; do
+            for i in $(seq 16); do ( code=0; n=$(./stress 20 2>/dev/null) || code=$?; echo "$code ${n:-0}" >> /tmp/codes ) & done; wait
+            echo "$(date +%T) ${{ matrix.c }} $(awk '{c[$1]++; n+=$2} END {for (k in c) printf "exit %s x%d; ", k, c[k]; print n " calls"}' /tmp/codes)"
           done

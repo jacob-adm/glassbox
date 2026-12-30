@@ -122,6 +122,9 @@ spec:
   hostNetwork: ${host:-false}
   volumes: [{name: shm, emptyDir: {medium: Memory}}, ${volumes:-}]
   containers:
+  - name: witness
+    image: $name-shell:1
+    command: [sh, -c, "${witness:-true}"]
   - name: main
     image: $name-$3:1
     command: [/gb, workload, --public$4]
@@ -133,11 +136,11 @@ YAML
 expect() { # NAME POD WANTED-CODE WANTED-TEXT
     code=
     for _ in $(seq 150); do
-        code=$(kubectl get pod "$2" -o jsonpath='{.status.containerStatuses[0].state.terminated.exitCode}')
+        code=$(kubectl get pod "$2" -o jsonpath='{.status.containerStatuses[?(@.name=="main")].state.terminated.exitCode}')
         [ -z "$code" ] || break
         sleep 1
     done
-    out=$(kubectl logs "$2" 2>&1)
+    out=$(kubectl logs "$2" -c main 2>&1)
     if [ "$code" = "$3" ] && printf '%s' "$out" | grep -qF -- "$4"; then
         echo "ok    $1"
     else
@@ -147,7 +150,23 @@ expect() { # NAME POD WANTED-CODE WANTED-TEXT
 }
 
 R=", --allow, route"
-( pod sealed sealed sealed "$R" ) &
+# The sealed pod runs alone: where many pods connect at once, kindnet lets some connections through
+# that its policy forbids. `watch` shows that without glassbox: from inside the pod, nc asks for the
+# cluster's API and the database for as long as glassbox runs. What it reaches, glassbox may report.
+watch="for i in 1 2 3 4; do for to in \$KUBERNETES_SERVICE_HOST:443 $database:5432; do (end=\$((\$(date +%s) + 45)); while [ \$(date +%s) -lt \$end ]; do nc -z -w 1 \${to%:*} \${to#*:} && echo \$to let through; done) & done; done; wait"
+witness=$watch pod sealed sealed sealed "$R"
+for _ in $(seq 150); do
+    [ -z "$(kubectl get pod sealed -o jsonpath='{.status.containerStatuses[?(@.name=="main")].state.terminated.exitCode}')" ] || break
+    sleep 1
+done
+through=$(kubectl logs sealed -c witness 2>&1 | sort | uniq -c)
+if [ -n "$through" ]; then
+    printf 'the policy let connections through, seen without glassbox:\n%s\n' "$through"
+    expect "sealed pod whose policy leaks fails" sealed 1 "accepts a connection from here"
+else
+    expect "sealed pod passes" sealed 0 "PASS"
+fi
+
 ( pod route sealed sealed "" ) &
 ( pod open open sealed "$R" ) &
 ( pod one-hole one-hole sealed "$R" ) &
@@ -162,7 +181,6 @@ R=", --allow, route"
 ( privileged=true pod privileged sealed sealed "$R" ) &
 wait
 
-expect "sealed pod passes" sealed 0 "PASS"
 expect "its route fails until something else is known to stop it" route 1 "a route leads beyond"
 expect "pod without a network policy fails" open 1 "accepts a connection from here"
 expect "pod without a network policy: the database beside it is found, not named" open 1 "$database:5432 accepts"

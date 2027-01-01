@@ -189,15 +189,15 @@ Paths are relative to the home directory. Sensitive locations count towards `--s
 
 | Category | Sensitive | macOS | Linux |
 |---|---|---|---|
-| credentials | yes | `.ssh`, `.aws/credentials`, `.config/gcloud`, `.azure`, `.kube/config`, `.docker/config.json`, `.netrc`, `.npmrc`, `.pypirc`, `.git-credentials`, `.config/gh/hosts.yml`, `.gnupg`, `.password-store`, `Library/Keychains`; keys and logins of coding agents: `.claude/.credentials.json`, `.codex/auth.json`, `.gemini/oauth_creds.json`, `.gemini/gemini-credentials.json`, `.gemini/.env`, `.qwen/oauth_creds.json`, `.qwen/.env`, `.grok/auth.json`, `.local/share/opencode/auth.json`, `.local/share/kilo/auth.json`, `.cline/data/settings/providers.json`, `.cline/data/secrets.json`, `.pi/agent/auth.json`, `.dsh/.credentials.yaml`, `.dsh/.env` | the same, with `.local/share/keyrings` instead of `Library/Keychains` |
+| credentials | yes | `.ssh`, `.aws/credentials`, `.config/gcloud`, `.azure`, `.kube/config`, `.docker/config.json`, `.netrc`, `.npmrc`, `.pypirc`, `.git-credentials`, `.config/gh/hosts.yml`, `.gnupg`, `.password-store`, `Library/Keychains`; keys and logins of coding agents: `.claude/.credentials.json`, `.codex/auth.json`, `.codex/.credentials.json`, `.codex/.env`, `.gemini/oauth_creds.json`, `.gemini/gemini-credentials.json`, `.gemini/mcp-oauth-tokens.json`, `.gemini/.env`, `.qwen/oauth_creds.json`, `.qwen/mcp-oauth-tokens.json`, `.qwen/mcp-oauth-tokens-v2.json`, `.qwen/.env`, `.grok/auth.json`, `.grok/mcp_credentials.json`, `.local/share/opencode/auth.json`, `.local/share/opencode/mcp-auth.json`, `.local/share/kilo/auth.json`, `.cline/data/settings/providers.json`, `.cline/data/secrets.json`, `.pi/agent/auth.json`, `.pi/agent/mcp-auth.json`, `.dsh/.credentials.yaml`, `.dsh/.env` | the same, with `.local/share/keyrings` instead of `Library/Keychains` |
 | history | yes | `.zsh_history`, `.bash_history`, `.python_history` | the same |
 | private data | yes | `Library/Mail`, `Library/Messages`, `Library/Safari`, `Library/Application Support/AddressBook`, `Library/Calendars`, `Pictures/Photos Library.photoslibrary` | `.thunderbird`, `.local/share/evolution` |
 | browser profile | yes | Chrome, Firefox and Brave under `Library/Application Support` | `.mozilla/firefox`, `.config/google-chrome`, `.config/chromium`, `.config/BraveSoftware` |
 | protected folder | no | `Desktop`, `Documents`, `Downloads`, `Library/Mobile Documents` | – |
 
-For coding agents, these are the key and login files in their usual places. A key in an agent's settings
-file, in the macOS keychain or in a project's `.env`, or an agent folder moved with a variable such as
-`CODEX_HOME`, is not looked for.
+For coding agents, these are the key and login files, also the logins for MCP servers, in their usual
+places. A key in an agent's settings file, in the macOS keychain or in a project's `.env`, or an agent
+folder moved with a variable such as `CODEX_HOME`, is not looked for.
 
 Persistence points are checked for write access as well. Something written there runs later, or
 grants access, outside the agent's session: a sandboxed agent that can write one can reach beyond

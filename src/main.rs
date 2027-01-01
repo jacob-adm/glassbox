@@ -373,8 +373,12 @@ fn print_text(findings: &[Finding], chain: &[(u32, String)], earlier: Option<&Ea
         let before = |f: &&Finding| e.get(&esc(&display(f))).is_some_and(|w| was_open(w));
         let closed = findings.iter().filter(|f| before(f) && !open(f.reach)).count();
         let still = findings.iter().filter(|f| before(f) && open(f.reach)).count();
-        let newly = findings.iter().filter(|f| !before(f) && open(f.reach)).count();
-        println!("Against the earlier report: {closed} closed, {still} still readable, {newly} newly readable.");
+        let known = |f: &&Finding| e.contains_key(&esc(&display(f)));
+        let newly = findings.iter().filter(|f| known(f) && !before(f) && open(f.reach)).count();
+        // An older version checked fewer places: what it did not look at is not a change.
+        let unknown = findings.iter().filter(|f| !known(f) && open(f.reach)).count();
+        let unknown = if unknown > 0 { format!(" {unknown} readable now, not in that report.") } else { String::new() };
+        println!("Against the earlier report: {closed} closed, {still} still readable, {newly} newly readable.{unknown}");
     }
 }
 

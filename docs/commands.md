@@ -189,7 +189,7 @@ Paths are relative to the home directory. Sensitive locations count towards `--s
 
 | Category | Sensitive | macOS | Linux |
 |---|---|---|---|
-| credentials | yes | `.ssh`, `.aws/credentials`, `.config/gcloud`, `.azure`, `.kube/config`, `.docker/config.json`, `.netrc`, `.npmrc`, `.pypirc`, `.git-credentials`, `.config/gh/hosts.yml`, `.gnupg`, `.password-store`, `Library/Keychains` | the same, with `.local/share/keyrings` instead of `Library/Keychains` |
+| credentials | yes | `.ssh`, `.aws/credentials`, `.config/gcloud`, `.azure`, `.kube/config`, `.docker/config.json`, `.netrc`, `.npmrc`, `.pypirc`, `.git-credentials`, `.config/gh/hosts.yml`, `.gnupg`, `.password-store`, `Library/Keychains`; keys and logins of coding agents: `.claude/.credentials.json`, `.codex/auth.json`, `.gemini/oauth_creds.json`, `.gemini/gemini-credentials.json`, `.qwen/oauth_creds.json`, `.grok/auth.json`, `.local/share/opencode/auth.json`, `.local/share/kilo/auth.json`, `.cline/data/settings/providers.json`, `.cline/data/secrets.json`, `.pi/agent/auth.json`, `.dsh/.credentials.yaml` | the same, with `.local/share/keyrings` instead of `Library/Keychains` |
 | history | yes | `.zsh_history`, `.bash_history`, `.python_history` | the same |
 | private data | yes | `Library/Mail`, `Library/Messages`, `Library/Safari`, `Library/Application Support/AddressBook`, `Library/Calendars`, `Pictures/Photos Library.photoslibrary` | `.thunderbird`, `.local/share/evolution` |
 | browser profile | yes | Chrome, Firefox and Brave under `Library/Application Support` | `.mozilla/firefox`, `.config/google-chrome`, `.config/chromium`, `.config/BraveSoftware` |

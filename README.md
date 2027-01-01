@@ -19,7 +19,7 @@ found. Only `watch --pause` acts by itself: it pauses the agent it watches.
 [The study](https://github.com/jacob-adm/glassbox/blob/main/docs/public-demo-study.md)
 records what my tools missed, what was added and how it was tested.
 
-Status: 0.12.2. Five commands: `workload`, `reach`, `models`, `persist` and `watch`.
+Status: 0.13.0. Five commands: `workload`, `reach`, `models`, `persist` and `watch`.
 
 It is one of six audit tools that print the same result format with `--audit-json`.
 [suite-gate](https://github.com/jacob-adm/suite-gate) runs them together, as a command, a GitHub
@@ -77,9 +77,9 @@ that could be started, any route beyond the service's own network, a second netw
 beside the service that accepts a connection. [The limits](https://github.com/jacob-adm/glassbox/blob/main/docs/commands.md#glassbox-workload)
 list what it cannot see.
 
-`glassbox reach` opens each location on a curated list (credentials, shell history, browser
-profiles, mail, messages, photos, and the macOS protected folders) read-only, from its own process,
-and checks which persistence points it could write or create: shell startup files, `~/.ssh` and its
+`glassbox reach` opens each location on a curated list (credentials, including the key files of
+coding agents, shell history, browser profiles, mail, messages, photos, and the macOS protected
+folders) read-only, from its own process, and checks which persistence points it could write or create: shell startup files, `~/.ssh` and its
 `authorized_keys`, `rc` and `config`, git config, agent configs (Claude Code, Cursor, Codex,
 Gemini) and launch agents or systemd user units.
 A child process started the same way, such as an agent, inherits the same user, permissions and

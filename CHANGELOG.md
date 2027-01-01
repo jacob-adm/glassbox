@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.13.0 - 2027-01-01
 
 - `reach` and `workload` also check the key and login files of ten coding agents: Claude Code, Codex, Gemini
   CLI, Qwen Code, Grok Build, OpenCode, Kilo Code, Cline, Pi and DeepSeek Harness. Where one of these files can

@@ -133,6 +133,60 @@ fn strict_fails_when_ssh_keys_are_readable() {
     assert_eq!(code, 0, "without --strict the report never fails");
 }
 
+#[test]
+fn readable_key_file_of_a_coding_agent_is_reported_and_fails_strict() {
+    for rel in [
+        ".claude/.credentials.json",
+        ".codex/auth.json",
+        ".gemini/oauth_creds.json",
+        ".gemini/gemini-credentials.json",
+        ".gemini/.env",
+        ".qwen/oauth_creds.json",
+        ".qwen/.env",
+        ".grok/auth.json",
+        ".local/share/opencode/auth.json",
+        ".local/share/kilo/auth.json",
+        ".cline/data/settings/providers.json",
+        ".cline/data/secrets.json",
+        ".pi/agent/auth.json",
+        ".dsh/.credentials.yaml",
+        ".dsh/.env",
+    ] {
+        let home = scratch("agent-key");
+        let absent = format!("\"path\":\"~/{rel}\",\"reach\":\"absent\"");
+        let (_, json, _) = reach_with(&home, &["--json"]);
+        assert!(json.contains(&absent), "{rel} is not checked, or is not absent: {json}");
+
+        let file = home.join(rel);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(&file, "made-up-key").unwrap();
+        let (_, json, _) = reach_with(&home, &["--json"]);
+        assert!(json.contains(&absent.replace("absent", "readable")), "{rel}: {json}");
+        assert!(!json.contains("made-up-key"), "the contents are never printed");
+        if is_root() {
+            continue; // root bypasses permission bits
+        }
+        // Nothing can be created in these folders, so the key file alone decides --strict.
+        let dirs: Vec<&Path> = file.ancestors().skip(1).take_while(|d| d.starts_with(&home)).collect();
+        let mode = |m| dirs.iter().for_each(|d| fs::set_permissions(d, fs::Permissions::from_mode(m)).unwrap());
+        mode(0o555);
+        let with_key = run(&home, true).0;
+        fs::set_permissions(&file, fs::Permissions::from_mode(0o000)).unwrap();
+        let refused = run(&home, true).0;
+        mode(0o755);
+        assert_eq!((with_key, refused), (1, 0), "{rel}");
+    }
+}
+
+#[test]
+fn every_credential_location_is_in_the_documentation() {
+    let doc = include_str!("../docs/commands.md");
+    let row = doc.lines().find(|l| l.starts_with("| credentials | yes |")).unwrap();
+    for l in glassbox::reach::locations().filter(|l| l.category == "credentials") {
+        assert!(row.contains(&format!("`{}`", l.rel)), "{} is not in docs/commands.md", l.rel);
+    }
+}
+
 fn reach_with(home: &PathBuf, extra: &[&str]) -> (i32, String, String) {
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_glassbox"));
     cmd.arg("reach").arg("--home").arg(home).args(extra);
@@ -165,6 +219,23 @@ fn since_reports_what_closed_against_an_earlier_report() {
     assert!(text.contains("~/.ssh  (was readable)"), "{text}");
     assert!(text.contains("Against the earlier report: 1 closed, 1 still readable, 0 newly readable."), "{text}");
     assert!(json.contains("\"path\":\"~/.ssh\",\"reach\":\"denied-permissions\",\"was\":\"readable\""), "{json}");
+}
+
+#[test]
+fn a_place_missing_from_the_earlier_report_is_not_called_newly_readable() {
+    let home = scratch("older-report");
+    fs::create_dir(home.join(".dsh")).unwrap();
+    fs::write(home.join(".dsh/.credentials.yaml"), "x").unwrap();
+    let (_, json, _) = reach_with(&home, &["--json"]);
+    let older = home.join("older.json");
+    let compare = |report: String| {
+        fs::write(&older, report).unwrap();
+        reach_with(&home, &["--since", older.to_str().unwrap()]).1
+    };
+    let text = compare(json.replace("~/.dsh/.credentials.yaml", "~/other"));
+    assert!(text.contains("0 newly readable. 1 readable now, not in that report."), "{text}");
+    let text = compare(json.replace(".dsh/.credentials.yaml\",\"reach\":\"readable", ".dsh/.credentials.yaml\",\"reach\":\"absent"));
+    assert!(text.contains("1 newly readable.\n"), "{text}");
 }
 
 #[test]

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `reach` and `workload` also check the key and login files of ten coding agents: Claude Code, Codex, Gemini
+  CLI, Qwen Code, Grok Build, OpenCode, Kilo Code, Cline, Pi and DeepSeek Harness. Where one of these files can
+  be read, `workload` and `reach --strict` fail, so they can fail where 0.12.2 passed. `workload --allow PATH`
+  accepts a file that is meant to be there.
+- `reach --since` with a report from an older version counts places that version did not check apart, not as
+  newly readable.
 - `workload --public --cluster-services FILE` tries each service of a Kubernetes cluster that kubectl lists,
   also on other nodes and in other namespaces, and names those that a pod can reach. Without the list a note in
   a pod says that they were not looked for.

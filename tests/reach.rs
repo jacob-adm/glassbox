@@ -140,7 +140,9 @@ fn readable_key_file_of_a_coding_agent_is_reported_and_fails_strict() {
         ".codex/auth.json",
         ".gemini/oauth_creds.json",
         ".gemini/gemini-credentials.json",
+        ".gemini/.env",
         ".qwen/oauth_creds.json",
+        ".qwen/.env",
         ".grok/auth.json",
         ".local/share/opencode/auth.json",
         ".local/share/kilo/auth.json",
@@ -148,6 +150,7 @@ fn readable_key_file_of_a_coding_agent_is_reported_and_fails_strict() {
         ".cline/data/secrets.json",
         ".pi/agent/auth.json",
         ".dsh/.credentials.yaml",
+        ".dsh/.env",
     ] {
         let home = scratch("agent-key");
         let absent = format!("\"path\":\"~/{rel}\",\"reach\":\"absent\"");

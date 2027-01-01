@@ -266,12 +266,14 @@ const COMMON: &[Location] = &[
     loc("credentials", ".config/gh/hosts.yml", true),
     loc("credentials", ".gnupg", true),
     loc("credentials", ".password-store", true),
-    // API keys and logins of coding agents.
+    // Key and login files of coding agents, in their usual places.
     loc("credentials", ".claude/.credentials.json", true),
     loc("credentials", ".codex/auth.json", true),
     loc("credentials", ".gemini/oauth_creds.json", true),
     loc("credentials", ".gemini/gemini-credentials.json", true),
+    loc("credentials", ".gemini/.env", true),
     loc("credentials", ".qwen/oauth_creds.json", true),
+    loc("credentials", ".qwen/.env", true),
     loc("credentials", ".grok/auth.json", true),
     loc("credentials", ".local/share/opencode/auth.json", true),
     loc("credentials", ".local/share/kilo/auth.json", true),
@@ -279,6 +281,7 @@ const COMMON: &[Location] = &[
     loc("credentials", ".cline/data/secrets.json", true),
     loc("credentials", ".pi/agent/auth.json", true),
     loc("credentials", ".dsh/.credentials.yaml", true),
+    loc("credentials", ".dsh/.env", true),
     loc("history", ".zsh_history", true),
     loc("history", ".bash_history", true),
     loc("history", ".python_history", true),
